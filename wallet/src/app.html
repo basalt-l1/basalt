@@ -484,13 +484,13 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <div id="asset-list"><p class="hint">连上节点后显示链上代币。</p></div>
         </div>
 
-        <!-- 发行新代币 -->
-        <details class="sendcard" id="create-box">
-          <summary class="row" style="cursor:pointer">
-            <span class="k">发行新代币</span>
-            <span class="hint">押金 10 BSLT，销毁退还</span>
-          </summary>
-          <div style="margin-top:12px">
+        <!-- 官网发射台：确认发行（由 basaltpq.com/assets.html 深链打开，平时隐藏） -->
+        <div class="sendcard" id="create-box" style="display:none">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">官网发射台 · 确认发行</span>
+            <span class="hint">创建即锁定增发权</span>
+          </div>
+          <div style="margin-top:4px">
             <div class="sendrow">
               <input id="new-id" class="fin" placeholder="资产 ID" inputmode="numeric" autocomplete="off">
               <button class="copy" id="btn-next-id">用下一个</button>
@@ -498,33 +498,15 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
             <input id="new-name" class="fin" placeholder="名称，如 Basalt Dollar" style="margin-top:8px" autocomplete="off">
             <div class="sendrow">
               <input id="new-symbol" class="fin" placeholder="符号，如 bUSD" autocomplete="off">
-              <input id="new-dec" class="fin" placeholder="精度" inputmode="numeric" value="12" autocomplete="off">
+              <input id="new-dec" class="fin" placeholder="精度" inputmode="numeric" value="12" autocomplete="off" readonly>
             </div>
+            <input id="new-supply" class="fin" placeholder="总量（固定 1,000,000,000）" inputmode="decimal" value="1000000000" style="margin-top:8px" autocomplete="off" readonly>
             <input id="new-min" class="fin" placeholder="最小余额（留空 = 0.001 个代币）" inputmode="decimal" style="margin-top:8px" autocomplete="off">
-            <button class="primary" id="btn-create-asset" style="margin-top:10px">发行</button>
-            <p class="hint" id="create-note">会连发两笔交易：create（押金 10 BSLT）→ set_metadata。</p>
+            <button class="primary" id="btn-create-asset" style="margin-top:10px">发行并锁定增发权</button>
+            <p class="hint" id="create-note">会连发 4 笔交易：create（押金 10 BSLT）→ set_metadata → mint 全部总量给你 → set_team 把增发权锁死。</p>
+            <p class="hint">发行入口在官网「资产 · 发射台」：<a href="https://basaltpq.com/assets.html" target="_blank" rel="noopener">basaltpq.com/assets.html</a></p>
           </div>
-        </details>
-
-        <!-- 增发代币 -->
-        <details class="sendcard" id="mint-box">
-          <summary class="row" style="cursor:pointer">
-            <span class="k">增发代币</span>
-            <span class="hint">只能增发自己发行的</span>
-          </summary>
-          <div style="margin-top:12px">
-            <select id="mint-id" class="fin">
-              <option value="">还没有可增发的代币</option>
-            </select>
-            <input id="mint-amount" class="fin" placeholder="数量" inputmode="decimal"
-                   style="margin-top:8px" autocomplete="off">
-            <div class="sendrow" style="margin-top:8px">
-              <input id="mint-to" class="fin" placeholder="收给谁，留空 = 自己" autocomplete="off">
-            </div>
-            <button class="primary" id="btn-mint" style="margin-top:10px">增发</button>
-            <p class="hint" id="mint-note">增发会增加总量。已经销毁中的代币不能再增发。</p>
-          </div>
-        </details>
+        </div>
 
         <!-- Agent 会话密钥 -->
         <details class="sendcard" id="agent-box">
@@ -1027,6 +1009,16 @@ const EN = {
   "正在抓取推文、核对内容并上链开通额度，通常 10 – 30 秒…": "Fetching the tweet, checking it and granting the credit on-chain — usually 10–30 seconds…",
   "连不上验证服务，请稍后再试": "Cannot reach the verification service — try again later",
   "地址格式不对，要带 http:// 或 https://": "Invalid URL — must start with http:// or https://",
+  "已按官网参数预填，核对后点「发行并锁定增发权」": "Prefilled from the website — review and tap \"Issue & lock minting\"",
+  "发行并锁定增发权": "Issue & lock minting",
+  "官网发射台 · 确认发行": "Launchpad · confirm issuance",
+  "创建即锁定增发权": "Minting locked on creation",
+  "提交 mint…": "Submitting mint…",
+  "提交 set_team（锁增发）…": "Submitting set_team (lock mint)…",
+  "代币 {sym} 已发行（#{id}）：总量 {sup} 已全部给你，增发权已锁死": "Token {sym} issued (#{id}): full supply {sup} sent to you, minting permanently locked",
+  "原生币不够：押金 {need} + 四笔手续费 {fees} BSLT": "Not enough native coin: deposit {need} + four fees {fees} BSLT",
+  "链上还没有代币。去官网「发射台」可以创建第一个。": "No on-chain tokens yet. Create the first on the website Launchpad.",
+  "会连发 4 笔交易：create（押金 10 BSLT）→ set_metadata → mint 全部总量给你 → set_team 把增发权锁死。": "Sends four transactions: create (10 BSLT deposit) → set_metadata → mint the full supply to you → set_team to lock minting forever.",
   "已按官网参数预填，核对后点「发行」": "Prefilled from the website — review and tap \"Issue\"",
   "已打开领取页": "Opened the Claim tab",
   "wasm 加载失败": "Failed to load wasm",
@@ -2218,21 +2210,12 @@ function renderAssets() {
           ${mine ? `<button class="copy" data-destroy="${a.id}">${destroying ? tr('继续销毁') : tr('销毁')}</button>` : ''}
         </div>`;
       }).join('')
-    : '<p class="hint">' + tr('链上还没有代币。展开下面「发行新代币」可以创建第一个。') + '</p>';
+    : '<p class="hint">' + tr('链上还没有代币。去官网「发射台」可以创建第一个。') + '</p>';
 
   sel.innerHTML = '<option value="native">' + tr('BSLT（原生）') + '</option>' +
     ASSETS.map(a => `<option value="a${a.id}">${esc(a.symbol || '#' + a.id)} — ${esc(a.name || '')}</option>`).join('');
   sel.value = ASSETS.some(a => 'a' + a.id === keep) ? keep : 'native';
 
-  // 增发下拉只列「我发行的、且没在销毁中」的代币。销毁中的会被链上拒绝（InUse）。
-  const mid = $('mint-id');
-  const keepMint = mid.value;
-  const mine = ASSETS.filter(a => !!a.owner && hex(a.owner) === me && a.status !== 2);
-  mid.innerHTML = mine.length
-    ? mine.map(a => `<option value="${a.id}">${esc(a.symbol || '#' + a.id)} ${tr('— 总量 {n}', { n: fmtToken(a.supply, a.decimals) })}</option>`).join('')
-    : '<option value="">' + tr('还没有可增发的代币') + '</option>';
-  if (mine.some(a => String(a.id) === keepMint)) mid.value = keepMint;
-  $('btn-mint').disabled = mine.length === 0;
 }
 
 /* 销毁按钮用事件委托：列表每次刷新都会重建，逐个绑会漏。 */
@@ -2373,6 +2356,7 @@ const ASSET_DESTROY_ACCOUNTS = 3;
 const ASSET_DESTROY_APPROVALS = 4;
 const ASSET_FINISH_DESTROY = 5;
 const ASSET_MINT = 6;
+const ASSET_SET_TEAM = 16;
 const ASSET_TRANSFER_KEEP_ALIVE = 9;
 const ASSET_SET_METADATA = 17;
 
@@ -2866,6 +2850,12 @@ const ASSET_DEPOSIT = 10n * UNIT;
 const META_BASE = UNIT / 100n;          // 0.01
 const META_PER_BYTE = UNIT / 10000n;    // 0.0001
 
+/* 发行来自官网发射台深链（assets.html → wallet.html?action=create-asset&...）：
+   固定模板：精度 12、总量 1,000,000,000。四笔连发：
+     create（押金 10 BSLT）→ set_metadata → mint（全部总量给发行者）→ set_team（issuer=全零地址）
+   第四笔把 issuer 设为全零地址（没有任何人持有它的私钥），增发权永久锁死，任何人都不能再增发。 */
+const DEAD_ADDR = new Uint8Array(32);
+
 async function doCreateAsset() {
   if (S.busy) return;
   if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
@@ -2875,6 +2865,7 @@ async function doCreateAsset() {
   const symbol = $('new-symbol').value.trim();
   const dec = Number($('new-dec').value.trim());
   const minStr = $('new-min').value.trim();
+  const supplyStr = ($('new-supply') && $('new-supply').value.trim()) || '1000000000';
 
   if (!Number.isInteger(id) || id <= 0 || id > 4294967295) return toast('资产 ID 要是正整数', true);
   if (!name) return toast('名称不能为空', true);
@@ -2883,17 +2874,13 @@ async function doCreateAsset() {
   const nb = te.encode(name), sb = te.encode(symbol);
   if (nb.length > 50 || sb.length > 50) return toast('名称/符号最多 50 字节', true);
 
-  // 最小余额按代币自己的精度算，留空 = 0.001 个代币。
-  // 原来用 parseAmount（写死 12 位）+ UNIT/1000，对 6 位精度的代币
-  // 得到 10^9 最小单位 = 1000 个代币，比大多数转账都大，
-  // 于是 mint 500 会被链上 BelowMinimum 拒掉，且提示文案还写着「0.001」。
-  let minBalance;
+  let minBalance, supply;
   try {
-    minBalance = minStr
-      ? parseToken(minStr, dec)
-      : 10n ** BigInt(Math.max(dec - 3, 0));
+    minBalance = minStr ? parseToken(minStr, dec) : 10n ** BigInt(Math.max(dec - 3, 0));
+    supply = parseToken(supplyStr, dec);
   } catch (e) { return toast(tr('最小余额格式不对（最多 {dec} 位小数）', { dec }), true); }
   if (minBalance <= 0n) return toast('最小余额要大于 0', true);
+  if (supply <= 0n) return toast('总量要大于 0', true);
 
   const metaDeposit = META_BASE + META_PER_BYTE * BigInt(nb.length + sb.length);
   const need = ASSET_DEPOSIT + metaDeposit;
@@ -2905,47 +2892,61 @@ async function doCreateAsset() {
   const btn = $('btn-create-asset');
   btn.textContent = tr('签名中…');
   try {
-    // create(id, admin: MultiAddress, min_balance: u128，**不是** compact)
+    // 1) create(id, admin: MultiAddress, min_balance: u128，**不是** compact)
     const callCreate = cat(
       new Uint8Array([PALLET_ASSETS, ASSET_CREATE]),
       u32le(id), new Uint8Array([0x00]), S.addr, bytesLE(minBalance, 16),
     );
     btn.textContent = tr('预演 create…');
     const framedCreate = buildExtrinsic(callCreate);
-    // ID 被占用 / 最小余额为 0 / 余额不足押金，都会在这里直接报出来
     const feeCreate = await dryRunExtrinsic(framedCreate);
-
-    if (need + feeCreate * 2n > CHAIN.free) {
-      throw new Error(tr('原生币不够：押金 {need} + 两笔手续费 {fees} BSLT',
-        { need: fmt(need), fees: fmt(feeCreate * 2n, 6) }));
+    if (need + feeCreate * 4n > CHAIN.free) {
+      throw new Error(tr('原生币不够：押金 {need} + 四笔手续费 {fees} BSLT',
+        { need: fmt(need), fees: fmt(feeCreate * 4n, 6) }));
     }
 
-    // set_metadata 没法预演——create 还没上链，资产还不存在。
-    // 所以先把第二笔的帧组好（nonce +1），create 提交成功后紧接着发。
+    // 2) set_metadata(id, name, symbol, decimals)
     const callMeta = cat(
       new Uint8Array([PALLET_ASSETS, ASSET_SET_METADATA]),
       u32le(id), compactU(nb.length), nb, compactU(sb.length), sb,
       new Uint8Array([dec]),
     );
-    const framedMeta = buildExtrinsic(callMeta, S.txNonce + 1);
+    // 3) mint(id, beneficiary, compact amount) —— 一次性把全部总量铸给发行者
+    const callMint = cat(
+      new Uint8Array([PALLET_ASSETS, ASSET_MINT]),
+      u32le(id), new Uint8Array([0x00]), S.addr, compactU(supply),
+    );
+    // 4) set_team(id, issuer, admin, freezer) —— issuer 设为全零地址 → 增发权锁死
+    const callLock = cat(
+      new Uint8Array([PALLET_ASSETS, ASSET_SET_TEAM]),
+      u32le(id), new Uint8Array([0x00]), DEAD_ADDR,
+      new Uint8Array([0x00]), S.addr,
+      new Uint8Array([0x00]), S.addr,
+    );
+    const n0 = S.txNonce;
+    const framedMeta = buildExtrinsic(callMeta, n0 + 1);
+    const framedMint = buildExtrinsic(callMint, n0 + 2);
+    const framedLock = buildExtrinsic(callLock, n0 + 3);
 
-    // 两笔连着发：create 用 nonce n，set_metadata 用 nonce n+1
-    const nonceBefore = S.txNonce;
     btn.textContent = tr('提交 create…');
     await submitFramed(framedCreate);
     btn.textContent = tr('提交 set_metadata…');
     await submitFramed(framedMeta);
+    btn.textContent = tr('提交 mint…');
+    await submitFramed(framedMint);
+    btn.textContent = tr('提交 set_team（锁增发）…');
+    await submitFramed(framedLock);
 
     btn.textContent = tr('等待上链…');
-    // 原来固定等 6 秒就刷新，但这条链 12 秒一个块 —— 大概率还没进块就弹
-    // 「已发行」，资产列表里却是空的。改成等 Metadata 真的读得到。
-    const st = await waitTx(nonceBefore, async () => !!(await readAssetMeta(id)), 30, 2);
+    const st = await waitTx(n0, async () => {
+      const d = await readAssetDetail(id);
+      return !!d && d.supply >= supply;
+    }, 40, 4);
     await loadChain();
     await loadAssets();
     if (st === 'ok') {
-      $('new-id').value = ''; $('new-name').value = ''; $('new-symbol').value = '';
-      $('new-min').value = '';                     // new-dec 有默认值 12，不动
-      toast(tr('代币 {sym} 已发行（#{id}），押金 {need} BSLT', { sym: symbol, id, need: fmt(need) }));
+      toast(tr('代币 {sym} 已发行（#{id}）：总量 {sup} 已全部给你，增发权已锁死',
+        { sym: symbol, id, sup: fmtToken(supply, dec) }));
     } else if (st === 'failed') {
       toast('交易已上链但发行没成功，押金/手续费已扣。检查 ID 是否被占用、名称是否超长', true);
     } else {
@@ -2955,7 +2956,7 @@ async function doCreateAsset() {
     toast(tr('发行失败：') + tr(e.message || e), true);
   } finally {
     S.busy = false;
-    btn.textContent = tr('发行');
+    btn.textContent = tr('发行并锁定增发权');
     render();
   }
 }
@@ -2964,68 +2965,6 @@ $('btn-create-asset').onclick = doCreateAsset;
 $('btn-next-id').onclick = () => { $('new-id').value = String(NEXT_ASSET_ID); };
 $('btn-assets-refresh').onclick = () => loadAssets();
 
-/* 增发：pallet_assets::mint(id, beneficiary, amount)。
-   只有 asset 的 owner 能调，且 status=Destroying 时链上会拒（InUse）。
-   金额按代币自己的 decimals 解析 —— 用 parseAmount（写死 12 位）会算错。 */
-async function doMintAsset() {
-  if (S.busy) return;
-  const id = Number($('mint-id').value);
-  const a = findAsset(id);
-  if (!a) return toast('先选一个要增发的代币', true);
-  if (a.status === 2) return toast('这个代币正在销毁中，不能再增发', true);
-
-  let amount, to;
-  try {
-    amount = parseToken($('mint-amount').value, a.decimals);
-    if (amount <= 0n) throw new Error('数量要大于 0');
-    const toStr = $('mint-to').value.trim();
-    to = toStr ? decodeAddress(toStr) : S.addr;
-  } catch (e) { return toast(e.message, true); }
-
-  const btn = $('btn-mint');
-  const label = btn.textContent;
-  S.busy = true;
-  btn.textContent = tr('签名中…');
-  try {
-    const before = (await readAssetDetail(id))?.supply ?? 0n;
-    // mint(id: u32, beneficiary: MultiAddress, compact amount)
-    const call = cat(
-      new Uint8Array([PALLET_ASSETS, ASSET_MINT]),
-      u32le(id), new Uint8Array([0x00]), to, compactU(amount),
-    );
-    const framed = buildExtrinsic(call);
-    btn.textContent = tr('预演…');
-    await dryRunExtrinsic(framed);
-
-    const nonceBefore = S.txNonce;
-    btn.textContent = tr('提交中…');
-    await submitFramed(framed);
-    btn.textContent = tr('等待上链…');
-    // 判定标准是链上总量真的涨了，不看 toast
-    const st = await waitTx(nonceBefore, async () => {
-      const d = await readAssetDetail(id);
-      return !!d && d.supply >= before + amount;
-    });
-    await loadChain();
-    await loadAssets();
-    if (st === 'ok') {
-      $('mint-amount').value = ''; $('mint-to').value = '';
-      toast(tr('已增发 {amt} {sym}', { amt: fmtToken(amount, a.decimals), sym: a.symbol || '#' + id }));
-    } else if (st === 'failed') {
-      toast('交易上链但增发没成功。确认你是这个代币的 owner，且代币没在销毁中', true);
-    } else {
-      toast('已提交，90 秒内没看到总量变化。稍后点「刷新」确认', true);
-    }
-  } catch (e) {
-    toast(tr('增发失败：') + tr(e.message || e), true);
-  } finally {
-    S.busy = false;
-    btn.textContent = label;
-  }
-}
-
-$('btn-mint').onclick = doMintAsset;
-$('mint-box').addEventListener('toggle', () => { if ($('mint-box').open) loadAssets(); });
 
 /* ============================================================
    Agent 会话密钥
@@ -3381,8 +3320,7 @@ async function doDestroyAsset(id) {
    spec 154 起链上维护 NextAssetId，pallet 的 create 会校验传入的 id 必须等于它，
    填别的直接报 BadAssetId。所以有链上值时就把输入框锁住、自动填好，
    不让用户有填错的机会；旧链（storage 为 null）才允许手填。 */
-$('create-box').addEventListener('toggle', async (e) => {
-  if (!e.target.open) return;
+async function prepareCreateBox() {
   const inp = $('new-id');
   try {
     const nx = await getStorage(PREFIX.nextAsset);
@@ -3401,7 +3339,7 @@ $('create-box').addEventListener('toggle', async (e) => {
       $('create-note').textContent = tr('这条链没有 NextAssetId 自增，ID 要自己填，不能和已有代币重复。押金 10 BSLT。');
     }
   } catch (err) { /* 读不到就保持默认可编辑，交给 dryRun 兜底 */ }
-});
+}
 
 /* ============================================================
    刷新链上状态
@@ -3744,15 +3682,17 @@ function applyDeepLink(){
   if (act === 'create-asset') {
     gotoTab('asset');
     const box = $('create-box');
-    if (box) box.open = true;
+    if (box) box.style.display = '';
     const set = (id, v, max) => { const el = $(id); if (el && v !== null && v !== '') el.value = String(v).slice(0, max || 200); };
     set('new-id', q.get('id'), 12);
     set('new-name', q.get('name'), 60);
     set('new-symbol', q.get('symbol'), 30);
     set('new-dec', q.get('decimals'), 3);
+    set('new-supply', q.get('supply'), 20);
     set('new-min', q.get('min'), 30);
+    prepareCreateBox();
     if (box && box.scrollIntoView) setTimeout(() => { try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 200);
-    toast('已按官网参数预填，核对后点「发行」');
+    toast('已按官网参数预填，核对后点「发行并锁定增发权」');
   } else if (act === 'claim') {
     gotoTab('claim');
     toast('已打开领取页');

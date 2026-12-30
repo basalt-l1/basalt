@@ -667,7 +667,7 @@
           '<td>' + esc(m.symbol || '—') + '</td>' +
           '<td>' + (m.decimals === undefined ? '—' : m.decimals) + '</td>' +
           '<td>' + (d.supply !== undefined ? fmtToken(d.supply, m.decimals || 0) : '—') + '</td>' +
-          '<td>' + statusName(d.status) + '</td>' +
+          '<td>' + statusName(d.status) + (d.issuer && /^0+$/.test(d.issuer) ? ' <span title="' + T('增发权已锁定（issuer 为全零地址）', 'Minting locked (issuer is the all-zero address)') + '">🔒</span>' : '') + '</td>' +
           '<td><a class="asset-link" href="#" data-id="' + it.id + '">' + T('详情', 'Details') + ' →</a></td>' +
           '</tr>';
       }).join('');
@@ -705,28 +705,28 @@
       function buildLink() {
         var name = ($('lp-name').value || '').trim();
         var symbol = ($('lp-symbol').value || '').trim();
-        var dec = ($('lp-dec').value || '').trim();
+        var dec = '12';
+        var supply = '1000000000';
         var min = ($('lp-min').value || '').trim();
         if (!name) return { err: T('请填写名称', 'Please enter a name') };
         if (!symbol) return { err: T('请填写符号', 'Please enter a symbol') };
         var enc = new TextEncoder();
         if (enc.encode(name).length > 50) return { err: T('名称最多 50 字节（UTF-8）', 'Name must be at most 50 bytes (UTF-8)') };
         if (enc.encode(symbol).length > 50) return { err: T('符号最多 50 字节（UTF-8）', 'Symbol must be at most 50 bytes (UTF-8)') };
-        if (!/^\d+$/.test(dec) || Number(dec) > 18) return { err: T('精度要是 0–18 的整数', 'Decimals must be an integer 0–18') };
         if (min && !/^\d+(\.\d+)?$/.test(min)) return { err: T('最小余额要是不小于 0 的数字', 'Min balance must be a non-negative number') };
-        var q = 'action=create-asset&name=' + encodeURIComponent(name) + '&symbol=' + encodeURIComponent(symbol) + '&decimals=' + encodeURIComponent(dec);
+        var q = 'action=create-asset&name=' + encodeURIComponent(name) + '&symbol=' + encodeURIComponent(symbol) + '&decimals=' + encodeURIComponent(dec) + '&supply=' + encodeURIComponent(supply);
         if (min) q += '&min=' + encodeURIComponent(min);
         var nb = enc.encode(name).length, sb = enc.encode(symbol).length;
         var metaDep = 0.01 + 0.0001 * (nb + sb);
-        return { url: walletBase + '?' + q, note: T('预计押金：10 BSLT 资产押金 + 约 ' + metaDep.toFixed(4) + ' BSLT 元数据押金（销毁退还），另加两笔手续费。',
-          'Estimated deposit: 10 BSLT asset deposit + about ' + metaDep.toFixed(4) + ' BSLT metadata deposit (refunded on destroy), plus two fees.') };
+        return { url: walletBase + '?' + q, note: T('预计押金：10 BSLT 资产押金 + 约 ' + metaDep.toFixed(4) + ' BSLT 元数据押金（销毁退还），另加 4 笔手续费；创建后总量 10 亿全部给你，增发权永久锁死。',
+          'Estimated deposit: 10 BSLT asset deposit + about ' + metaDep.toFixed(4) + ' BSLT metadata deposit (refunded on destroy), plus four fees; you get the full 1,000,000,000 supply and minting is permanently locked.') };
       }
       function say(text, cls) { if (!msg) return; msg.className = 'lp-msg' + (cls ? ' ' + cls : ''); msg.textContent = text; }
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var r = buildLink();
         if (r.err) { say(r.err, 'err'); return; }
-        say(T('已在新标签打开钱包并预填参数；核对后点「发行」。', 'Opened the wallet in a new tab with these parameters pre-filled; review and click "Issue".') + ' ' + r.note, 'ok');
+        say(T('已在新标签打开钱包并预填参数；核对后点「发行并锁定增发权」。', 'Opened the wallet in a new tab with these parameters pre-filled; review and click "Issue & lock minting".') + ' ' + r.note, 'ok');
         window.open(r.url, '_blank', 'noopener');
       });
       var copyBtn = $('lp-copy');
