@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Assets · Launchpad · Basalt</title>
+<meta name="description" content="Basalt on-chain assets and launchpad: live Assets storage, fill in name/symbol/decimals to generate a wallet issuance link, plus deposits, metadata rules and parameters.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html" class="on">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html" class="on">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Assets · Launchpad</div>
+    <h1>Issue assets on Basalt — <em>permissionless, no contracts</em></h1>
+    <p class="lede">
+      Any account that can pay the deposit can issue its own token on <code>pallet-assets</code> (index 17) — no approval,
+      no smart contract to deploy. This is the asset hub and launchpad: fill in name, symbol and decimals, jump to the
+      wallet to sign and issue; new assets show up in the live list below.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="../wallet.html">Open wallet <span class="arw">→</span></a>
+      <a class="btn" href="#launchpad">Start issuing <span class="arw">→</span></a>
+      <a class="btn" href="./dex.html">View market <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="asset-live">
+  <div class="wrap">
+    <div class="facts three">
+      <div class="fact">
+        <div class="k">Assets issued</div>
+        <div class="v"><span data-asset="count">—</span></div>
+        <div class="n">Read from the Assets.Metadata storage item</div>
+      </div>
+      <div class="fact">
+        <div class="k">Pools created</div>
+        <div class="v"><span data-asset="pools">—</span></div>
+        <div class="n">Read from AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">Next asset ID</div>
+        <div class="v"><span data-asset="next">—</span></div>
+        <div class="n">Auto-incremented on chain; taken IDs cannot be reused</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="launchpad">
+  <div class="wrap">
+    <div class="slabel">Launchpad</div>
+    <h2>Launchpad: fill in the parameters, sign in the wallet</h2>
+    <p class="sub">
+      The website is static and holds no private keys. Issuing an asset is an on-chain transaction that must be signed
+      by the issuer's ML-DSA-87 key, so this page handles parameters, validation and the deep link — signing and
+      broadcasting happen in the wallet, which pre-fills the form with exactly these values for you to review and confirm.
+    </p>
+    <div class="panel">
+      <div class="ph"><span>Issue a new asset</span><span>pallet-assets · index 17</span></div>
+      <div class="pb">
+        <form id="launch-form" class="lp-form" autocomplete="off">
+          <div class="lp-grid">
+            <label>Name<input id="lp-name" maxlength="50" placeholder="e.g. Basalt Dollar" required></label>
+            <label>Symbol<input id="lp-symbol" maxlength="16" placeholder="e.g. bUSD" required></label>
+            <label>Decimals<input id="lp-dec" type="number" min="0" max="18" value="12" required></label>
+            <label>Min balance (optional)<input id="lp-min" placeholder="blank = 0.001 tokens"></label>
+          </div>
+          <div class="lp-actions">
+            <button class="btn primary" type="submit">Open wallet to sign <span class="arw">→</span></button>
+            <button class="btn" type="button" id="lp-copy">Copy issue link</button>
+          </div>
+          <p class="lp-msg" id="lp-msg">Fill in name and symbol to generate the issue link. Issuing needs a 10 BSLT deposit (refunded on destroy) + metadata deposit + two fees.</p>
+        </form>
+      </div>
+    </div>
+    <div class="steps four mt32">
+      <div class="step">
+        <div class="t">1 · Prepare the deposit</div>
+        <div class="d">The account needs a <code>10 BSLT</code> asset deposit + metadata deposit (<code>0.01 + 0.0001 × bytes</code> BSLT) + two transaction fees. The asset and metadata deposits are refunded when the asset is destroyed.</div>
+      </div>
+      <div class="step">
+        <div class="t">2 · Sign in the wallet</div>
+        <div class="d">The wallet sends two transactions back to back: <code>Assets.create(id, admin, min_balance)</code> and <code>Assets.set_metadata(id, name, symbol, decimals)</code>. The ID is assigned by the chain, starting from 1.</div>
+      </div>
+      <div class="step">
+        <div class="t">3 · Mint the initial supply</div>
+        <div class="d">Once issued, mint the initial supply in the wallet's "Mint" section, then transfer to holders or add it to a market pool.</div>
+      </div>
+      <div class="step">
+        <div class="t">4 · Show up here</div>
+        <div class="d">Refresh this page after issuing and the asset appears in the on-chain list; anyone can read its metadata and supply through the public RPC.</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>Parameter rules:</b> name and symbol are each at most <code>50 bytes</code> (UTF-8), decimals <code>0–18</code>, min balance must be above 0 (blank defaults to <code>0.001 tokens</code>).
+      Once written, metadata can only be changed by the asset admin calling <code>set_metadata</code> again.
+    </div>
+  </div>
+</section>
+
+<section id="assets">
+  <div class="wrap">
+    <div class="slabel">On-chain Assets</div>
+    <h2>On-chain assets</h2>
+    <p class="sub">Read directly from the <code>Assets.Metadata</code> and <code>Assets.Asset</code> storage items, refreshed every 20 seconds.</p>
+    <div class="panel">
+      <div class="ph"><span>Asset list</span><span><button class="copy" id="asset-refresh" type="button">Refresh</button></span></div>
+      <div id="asset-list"><div class="empty" style="padding:16px 18px">Connecting to rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="asset-detail-panel" hidden>
+      <div class="ph"><span>Asset details</span><span id="asset-detail-kind">Asset</span></div>
+      <div class="pb" id="asset-detail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="wrap">
+    <div class="slabel">Parameters</div>
+    <h2>Issuance parameters</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Asset deposit</td><td>10 BSLT (refunded after destroy and <code>finish_destroy</code>)</td></tr>
+          <tr><td>Account deposit</td><td>0.001 BSLT (per account holding the asset)</td></tr>
+          <tr><td>Metadata deposit</td><td>0.01 BSLT + 0.0001 BSLT × bytes (name + symbol)</td></tr>
+          <tr><td>Decimals</td><td>0 – 18</td></tr>
+          <tr><td>Name / symbol length</td><td>Each at most 50 bytes (UTF-8)</td></tr>
+          <tr><td>Min balance</td><td>Above 0; blank defaults to 0.001 tokens</td></tr>
+          <tr><td>Asset ID</td><td>Auto-incremented from 1; a taken ID fails with <code>BadAssetId</code></td></tr>
+          <tr><td>Supply cap</td><td>None (<code>u128</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt32">
+      <b>Why the issue entry lives in the wallet:</b> issuing, minting, burning and freezing are all <code>pallet-assets</code> on-chain calls that need the account's signature.
+      The website never touches private keys; it only displays data and prepares parameters. The wallet embeds the ML-DSA-87 signer, works offline for signing, and only needs a connection to broadcast.
+      Any developer can also build these calls directly against the public RPC — see the <a href="./developers.html">developer docs</a>.
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./features.html#assets">Features · Asset issuance <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html">Developer docs <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

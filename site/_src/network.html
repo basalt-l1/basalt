@@ -1,0 +1,173 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Network · Mainnet</div>
+    <h1>主网已运行，<em>公开端点可直接接入</em></h1>
+    <p class="lede">
+      Basalt 主网链规格 <code>spec-mainnet-raw.json</code>，节点软件 <code>basalt-node</code> 1.0.5。
+      公开 RPC 走 HTTPS，P2P 走 WSS（443 端口），无需自建入口即可接钱包、接浏览器、跑全节点。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./explorer.html">查看实时出块 <span class="arw">→</span></a>
+      <a class="btn" href="#rpc">RPC 接入 <span class="arw">→</span></a>
+      <a class="btn" href="#node">节点接入 <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section id="status" class="tight">
+  <div class="wrap" id="net-live">
+    <div class="slabel">Live Status</div>
+    <h2>实时网络状态</h2>
+    <p class="sub">以下数据每 8 秒从 <code>https://rpc.basaltpq.com</code> 读取一次。</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>最新区块高度</td><td data-net="block">—</td></tr>
+          <tr><td>最终确认区块</td><td data-net="final">—</td></tr>
+          <tr><td>最新区块父哈希</td><td data-net="hash">—</td></tr>
+          <tr><td>已连接节点数（本 RPC 视角）</td><td data-net="peers">—</td></tr>
+          <tr><td>同步状态</td><td data-net="sync">—</td></tr>
+          <tr><td>节点版本</td><td data-net="version">—</td></tr>
+          <tr><td>Runtime 版本</td><td data-net="spec">—</td></tr>
+          <tr><td>链名称</td><td data-net="chain">—</td></tr>
+          <tr><td>节点角色</td><td data-net="roles">—</td></tr>
+          <tr><td>代币属性</td><td data-net="symbol">—</td></tr>
+          <tr><td>RPC 往返延迟</td><td data-net="latency">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="params">
+  <div class="wrap">
+    <div class="slabel">Parameters</div>
+    <h2>网络参数</h2>
+    <p class="sub">接钱包、接节点、接区块浏览器都用得上。这些值写在链规格里，不会随运行变化。</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>链名称 / Chain ID</td><td>Basalt · <code>basalt</code></td></tr>
+          <tr><td>代币符号</td><td>BSLT</td></tr>
+          <tr><td>小数位</td><td>12</td></tr>
+          <tr><td>地址前缀</td><td>1338（SS58 自定义前缀）<span class="tag">未注册到公共 registry，第三方钱包可能显示为裸地址</span></td></tr>
+          <tr><td>总供应量</td><td>16,800,000.001 BSLT（恒定）</td></tr>
+          <tr><td>共识</td><td>Aura（12 秒出块）+ GRANDPA（最终确认）</td></tr>
+          <tr><td>账户签名</td><td>ML-DSA-87（Dilithium5）</td></tr>
+          <tr><td>会话周期</td><td>600 块（约 2 小时）</td></tr>
+          <tr><td>验证人上限</td><td>32</td></tr>
+          <tr><td>存在性押金</td><td>0.001 BSLT</td></tr>
+          <tr><td>资产创建押金</td><td>10 BSLT</td></tr>
+          <tr><td>创世哈希</td><td class="mono-sm">0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f</td></tr>
+          <tr><td>节点软件</td><td><code>basalt-node</code> 1.0.5（<code>spec-mainnet-raw.json</code>）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="rpc">
+  <div class="wrap">
+    <div class="slabel">RPC</div>
+    <h2>RPC 接入</h2>
+    <p class="sub">
+      <b style="color:var(--bone)">https://rpc.basaltpq.com</b> — JSON-RPC 2.0 over HTTPS。
+      所有方法均为公开只读或交易广播，不需要 API Key；写入类方法（如 <code>system_peers</code>、<code>author_*</code>）不对外开放。
+    </p>
+    <div class="code has-lbl"><span class="lbl">curl</span><pre>curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"chain_getHeader","params":[]}'</pre></div>
+    <div class="code has-lbl"><span class="lbl">JavaScript</span><pre>const rpc = (method, params = []) =&gt;
+  fetch('https://rpc.basaltpq.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params })
+  }).then(r =&gt; r.json()).then(j =&gt; j.result);
+
+const header = await rpc('chain_getHeader');</pre></div>
+
+    <h3 class="mt32">已开放的常用方法</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>方法</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>chain_getHeader</td><td>最新区块头（高度、父哈希、状态根、zkTreeRoot）</td></tr>
+          <tr><td>chain_getBlock</td><td>按哈希取完整区块与交易</td></tr>
+          <tr><td>chain_getBlockHash</td><td>按高度取区块哈希</td></tr>
+          <tr><td>chain_getFinalizedHead</td><td>GRANDPA 最终确认区块哈希</td></tr>
+          <tr><td>state_getStorage</td><td>读取任意存储项（账户、总发行、资产等）</td></tr>
+          <tr><td>state_getRuntimeVersion</td><td>runtime 版本信息</td></tr>
+          <tr><td>system_health</td><td>节点健康状态（peer 数、是否同步中）</td></tr>
+          <tr><td>system_version / system_chain / system_nodeRoles</td><td>节点版本、链名、节点角色</td></tr>
+          <tr><td>system_properties</td><td>代币符号、小数位、SS58 前缀</td></tr>
+          <tr><td>payment_queryInfo / payment_queryFeeDetails</td><td>交易费用估算</td></tr>
+          <tr><td>rpc_methods</td><td>列出当前开放的全部方法</td></tr>
+          <tr><td>zkTree_getMerkleProof / zkTree_getState</td><td>隐私池 ZK 树状态与 Merkle 证明</td></tr>
+          <tr><td>author_submitExtrinsic</td><td>广播已签名的交易</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt24">
+      <b>查账户余额：</b>需要先算存储键。账户 <code>AccountInfo</code> 的键是
+      <code>xxhash/blake2_128Concat</code> 前缀 <code>0x26aa394e…1da9</code> + <code>blake2_128(account32)</code> + <code>account32</code>。
+      站内 <a href="./explorer.html">区块浏览器</a> 已经内置这套计算，直接粘贴 SS58 地址即可查询。
+    </div>
+  </div>
+</section>
+
+<section id="node">
+  <div class="wrap">
+    <div class="slabel">Node</div>
+    <h2>运行一个全节点</h2>
+    <p class="sub">
+      全节点不参与出块，但会完整校验并保存链上状态，是主网去中心化的基础。下面是一条已经验证过的启动命令
+      （第二个全节点即通过这条命令经 <code>p2p.basaltpq.com</code> 完成同步）。
+    </p>
+    <div class="code has-lbl"><span class="lbl">start.sh</span><pre>DIR=/root/basalt
+BASE=/root/basalt-data
+exec "$DIR/basalt-node" \
+  --chain "$DIR/spec-mainnet-raw.json" \
+  --base-path "$BASE" \
+  --bootnodes "/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT" \
+  --rpc-port 9944 --rpc-cors all --unsafe-rpc-external \
+  --port 30333 \
+  --no-telemetry --no-prometheus</pre></div>
+    <div class="cards three mt32">
+      <div class="card">
+        <div class="t">P2P 引导节点</div>
+        <div class="d"><code>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</code><br>WSS 443，兼容受限网络。</div>
+      </div>
+      <div class="card">
+        <div class="t">验证人节点</div>
+        <div class="d">在启动参数加 <code>--validator</code>，并在节点注册 Aura / GRANDPA 会话密钥，由公投加入验证人集合后于下一会话生效。</div>
+      </div>
+      <div class="card">
+        <div class="t">检查同步</div>
+        <div class="d">调用 <code>system_health</code> 看 <code>isSyncing</code> 与 <code>peers</code>，或看日志中的 <code>Imported #NNNN</code>。</div>
+      </div>
+    </div>
+    <h3 class="mt48">当前主网拓扑</h3>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>出块验证人</td><td>1 个（主网起步阶段；GRANDPA 容忍 1 台掉线需要 4 个验证人，扩容走公投）</td></tr>
+          <tr><td>全节点</td><td>1 个（经 <code>p2p.basaltpq.com</code> 同步，验证外部节点接入）</td></tr>
+          <tr><td>公开入口</td><td>Cloudflare 命名隧道：RPC → 127.0.0.1:9944，P2P → 127.0.0.1:30334（WSS），官网 → 127.0.0.1:8080</td></tr>
+          <tr><td>域名</td><td><code>basaltpq.com</code> · <code>rpc.basaltpq.com</code> · <code>p2p.basaltpq.com</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="browser">
+  <div class="wrap">
+    <div class="slabel">Explorer</div>
+    <h2>区块浏览器</h2>
+    <p class="sub">不需要第三方索引器：浏览器直接通过公开 RPC 读取链上数据，支持按高度、哈希、地址查询。</p>
+    <div class="cta">
+      <a class="btn primary" href="./explorer.html">打开区块浏览器 <span class="arw">→</span></a>
+      <a class="btn" href="./wallet.html">打开钱包 <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>

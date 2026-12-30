@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Basalt — Post-Quantum Layer 1 · Mainnet Live</title>
+<meta name="description" content="Basalt is a post-quantum Layer 1: ML-DSA-87 account signatures from genesis, Aura 12-second blocks + GRANDPA finality, fixed supply of 16,800,000 BSLT, native assets, governance, AI-agent session keys and a ZK privacy pool.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html" class="on">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html" class="on">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="kicker">Post-Quantum Layer 1 · Mainnet Live</div>
+        <div class="hero-chips">
+          <span class="chip"><i></i><b>ML-DSA-87</b> FIPS 204</span>
+          <span class="chip"><i></i>NIST <b>Category 5</b></span>
+          <span class="chip"><i></i>Post-quantum from genesis</span>
+          <span class="chip"><i></i><b>0</b> ECC signatures in history</span>
+        </div>
+        <h1><span class="ln">A quantum computer breaks <em>signatures</em>,</span><span class="ln">not the ledger.</span></h1>
+        <p class="lede">
+          Almost every public chain today uses elliptic-curve signatures. A sufficiently large quantum computer can run
+          Shor's algorithm to recover the private key from a public key, then drain anyone's balance. Basalt replaces
+          account signatures with <b>ML-DSA-87 (Dilithium5)</b> — the NIST 2024 post-quantum standard, whose security
+          reduces to lattice problems, with no known quantum polynomial-time attack.
+          <br><br>
+          Fixed supply of <b>16,800,000 BSLT</b>, no premine, no inflation. Aura 12-second blocks, GRANDPA instant finality.
+          Assets, governance, AI-agent session keys and the privacy pool are all native to the runtime, not stitched
+          together from smart contracts.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="../wallet.html">Open Wallet <span class="arw">→</span></a>
+          <a class="btn" href="./whitepaper.html">Read Whitepaper <span class="arw">→</span></a>
+          <a class="btn" href="./explorer.html">Block Explorer <span class="arw">→</span></a>
+        </div>
+      </div>
+      <div>
+        <div class="hero-visual">
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <canvas id="viz-shield" aria-label="ML-DSA-87 lattice shield animation: quantum attack particles blocked by a hard lattice problem"></canvas>
+          <div class="ov"><i></i>ML-DSA-87 · Lattice Shield</div>
+          <div class="ov-b"><span>Hard problem <b>Module-LWE / SIS</b></span><span>Attack blocked</span></div>
+        </div>
+        <div class="hero-card" style="margin-top:-1px">
+          <div class="hc-h"><span>Live Network</span><span class="pill ok">Mainnet</span></div>
+          <div class="row"><span class="k">Latest block</span><span class="v" data-live="block">—</span></div>
+          <div class="row"><span class="k">Chain name / Chain ID</span><span class="v">Basalt <small>basalt</small></span></div>
+          <div class="row"><span class="k">Token</span><span class="v">BSLT <small>12 decimals</small></span></div>
+          <div class="row"><span class="k">Block time</span><span class="v">12 <small>s · Aura</small></span></div>
+          <div class="row"><span class="k">Account signature</span><span class="v">ML-DSA-87</span></div>
+          <div class="row"><span class="k">RPC latency</span><span class="v" data-live="latency">—</span></div>
+          <div class="hash">RPC · https://rpc.basaltpq.com</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span><b>ML-DSA-87</b><i></i>FIPS 204<i></i>MODULE-LWE / MODULE-SIS<i></i>AURA 12S BLOCK<i></i>GRANDPA FINALITY<i></i>16,800,000 BSLT FIXED SUPPLY<i></i>ZERO PRE-MINE<i></i>NO SUDO<i></i>AI AGENT SESSION KEYS<i></i>ZK PRIVACY POOL<i></i>SINGLE-FILE WALLET<i></i>POST-QUANTUM FROM GENESIS</span>
+    <span><b>ML-DSA-87</b><i></i>FIPS 204<i></i>MODULE-LWE / MODULE-SIS<i></i>AURA 12S BLOCK<i></i>GRANDPA FINALITY<i></i>16,800,000 BSLT FIXED SUPPLY<i></i>ZERO PRE-MINE<i></i>NO SUDO<i></i>AI AGENT SESSION KEYS<i></i>ZK PRIVACY POOL<i></i>SINGLE-FILE WALLET<i></i>POST-QUANTUM FROM GENESIS</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="facts">
+    <div class="fact">
+      <div class="k">Total supply</div>
+      <div class="v">16.8M<span>BSLT</span></div>
+      <div class="n">Fixed cap, all created at genesis, no issuance path on chain</div>
+    </div>
+    <div class="fact">
+      <div class="k">Block time</div>
+      <div class="v">12<span>s</span></div>
+      <div class="n">Aura slot-based block production, GRANDPA gives irreversible finality</div>
+    </div>
+    <div class="fact">
+      <div class="k">Account signature</div>
+      <div class="v">ML-DSA-87</div>
+      <div class="n">NIST FIPS 204 · Category 5 · since genesis</div>
+    </div>
+    <div class="fact">
+      <div class="k">Claim pool share</div>
+      <div class="v">75<span>%</span></div>
+      <div class="n">12,600,000 BSLT held by a keyless on-chain account, claimable by rule</div>
+    </div>
+  </div>
+</div>
+
+<section id="pq">
+  <div class="wrap">
+    <div class="slabel">Post-Quantum</div>
+    <h2>The same "recover the private key from the public key" ends very differently on the two chains</h2>
+    <p class="sub">
+      On the left, the elliptic-curve signature almost every chain uses today: Shor's algorithm solves it in
+      polynomial time on a quantum computer, so a public key on chain is as good as handing over the private key.
+      On the right, Basalt's ML-DSA-87 lattice signature: the public key an attacker sees is just an instance of a
+      hard problem on a high-dimensional lattice, with no known quantum algorithm that solves it.
+    </p>
+
+    <div class="pq-compare">
+      <div class="pq-panel">
+        <div class="pq-h"><span>Elliptic curve · secp256k1 / ed25519</span><span class="bad">Broken by quantum</span></div>
+        <svg viewBox="0 0 480 260" role="img" aria-label="Elliptic-curve signature broken by Shor's algorithm">
+          <defs>
+            <radialGradient id="gRed" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#FF5A47" stop-opacity=".5"/>
+              <stop offset="1" stop-color="#FF5A47" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g stroke="rgba(63,200,255,.055)" stroke-width="1">
+            <path d="M0 52H480M0 104H480M0 156H480M0 208H480M80 0V260M160 0V260M240 0V260M320 0V260M400 0V260"/>
+          </g>
+          <path d="M36 196 C110 40 186 44 240 128 S368 216 448 58" fill="none" stroke="rgba(126,147,168,.32)" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="86" cy="128" r="30" fill="url(#gRed)" opacity=".55"/>
+          <circle cx="86" cy="128" r="5" fill="#E6F2FA"/>
+          <text x="86" y="170" text-anchor="middle" fill="#7E93A8" font-size="11" font-family="ui-monospace,monospace">public key (on chain)</text>
+          <line x1="114" y1="128" x2="360" y2="128" stroke="#FF5A47" stroke-width="2" class="pq-beam" opacity=".85"/>
+          <circle cx="114" cy="128" r="4.5" fill="#FF5A47">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M0 0 H246"/>
+          </circle>
+          <text x="238" y="108" text-anchor="middle" fill="#FF5A47" font-size="11" font-family="ui-monospace,monospace">Shor's algorithm · polynomial time</text>
+          <circle cx="396" cy="128" r="40" fill="url(#gRed)">
+            <animate attributeName="opacity" values=".2;.85;.2" dur="1.6s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="396" cy="128" r="6" fill="#FF5A47" class="pq-blink"/>
+          <text x="396" y="184" text-anchor="middle" fill="#FF5A47" font-size="11" font-family="ui-monospace,monospace">key leaked → balance drained</text>
+          <text x="240" y="242" text-anchor="middle" fill="#5A6E82" font-size="10.5" font-family="ui-monospace,monospace">Store now, break later: archive keys today, reverse them when the machine arrives</text>
+        </svg>
+        <div class="pq-f"><b>The problem is that history cannot be rewritten.</b> Migrating the algorithm means replacing every address, wallet and contract, while elliptic-curve signatures already on chain remain retroactively breakable.</div>
+      </div>
+
+      <div class="pq-panel">
+        <div class="pq-h"><span>ML-DSA-87 · Dilithium5 (FIPS 204)</span><span class="good">Quantum-resistant</span></div>
+        <svg viewBox="0 0 480 260" role="img" aria-label="ML-DSA-87 lattice signature resisting a quantum attack">
+          <defs>
+            <radialGradient id="gCyan" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#3FC8FF" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#3FC8FF" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g stroke="rgba(63,200,255,.055)" stroke-width="1">
+            <path d="M0 52H480M0 104H480M0 156H480M0 208H480M80 0V260M160 0V260M240 0V260M320 0V260M400 0V260"/>
+          </g>
+          <!-- lattice points -->
+          <g fill="#3FC8FF">
+            <g opacity=".85">
+              <circle cx="200" cy="74" r="2.4"/><circle cx="228" cy="74" r="2.4"/><circle cx="256" cy="74" r="2.4"/><circle cx="284" cy="74" r="2.4"/><circle cx="312" cy="74" r="2.4"/><circle cx="340" cy="74" r="2.4"/>
+              <circle cx="200" cy="102" r="2.4"/><circle cx="228" cy="102" r="2.4"/><circle cx="256" cy="102" r="2.4"/><circle cx="284" cy="102" r="2.4"/><circle cx="312" cy="102" r="2.4"/><circle cx="340" cy="102" r="2.4"/>
+              <circle cx="200" cy="130" r="2.4"/><circle cx="228" cy="130" r="2.4"/><circle cx="256" cy="130" r="2.4"/><circle cx="284" cy="130" r="2.4"/><circle cx="312" cy="130" r="2.4"/><circle cx="340" cy="130" r="2.4"/>
+              <circle cx="200" cy="158" r="2.4"/><circle cx="228" cy="158" r="2.4"/><circle cx="256" cy="158" r="2.4"/><circle cx="284" cy="158" r="2.4"/><circle cx="312" cy="158" r="2.4"/><circle cx="340" cy="158" r="2.4"/>
+              <circle cx="200" cy="186" r="2.4"/><circle cx="228" cy="186" r="2.4"/><circle cx="256" cy="186" r="2.4"/><circle cx="284" cy="186" r="2.4"/><circle cx="312" cy="186" r="2.4"/><circle cx="340" cy="186" r="2.4"/>
+              <animate attributeName="opacity" values=".55;.95;.55" dur="3.2s" repeatCount="indefinite"/>
+            </g>
+            <g opacity=".25" stroke="#3FC8FF" stroke-width=".6">
+              <path d="M200 74H340M200 102H340M200 130H340M200 158H340M200 186H340"/>
+              <path d="M200 74V186M228 74V186M256 74V186M284 74V186M312 74V186M340 74V186"/>
+            </g>
+          </g>
+          <!-- shield -->
+          <circle cx="270" cy="130" r="88" fill="url(#gCyan)"/>
+          <circle cx="270" cy="130" r="88" fill="none" stroke="#3FC8FF" stroke-width="1.2" opacity=".55" class="pq-breathe"/>
+          <circle cx="270" cy="130" r="88" fill="none" stroke="#3FC8FF" stroke-width="1.6" stroke-dasharray="8 12" class="pq-beam"/>
+          <!-- attack beam -->
+          <line x1="24" y1="130" x2="168" y2="130" stroke="#FF5A47" stroke-width="2" class="pq-beam" opacity=".8"/>
+          <circle cx="24" cy="130" r="4.5" fill="#FF5A47">
+            <animateMotion dur="2.4s" repeatCount="indefinite" path="M0 0 H146"/>
+            <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.8;.88;1" dur="2.4s" repeatCount="indefinite"/>
+          </circle>
+          <!-- blocked flash -->
+          <circle cx="178" cy="130" r="3" fill="#FFC24D">
+            <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.78;.84;.95;1" dur="2.4s" repeatCount="indefinite"/>
+            <animate attributeName="r" values="2;2;7;2;2" keyTimes="0;.78;.86;.96;1" dur="2.4s" repeatCount="indefinite"/>
+          </circle>
+          <text x="270" y="126" text-anchor="middle" fill="#E6F2FA" font-size="12" font-family="ui-monospace,monospace" font-weight="600">ML-DSA-87</text>
+          <text x="270" y="144" text-anchor="middle" fill="#3FC8FF" font-size="9.5" font-family="ui-monospace,monospace" letter-spacing="1.5">LATTICE SHIELD</text>
+          <circle cx="424" cy="70" r="13" fill="none" stroke="#35D6A4" stroke-width="1.4" class="pq-breathe"/>
+          <path d="m418 70 4 4 8-8" fill="none" stroke="#35D6A4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="424" y="102" text-anchor="middle" fill="#35D6A4" font-size="10.5" font-family="ui-monospace,monospace">key not recoverable</text>
+          <text x="240" y="242" text-anchor="middle" fill="#5A6E82" font-size="10.5" font-family="ui-monospace,monospace">Module-LWE / Module-SIS · NIST Category 5</text>
+        </svg>
+        <div class="pq-f"><b>Post-quantum from genesis.</b> Account signatures are lattice signatures from block 0; there is not a single elliptic-curve signature on chain, so there is no history to repair.</div>
+      </div>
+    </div>
+
+    <div class="note warn mt32">
+      <b>Honest disclosure:</b> quantum resistance covers <b>account and transaction signatures</b>. The Aura / GRANDPA
+      consensus signatures are still sr25519 / ed25519; replacing them is on the roadmap. Nor does it stop 51% attacks,
+      key theft or mnemonic leaks. The cost is size: ~4.6 KB signatures, ~7.3 KB for a typical transaction.
+    </div>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <div class="wrap">
+    <div class="slabel">Lifecycle</div>
+    <h2>The life of a transaction on Basalt</h2>
+    <p class="sub">From local offline signing to irreversible finality, every step happens on a publicly verifiable chain.</p>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 1000 160" role="img" aria-label="Transaction lifecycle: sign, broadcast, block, finality">
+        <defs>
+          <radialGradient id="gPulse" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#8BE3FF" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#3FC8FF" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <line x1="100" y1="84" x2="900" y2="84" stroke="#1B2836" stroke-width="1.5"/>
+        <line x1="100" y1="84" x2="900" y2="84" stroke="#3FC8FF" stroke-width="1.2" opacity=".55" class="flow-dash"/>
+        <circle r="16" fill="url(#gPulse)">
+          <animateMotion dur="4.2s" repeatCount="indefinite" path="M100 84 H900"/>
+        </circle>
+        <g font-family="ui-monospace,monospace" text-anchor="middle">
+          <g>
+            <circle cx="100" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="100" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="0s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="0s" repeatCount="indefinite"/>
+            </circle>
+            <text x="100" y="48" fill="#E6F2FA" font-size="13">Offline sign</text>
+            <text x="100" y="116" fill="#7E93A8" font-size="10">ML-DSA-87 · local</text>
+          </g>
+          <g>
+            <circle cx="366" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="366" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin=".8s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin=".8s" repeatCount="indefinite"/>
+            </circle>
+            <text x="366" y="48" fill="#E6F2FA" font-size="13">Broadcast</text>
+            <text x="366" y="116" fill="#7E93A8" font-size="10">rpc.basaltpq.com</text>
+          </g>
+          <g>
+            <circle cx="633" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="633" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+            </circle>
+            <text x="633" y="48" fill="#E6F2FA" font-size="13">Included in block</text>
+            <text x="633" y="116" fill="#7E93A8" font-size="10">Aura · 12s slots</text>
+          </g>
+          <g>
+            <circle cx="900" cy="84" r="9" fill="#070B12" stroke="#35D6A4" stroke-width="1.6"/>
+            <circle cx="900" cy="84" r="9" fill="none" stroke="#35D6A4" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="2.4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="2.4s" repeatCount="indefinite"/>
+            </circle>
+            <text x="900" y="48" fill="#35D6A4" font-size="13">Finalized</text>
+            <text x="900" y="116" fill="#7E93A8" font-size="10">GRANDPA · 2/3 threshold</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="slabel">Overview</div>
+    <h2>A chain built for the post-quantum era from genesis</h2>
+    <p class="sub">
+      The quantum threat is not "one day every coin suddenly vanishes"; it is a two-step process: step one can be done
+      today — copy every public key on chain and store it; step two waits for the machine, then reverses private keys one
+      by one. "Migrate later" cannot save elliptic-curve signatures already on chain. Basalt's choice is lattice
+      signatures from block 0, so there is not a single historical transaction that needs to be retroactively repaired.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></div>
+        <div class="t">Post-quantum from genesis</div>
+        <div class="d">Account signatures are ML-DSA-87 from block 0; there is no elliptic-curve signature on chain, so there is no "store now, break later" ledger. Not a migration plan, a fact.</div>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="8" width="16" height="12" rx="1.5"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M12 12v4"/></svg></div>
+        <div class="t">AI-agent native accounts</div>
+        <div class="d">The master key stays cold; the agent gets a restricted session key with an expiry block, per-transaction limit, rolling-window limit and destination whitelist. One-call revocation, no agent cooperation needed.</div>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg></div>
+        <div class="t">Integrated feature layer</div>
+        <div class="d">Asset issuance, sudo-free governance, privacy pool, high-security accounts, multisig and vesting are all in the runtime, upgradable through governance without hard forks.</div>
+      </div>
+    </div>
+    <div class="mt32"><a class="btn" href="./intro.html">Read the full introduction <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="slabel">Features</div>
+        <h2>Not just transfers: everything a chain needs is in the runtime</h2>
+      </div>
+      <a class="btn sm" href="./features.html">All features <span class="arw">→</span></a>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/><path d="M7 14h4"/></svg></div>
+        <div class="t">Single-HTML post-quantum wallet</div>
+        <div class="d">One ~390 KB HTML file with the full ML-DSA-87 signing implementation embedded. Mnemonics are generated and encrypted locally; signing works offline and only broadcasting needs a connection.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></div>
+        <div class="t">Public claim</div>
+        <div class="d">The claim pool is held by a keyless on-chain account. Each address can claim 0.1–1 BSLT every 24 hours, 1–5 BSLT on the promoted tier, lifetime cap 5,000 BSLT, at most 2 claims per block.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></div>
+        <div class="t">Permissionless asset issuance</div>
+        <div class="d">Built on pallet-assets: any account that can pay the 10 BSLT deposit can issue, mint and burn its own token — no approval, no contract deployment.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v18M5 7h14M7 7l-3 6h6L7 7Zm10 0-3 6h6l-3-6Z"/></svg></div>
+        <div class="t">Sudo-free governance</div>
+        <div class="d">A 5-seat technical collective decides by referendum; Root only comes from a passed referendum. Changing members, changing validators and upgrading the runtime all go through on-chain votes — there is no admin key.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div>
+        <div class="t">AI-agent session keys</div>
+        <div class="d">create_session issues an independent session key: expiry block (1 hour–30 days), per-transaction limit, rolling-window limit, 32 whitelisted destinations; revoke_session kills it immediately. Failures roll back.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/></svg></div>
+        <div class="t">High-security accounts &amp; reversible transfers</div>
+        <div class="d">Large transfers are delayed by 1 day, with a guardian able to intercept inside the window. Complementary to agent session keys: one relies on delay, the other on quotas.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/><path d="M12 8v8M8.5 9.5h5a2 2 0 0 1 0 4h-5"/></svg></div>
+        <div class="t">Privacy pool &amp; ZK</div>
+        <div class="d">pallet-wormhole + pallet-zk-tree: zero-knowledge deposits, private transfers and withdrawals. ZK policy-compliance proofs are planned for phase two.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6" fill="currentColor"/><circle cx="16" cy="12" r="1.6" fill="currentColor"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/></svg></div>
+        <div class="t">Multisig · Vesting · Scheduler</div>
+        <div class="d">Multisig, vesting schedules, utility batching, scheduler, preimage and treasury — all custom integrations of standard Substrate pallets.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Live</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17V7l8-4 8 4v10l-8 4-8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg></div>
+        <div class="t">On-chain governance upgrades</div>
+        <div class="d">Rust + WASM runtime with a hash-then-apply channel: after a referendum passes, authorize then apply — no hard fork. A real 154→155 wasm upgrade has been rehearsed.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="token">
+  <div class="wrap" id="tok-live">
+    <div class="slabel">Tokenomics</div>
+    <h2>No premine, no private sale. 75% of the supply sits in a pool that anyone can claim by rule</h2>
+    <p class="sub">
+      All 12,600,000 BSLT sit in the claim pool, held by a keyless on-chain account — nobody can transfer it out, only
+      the claim logic pays by rule. The other two allocations are 2,100,000 each: team reserve and ecosystem reserve,
+      with public addresses verifiable on chain.
+    </p>
+    <div class="split">
+      <div class="donut"><div class="mid"><b>16.8M</b><span>BSLT · fixed</span></div></div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--amber)"></span><div><div class="lt">Claim pool · 75%</div><div class="ld">12,600,000 BSLT · keyless account, claimed by rule</div></div></div>
+        <div class="li"><span class="sw" style="background:#2E7FA8"></span><div><div class="lt">Team reserve · 12.5%</div><div class="ld">2,100,000 BSLT · on chain and publicly observable from genesis</div></div></div>
+        <div class="li"><span class="sw" style="background:#164B66"></span><div><div class="lt">Ecosystem reserve · 12.5%</div><div class="ld">2,100,000 BSLT · source of block rewards, paid per block</div></div></div>
+      </div>
+    </div>
+    <div class="facts three mt48" style="border-top:1px solid var(--line);border-bottom:none">
+      <div class="fact">
+        <div class="k">Live total issuance</div>
+        <div class="v" data-tok="issuance">—<span>BSLT</span></div>
+        <div class="n">Read from the TotalIssuance storage item</div>
+      </div>
+      <div class="fact">
+        <div class="k">Live claim pool balance</div>
+        <div class="v" data-tok="pool">—<span>BSLT</span></div>
+        <div class="n">Account derived from PalletId bslt/clm</div>
+      </div>
+      <div class="fact">
+        <div class="k">Live ecosystem balance</div>
+        <div class="v" data-tok="eco">—<span>BSLT</span></div>
+        <div class="n">Block rewards pay out balance ÷ 11,376,625 per block</div>
+      </div>
+    </div>
+    <div class="mt32"><a class="btn" href="./tokenomics.html">Tokenomics details <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="blocks">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="slabel">Live Chain</div>
+        <h2>Latest blocks</h2>
+      </div>
+      <a class="btn sm" href="./explorer.html">Open block explorer <span class="arw">→</span></a>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>Latest mainnet blocks</span><span>Updates every 12s</span></div>
+      <div id="home-blocks"><div class="empty" style="padding:14px 18px">Connecting to rpc.basaltpq.com…</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <div class="slabel">Security Model</div>
+    <h2>Security model: moat, boundaries and shared problems, kept separate</h2>
+    <p class="sub">This table is a proactive disclosure, not a list of weaknesses. ✅ is a moat, ⚠️ is an engineering boundary with a clear mitigation path, ❌ is a common problem every self-custody chain faces.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Threat</th><th>Status</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Quantum key recovery from public keys</td><td><span class="pill ok">Mitigated</span></td><td>ML-DSA-87 account signatures, since genesis</td></tr>
+          <tr><td>Retroactive breaking of historical signatures</td><td><span class="pill ok">Mitigated</span></td><td>Lattice signatures from genesis; no elliptic-curve signature history</td></tr>
+          <tr><td>51% / malicious validators</td><td><span class="pill amber">Boundary</span></td><td>GRANDPA needs 2/3, but validator count is currently low; no slashing</td></tr>
+          <tr><td>Validator machine failure</td><td><span class="pill amber">Boundary</span></td><td>Single-validator phase halts the chain; 4+ tolerates 1 offline</td></tr>
+          <tr><td>Quantum break of consensus signatures</td><td><span class="pill amber">Boundary</span></td><td>Consensus keys are still sr25519 / ed25519; later roadmap phase</td></tr>
+          <tr><td>Stolen key / compromised device</td><td><span class="pill">Shared</span></td><td>High-security accounts reduce loss; the chain itself cannot prevent it</td></tr>
+          <tr><td>Lost mnemonic</td><td><span class="pill">Shared</span></td><td>Non-custodial; unrecoverable</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt24"><a class="btn sm" href="./whitepaper.html#security">Whitepaper · Security model <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="access">
+  <div class="wrap">
+    <div class="slabel">Access</div>
+    <h2>Connect to mainnet</h2>
+    <p class="sub">Public endpoints are live. RPC over HTTPS, P2P over WSS (port 443) to traverse common network restrictions.</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="t">RPC endpoint</div>
+        <div class="d mb16">JSON-RPC 2.0 over HTTPS, with chain / state / system / payment read methods and transaction broadcast open.</div>
+        <div class="code"><pre><b>https://rpc.basaltpq.com</b></pre></div>
+        <a class="btn sm" href="./network.html#rpc">Integration docs <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">P2P bootnode</div>
+        <div class="d mb16">Put the line below into <code>--bootnodes</code> when running basalt-node to join mainnet.</div>
+        <div class="code"><pre>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</pre></div>
+        <a class="btn sm" href="./network.html#node">Run a node <span class="arw">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="slabel">FAQ</div>
+    <h2>Frequently asked questions</h2>
+    <div class="mt32">
+      <details class="faq">
+        <summary>What exactly does "quantum-resistant" protect against?</summary>
+        <div class="fa">It protects against the quantum threat at the <b>signature</b> layer: elliptic-curve signatures can be reversed with Shor's algorithm, while ML-DSA-87 is based on lattice problems with no known quantum polynomial-time attack. It does not stop 51% attacks, key theft or mnemonic leaks.</div>
+      </details>
+      <details class="faq">
+        <summary>Why from genesis, instead of migrating later?</summary>
+        <div class="fa">Every spend exposes a public key on chain; an attacker can archive them all today and reverse them once a quantum machine exists. Migration means replacing every address, wallet and contract, and historical signatures remain retroactively breakable. Only a chain with lattice signatures from genesis has no legacy debt.</div>
+      </details>
+      <details class="faq">
+        <summary>Signatures are larger — is the chain slow?</summary>
+        <div class="fa">A signature is ~4.6 KB and a typical transaction ~7.3 KB, far larger than elliptic-curve. That is a real cost, absorbed by 12-second blocks, block capacity and the fee model — in exchange for an account-security foundation that does not depend on an assumption a quantum computer will break.</div>
+      </details>
+      <details class="faq">
+        <summary>How do I get BSLT? What is the total supply?</summary>
+        <div class="fa">Fixed supply of <b>16,800,000 BSLT</b>, created once at genesis, no premine, no inflation. 75% (12,600,000) sits in a keyless claim pool; open the wallet and claim by rule: 0.1–1 BSLT per address every 24 hours, 1–5 BSLT after a verified tweet, lifetime cap 5,000 BSLT per address.</div>
+      </details>
+      <details class="faq">
+        <summary>Who are the validators? Can I join?</summary>
+        <div class="fa">Mainnet starts with 1 block-producing validator plus 1 full node syncing through <code>p2p.basaltpq.com</code>. To join as a validator, register Aura / GRANDPA session keys, then pass a technical-collective referendum; the change takes effect at the next session boundary. The minimum configuration that tolerates 1 offline validator is 4; expansion is on the roadmap.</div>
+      </details>
+      <details class="faq">
+        <summary>Is the wallet safe? Are mnemonics uploaded?</summary>
+        <div class="fa">The wallet is a single HTML file with the full ML-DSA-87 signing implementation embedded. Mnemonics stay on your local device, can be encrypted with a local password, and are never sent to any server. Address generation and signing work offline; only broadcasting needs a connection. If the mnemonic is leaked or lost, nobody can help you — write it down offline and keep it safe.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="slabel">Roadmap</div>
+    <h2>Roadmap</h2>
+    <ul class="timeline">
+      <li class="done">
+        <div class="tl-t">Mainnet launch <span class="st done">Done</span></div>
+        <div class="tl-d">Mainnet validator producing blocks steadily, public HTTPS RPC, P2P domain, website and block explorer; a second full node synced to validate external access.</div>
+      </li>
+      <li class="done">
+        <div class="tl-t">Core feature layer <span class="st done">Done</span></div>
+        <div class="tl-d">ML-DSA-87 wallet, public claim, asset issuance, sudo-free governance, AI-agent session keys, high-security accounts, privacy pool and the on-chain upgrade channel.</div>
+      </li>
+      <li>
+        <div class="tl-t">Expand to 4+ validators <span class="st">In progress</span></div>
+        <div class="tl-d">The minimum configuration that tolerates 1 offline validator is 4. Added step by step via referendum, effective at the next session boundary, no hard fork.</div>
+      </li>
+      <li>
+        <div class="tl-t">Post-quantum consensus signatures <span class="st">Planned</span></div>
+        <div class="tl-d">Transaction and account signatures are already ML-DSA-87; Aura / GRANDPA consensus signatures are still sr25519 / ed25519 and will be replaced in a later phase.</div>
+      </li>
+      <li>
+        <div class="tl-t">ZK policy proofs &amp; slashing <span class="st">Planned</span></div>
+        <div class="tl-d">Privacy pool phase two: ZK policy-compliance proofs; slashing mechanism to be evaluated after launch.</div>
+      </li>
+    </ul>
+    <div class="mt16"><a class="btn sm" href="./whitepaper.html#roadmap">Whitepaper roadmap <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section class="tight" id="cta">
+  <div class="wrap">
+    <div class="note ok">
+      <b>Get started:</b> open the <a href="../wallet.html">post-quantum wallet</a>, write down your mnemonic, and you can
+      claim BSLT and transfer right away. Your mnemonic is your entire balance — write it on paper, store it offline,
+      never screenshot it, never put it in cloud storage, never send it to anyone. We will never ask for your mnemonic or private key.
+    </div>
+  </div>
+</section>
+
+<script src="../assets/viz.js" defer></script>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

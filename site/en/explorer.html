@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Block Explorer · Basalt</title>
+<meta name="description" content="Basalt block explorer: query live mainnet data by block height, block hash or SS58 address.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html" class="on">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html" class="on">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Explorer · Mainnet</div>
+    <h1>Block explorer: <em>reads the chain directly</em>, no third-party indexer</h1>
+    <p class="lede">
+      Enter a block height, a 64-character <code>0x</code> block hash, or any SS58 address to query live mainnet data.
+      Everything is read directly from the public RPC <code>https://rpc.basaltpq.com</code>; the page refreshes the
+      latest blocks every 9 seconds.
+    </p>
+  </div>
+</div>
+
+<section class="tight" id="explorer">
+  <div class="wrap">
+    <form class="ex-bar" id="ex-form" autocomplete="off">
+      <input id="ex-input" type="text" placeholder="Block height (e.g. 7500) · block hash (0x…64) · SS58 address" spellcheck="false">
+      <button class="btn primary" type="submit">Query <span class="arw">→</span></button>
+      <a class="btn" href="./explorer.html">Latest blocks</a>
+    </form>
+
+    <div class="ex-grid">
+      <div class="panel">
+        <div class="ph"><span>Latest blocks</span><span>Mainnet · 12s / block</span></div>
+        <div id="ex-blocks"><div class="empty" style="padding:14px 18px">Connecting to rpc.basaltpq.com…</div></div>
+      </div>
+
+      <div>
+        <div class="panel" id="panel-detail" hidden>
+          <div class="ph"><span>Block details</span><span id="ex-detail-kind">Block</span></div>
+          <div class="pb" id="ex-detail"></div>
+        </div>
+        <div class="panel" id="panel-acct" hidden>
+          <div class="ph"><span>Account details</span><span>Account</span></div>
+          <div class="pb" id="ex-account"></div>
+        </div>
+        <div class="panel" id="panel-help">
+          <div class="ph"><span>How to use</span><span>Guide</span></div>
+          <div class="pb small mute" style="line-height:1.9">
+            <b style="color:var(--bone)">Blocks</b>: click any block on the left, or enter a height / hash.<br>
+            <b style="color:var(--bone)">Accounts</b>: enter an SS58 address (prefix 1338) or a 0x-prefixed 32-byte account ID.<br>
+            <b style="color:var(--bone)">How balances are read</b>: the explorer derives the <code>System.Account</code> storage key with blake2b-128,
+            reads <code>AccountInfo</code> and decodes the 128-bit balance (12 decimals).<br>
+            <b style="color:var(--bone)">Timestamps</b>: extracted from the block's first inherent extrinsic, shown in UTC.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note mt32">
+      <b>Note:</b> the explorer is a static page plus the public RPC — no server-side indexing, and the addresses you query are never uploaded.
+      If you need finer indexing (asset transfer history, events), you can run your own indexer; all chain data is open.
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

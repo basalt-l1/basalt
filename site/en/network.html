@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Network · Basalt</title>
+<meta name="description" content="Basalt mainnet parameters and access: RPC https://rpc.basaltpq.com, P2P p2p.basaltpq.com, node roles, chain spec and live network status.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html" class="on">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html" class="on">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Network · Mainnet</div>
+    <h1>Mainnet is live, <em>public endpoints are ready to use</em></h1>
+    <p class="lede">
+      Basalt mainnet chain spec <code>spec-mainnet-raw.json</code>, node software <code>basalt-node</code> 1.0.5.
+      Public RPC over HTTPS and P2P over WSS (port 443) — connect a wallet, an explorer or run a full node without any
+      custom gateway.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./explorer.html">See live blocks <span class="arw">→</span></a>
+      <a class="btn" href="#rpc">RPC access <span class="arw">→</span></a>
+      <a class="btn" href="#node">Run a node <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section id="status" class="tight">
+  <div class="wrap" id="net-live">
+    <div class="slabel">Live Status</div>
+    <h2>Live network status</h2>
+    <p class="sub">The data below is read from <code>https://rpc.basaltpq.com</code> every 8 seconds.</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Latest block height</td><td data-net="block">—</td></tr>
+          <tr><td>Finalized block</td><td data-net="final">—</td></tr>
+          <tr><td>Latest block parent hash</td><td data-net="hash">—</td></tr>
+          <tr><td>Connected peers (this RPC's view)</td><td data-net="peers">—</td></tr>
+          <tr><td>Sync state</td><td data-net="sync">—</td></tr>
+          <tr><td>Node version</td><td data-net="version">—</td></tr>
+          <tr><td>Runtime version</td><td data-net="spec">—</td></tr>
+          <tr><td>Chain name</td><td data-net="chain">—</td></tr>
+          <tr><td>Node roles</td><td data-net="roles">—</td></tr>
+          <tr><td>Token properties</td><td data-net="symbol">—</td></tr>
+          <tr><td>RPC round-trip latency</td><td data-net="latency">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="params">
+  <div class="wrap">
+    <div class="slabel">Parameters</div>
+    <h2>Network parameters</h2>
+    <p class="sub">Everything you need to connect a wallet, a node or an explorer. These values are in the chain spec and do not change at runtime.</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Chain name / Chain ID</td><td>Basalt · <code>basalt</code></td></tr>
+          <tr><td>Token symbol</td><td>BSLT</td></tr>
+          <tr><td>Decimals</td><td>12</td></tr>
+          <tr><td>Address prefix</td><td>1338 (custom SS58 prefix) <span class="tag">Not registered in the public registry; third-party wallets may show a raw address</span></td></tr>
+          <tr><td>Total supply</td><td>16,800,000.001 BSLT (fixed)</td></tr>
+          <tr><td>Consensus</td><td>Aura (12-second blocks) + GRANDPA (finality)</td></tr>
+          <tr><td>Account signature</td><td>ML-DSA-87 (Dilithium5)</td></tr>
+          <tr><td>Session period</td><td>600 blocks (~2 hours)</td></tr>
+          <tr><td>Validator cap</td><td>32</td></tr>
+          <tr><td>Existential deposit</td><td>0.001 BSLT</td></tr>
+          <tr><td>Asset creation deposit</td><td>10 BSLT</td></tr>
+          <tr><td>Genesis hash</td><td class="mono-sm">0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f</td></tr>
+          <tr><td>Node software</td><td><code>basalt-node</code> 1.0.5 (<code>spec-mainnet-raw.json</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="rpc">
+  <div class="wrap">
+    <div class="slabel">RPC</div>
+    <h2>RPC access</h2>
+    <p class="sub">
+      <b style="color:var(--bone)">https://rpc.basaltpq.com</b> — JSON-RPC 2.0 over HTTPS.
+      All methods are public read-only or transaction broadcast, with no API key; unsafe methods (such as <code>system_peers</code>, <code>system_dryRun</code>) are not exposed.
+    </p>
+    <div class="code has-lbl"><span class="lbl">curl</span><pre>curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"chain_getHeader","params":[]}'</pre></div>
+    <div class="code has-lbl"><span class="lbl">JavaScript</span><pre>const rpc = (method, params = []) =&gt;
+  fetch('https://rpc.basaltpq.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params })
+  }).then(r =&gt; r.json()).then(j =&gt; j.result);
+
+const header = await rpc('chain_getHeader');</pre></div>
+
+    <h3 class="mt32">Common methods exposed</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>chain_getHeader</td><td>Latest block header (height, parent hash, state root, zkTreeRoot)</td></tr>
+          <tr><td>chain_getBlock</td><td>Full block and extrinsics by hash</td></tr>
+          <tr><td>chain_getBlockHash</td><td>Block hash by height</td></tr>
+          <tr><td>chain_getFinalizedHead</td><td>GRANDPA finalized block hash</td></tr>
+          <tr><td>state_getStorage</td><td>Read any storage item (accounts, total issuance, assets, …)</td></tr>
+          <tr><td>state_getRuntimeVersion</td><td>Runtime version information</td></tr>
+          <tr><td>system_health</td><td>Node health (peers, isSyncing)</td></tr>
+          <tr><td>system_version / system_chain / system_nodeRoles</td><td>Node version, chain name, node roles</td></tr>
+          <tr><td>system_properties</td><td>Token symbol, decimals, SS58 prefix</td></tr>
+          <tr><td>payment_queryInfo / payment_queryFeeDetails</td><td>Transaction fee estimation</td></tr>
+          <tr><td>rpc_methods</td><td>List every currently exposed method</td></tr>
+          <tr><td>zkTree_getMerkleProof / zkTree_getState</td><td>Privacy pool ZK tree state and Merkle proofs</td></tr>
+          <tr><td>author_submitExtrinsic</td><td>Broadcast a signed transaction</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt24">
+      <b>Reading an account balance:</b> you need to compute the storage key first. The <code>AccountInfo</code> key is the
+      <code>xxhash/blake2_128Concat</code> prefix <code>0x26aa394e…1da9</code> + <code>blake2_128(account32)</code> + <code>account32</code>.
+      The site's <a href="./explorer.html">block explorer</a> already implements this — just paste an SS58 address.
+    </div>
+  </div>
+</section>
+
+<section id="node">
+  <div class="wrap">
+    <div class="slabel">Node</div>
+    <h2>Run a full node</h2>
+    <p class="sub">
+      A full node does not produce blocks, but it fully validates and stores chain state — the basis of mainnet
+      decentralisation. Below is a verified start command (the second full node synced through
+      <code>p2p.basaltpq.com</code> with exactly this command).
+    </p>
+    <div class="code has-lbl"><span class="lbl">start.sh</span><pre>DIR=/root/basalt
+BASE=/root/basalt-data
+exec "$DIR/basalt-node" \
+  --chain "$DIR/spec-mainnet-raw.json" \
+  --base-path "$BASE" \
+  --bootnodes "/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT" \
+  --rpc-port 9944 --rpc-cors all --unsafe-rpc-external \
+  --port 30333 \
+  --no-telemetry --no-prometheus</pre></div>
+    <div class="cards three mt32">
+      <div class="card">
+        <div class="t">P2P bootnode</div>
+        <div class="d"><code>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</code><br>WSS on 443, friendly to restricted networks.</div>
+      </div>
+      <div class="card">
+        <div class="t">Validator node</div>
+        <div class="d">Add <code>--validator</code> to the start arguments and register Aura / GRANDPA session keys on the node; after a referendum adds it to the validator set, it takes effect at the next session.</div>
+      </div>
+      <div class="card">
+        <div class="t">Check sync</div>
+        <div class="d">Call <code>system_health</code> to inspect <code>isSyncing</code> and <code>peers</code>, or watch <code>Imported #NNNN</code> in the log.</div>
+      </div>
+    </div>
+    <h3 class="mt48">Current mainnet topology</h3>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Block-producing validators</td><td>1 (early mainnet phase; tolerating 1 offline validator with GRANDPA requires 4 validators, expansion via referendum)</td></tr>
+          <tr><td>Full nodes</td><td>1 (synced through <code>p2p.basaltpq.com</code>, validating external node access)</td></tr>
+          <tr><td>Public entry</td><td>Cloudflare named tunnel: RPC → 127.0.0.1:9944, P2P → 127.0.0.1:30334 (WSS), website → 127.0.0.1:8080</td></tr>
+          <tr><td>Domains</td><td><code>basaltpq.com</code> · <code>rpc.basaltpq.com</code> · <code>p2p.basaltpq.com</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="browser">
+  <div class="wrap">
+    <div class="slabel">Explorer</div>
+    <h2>Block explorer</h2>
+    <p class="sub">No third-party indexer needed: the explorer reads chain data directly over the public RPC and supports lookup by height, hash or address.</p>
+    <div class="cta">
+      <a class="btn primary" href="./explorer.html">Open block explorer <span class="arw">→</span></a>
+      <a class="btn" href="../wallet.html">Open wallet <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

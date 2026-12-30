@@ -1,0 +1,125 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Tokenomics · BSLT</div>
+    <h1>恒定总量，<em>公开领取</em>，无预挖无通胀</h1>
+    <p class="lede">
+      BSLT 总供应量恒定 <b>16,800,000</b>，全部在创世一次性生成，链上没有增发路径。
+      75% 放在没有私钥的链上领取池，任何人按规则领取；12.5% 团队预留、12.5% 生态建设，创世即在链上公开可查。
+      没有预售，没有私募，也没有解锁表——因为所有币从第 0 块起就在链上。
+    </p>
+  </div>
+</div>
+
+<section id="live" class="tight">
+  <div class="wrap" id="tok-live">
+    <div class="facts three" style="border-bottom:none">
+      <div class="fact">
+        <div class="k">链上实时总发行</div>
+        <div class="v" data-tok="issuance">—<span>BSLT</span></div>
+        <div class="n">读取自 TotalIssuance 存储项（含创世 0.001 存在性发行）</div>
+      </div>
+      <div class="fact">
+        <div class="k">领取池实时余额</div>
+        <div class="v" data-tok="pool">—<span>BSLT</span></div>
+        <div class="n">PalletId <code>bslt/clm</code> 派生账户，无私钥</div>
+      </div>
+      <div class="fact">
+        <div class="k">生态池实时余额</div>
+        <div class="v" data-tok="eco">—<span>BSLT</span></div>
+        <div class="n">出块报酬由此逐块发放</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="split">
+  <div class="wrap">
+    <div class="slabel">Distribution</div>
+    <h2>分配比例</h2>
+    <p class="sub">三份都在创世生成，没有任何锁仓或线性释放，链上余额随时可查。</p>
+    <div class="split">
+      <div class="donut"><div class="mid"><b>16.8M</b><span>BSLT · 恒定</span></div></div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--amber)"></span><div><div class="lt">领取池 · 75%</div><div class="ld">12,600,000 BSLT · 无主账户，按规则领取</div></div></div>
+        <div class="li"><span class="sw" style="background:#2E7FA8"></span><div><div class="lt">团队预留 · 12.5%</div><div class="ld">2,100,000 BSLT · 其中 5 BSLT 预置给 5 位创世委员，实际余额 2,099,995</div></div></div>
+        <div class="li"><span class="sw" style="background:#164B66"></span><div><div class="lt">生态建设 · 12.5%</div><div class="ld">2,100,000 BSLT · 出块报酬与生态激励来源</div></div></div>
+      </div>
+    </div>
+    <div class="table-wrap mt48">
+      <table class="data">
+        <thead><tr><th>项目</th><th>数量</th><th>占比</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>领取池</td><td>12,600,000 BSLT</td><td>75%</td><td>PalletId <code>bslt/clm</code> 派生账户，无私钥</td></tr>
+          <tr><td>团队预留</td><td>2,100,000 BSLT</td><td>12.5%</td><td>创世即在链上，5 BSLT 预置给 5 位创世委员（每人 1 BSLT 付提案手续费）</td></tr>
+          <tr><td>生态建设</td><td>2,100,000 BSLT</td><td>12.5%</td><td>出块报酬按公式逐块发放</td></tr>
+          <tr><td>合计</td><td>16,800,000 BSLT</td><td>100%</td><td>另有 0.001 BSLT 存在性押金发行，链上总量显示 16,800,000.001</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt32">
+      <b>关于"没有锁仓"：</b>团队那份不锁仓也不解锁——它从创世就在链上，任何人都能盯着它动没动。
+      相比"锁三年然后一次性解锁"的常见做法，这种安排把监督成本降到最低：不需要信任解锁规则，只需要看链上余额。
+    </div>
+  </div>
+</section>
+
+<section id="claim-rules">
+  <div class="wrap">
+    <div class="slabel">Claim Rules</div>
+    <h2>领取池规则</h2>
+    <p class="sub">规则写在 runtime 里，任何地址都按同一套逻辑执行，没有白名单、没有人工审批。</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">基础领取</div>
+        <div class="d">每个地址 24 小时可领一次，额度 <code>0.1 – 1 BSLT</code>。</div>
+      </div>
+      <div class="step">
+        <div class="t">推广领取</div>
+        <div class="d">发一条关于 Basalt 的推文，链接经人工核对后按 <code>1 – 5 BSLT</code> 档领取。这条通道把额度给真正愿意传播的人，而不是批量注册脚本。</div>
+      </div>
+      <div class="step">
+        <div class="t">上限与节流</div>
+        <div class="d">单地址终身上限 <code>5,000 BSLT</code>；全链每块最多 <code>2 笔</code>领取。</div>
+      </div>
+    </div>
+    <div class="mt32">
+      <a class="btn primary" href="./wallet.html">打开钱包领取 <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="emission">
+  <div class="wrap">
+    <div class="slabel">Block Reward</div>
+    <h2>出块报酬与手续费</h2>
+    <p class="sub">
+      没有 staking，也没有通胀增发。出块人的报酬从生态池里按公式逐块发放，是一个衰减但永不到零的曲线。
+    </p>
+    <div class="cards two">
+      <div class="card">
+        <div class="t">出块报酬</div>
+        <div class="d">每块从生态池发放 <code>生态池余额 ÷ 11,376,625</code>。半衰期约 <b>3 年</b>（按 12 秒一块约 2,628,000 块计），衰减但永不到零。</div>
+      </div>
+      <div class="card">
+        <div class="t">手续费</div>
+        <div class="d">手续费按基准的 <b>1/10</b> 缩放（<code>FEE_SCALE_NUM / FEE_SCALE_DEN = 1 / 10</code>），优先抵出块人报酬，多余部分回到领取池。</div>
+      </div>
+    </div>
+    <div class="table-wrap mt32">
+      <table class="kv">
+        <tbody>
+          <tr><td>出块间隔</td><td>12 秒（Aura）</td></tr>
+          <tr><td>每年块数</td><td>约 2,628,000 块</td></tr>
+          <tr><td>出块报酬公式</td><td>生态池余额 ÷ 11,376,625 / 块</td></tr>
+          <tr><td>半衰期</td><td>约 3 年</td></tr>
+          <tr><td>手续费缩放</td><td>基准的 1/10</td></tr>
+          <tr><td>手续费去向</td><td>优先抵出块人报酬，多余回领取池</td></tr>
+          <tr><td>质押 / 通胀</td><td>无 staking、无增发</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn mt32">
+      <b>可验证性：</b>以上参数写在 runtime 代码里。任何人都可以通过公开 RPC 读取 TotalIssuance、领取池与生态池余额自行核对，不依赖官方口径。
+    </div>
+  </div>
+</section>

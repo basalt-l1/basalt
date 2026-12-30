@@ -1,0 +1,127 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Tokenomics · BSLT</div>
+    <h1>Fixed supply, <em>publicly claimable</em>, no premine and no inflation</h1>
+    <p class="lede">
+      BSLT has a fixed total supply of <b>16,800,000</b>, all created at genesis; there is no issuance path on chain.
+      75% sits in a keyless on-chain claim pool that anyone can claim by rule; 12.5% is the team reserve and 12.5% the
+      ecosystem reserve, both on chain and publicly observable from genesis. No presale, no private sale, and no vesting
+      schedule — because every coin has been on chain since block 0.
+    </p>
+  </div>
+</div>
+
+<section id="live" class="tight">
+  <div class="wrap" id="tok-live">
+    <div class="facts three" style="border-bottom:none">
+      <div class="fact">
+        <div class="k">Live total issuance</div>
+        <div class="v" data-tok="issuance">—<span>BSLT</span></div>
+        <div class="n">Read from the TotalIssuance storage item (includes the 0.001 existential deposit at genesis)</div>
+      </div>
+      <div class="fact">
+        <div class="k">Live claim pool balance</div>
+        <div class="v" data-tok="pool">—<span>BSLT</span></div>
+        <div class="n">Account derived from PalletId <code>bslt/clm</code>, no private key</div>
+      </div>
+      <div class="fact">
+        <div class="k">Live ecosystem balance</div>
+        <div class="v" data-tok="eco">—<span>BSLT</span></div>
+        <div class="n">Block rewards are paid out from here, per block</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="split">
+  <div class="wrap">
+    <div class="slabel">Distribution</div>
+    <h2>Allocation</h2>
+    <p class="sub">All three allocations exist at genesis, with no lockups or linear release; on-chain balances are verifiable at any time.</p>
+    <div class="split">
+      <div class="donut"><div class="mid"><b>16.8M</b><span>BSLT · fixed</span></div></div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--amber)"></span><div><div class="lt">Claim pool · 75%</div><div class="ld">12,600,000 BSLT · keyless account, claimed by rule</div></div></div>
+        <div class="li"><span class="sw" style="background:#2E7FA8"></span><div><div class="lt">Team reserve · 12.5%</div><div class="ld">2,100,000 BSLT · 5 BSLT pre-seeded to the 5 genesis members, actual balance 2,099,995</div></div></div>
+        <div class="li"><span class="sw" style="background:#164B66"></span><div><div class="lt">Ecosystem reserve · 12.5%</div><div class="ld">2,100,000 BSLT · source of block rewards and ecosystem incentives</div></div></div>
+      </div>
+    </div>
+    <div class="table-wrap mt48">
+      <table class="data">
+        <thead><tr><th>Allocation</th><th>Amount</th><th>Share</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Claim pool</td><td>12,600,000 BSLT</td><td>75%</td><td>Account derived from PalletId <code>bslt/clm</code>, no private key</td></tr>
+          <tr><td>Team reserve</td><td>2,100,000 BSLT</td><td>12.5%</td><td>On chain from genesis; 5 BSLT pre-seeded to the 5 genesis members (1 BSLT each for proposal fees)</td></tr>
+          <tr><td>Ecosystem reserve</td><td>2,100,000 BSLT</td><td>12.5%</td><td>Block rewards paid per block by formula</td></tr>
+          <tr><td>Total</td><td>16,800,000 BSLT</td><td>100%</td><td>Plus a 0.001 BSLT existential deposit issuance, so on-chain total reads 16,800,000.001</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt32">
+      <b>About "no lockup":</b> the team allocation is neither locked nor unlocking — it has been on chain since genesis and anyone can watch whether it moves.
+      Compared with the usual "lock for three years, then unlock at once", this arrangement minimises the cost of oversight: you do not need to trust an unlock rule, only look at the on-chain balance.
+    </div>
+  </div>
+</section>
+
+<section id="claim-rules">
+  <div class="wrap">
+    <div class="slabel">Claim Rules</div>
+    <h2>Claim pool rules</h2>
+    <p class="sub">The rules live in the runtime; every address goes through the same logic — no whitelist, no manual approval.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">Base claim</div>
+        <div class="d">Once per 24 hours per address, <code>0.1 – 1 BSLT</code>.</div>
+      </div>
+      <div class="step">
+        <div class="t">Promoted claim</div>
+        <div class="d">Post about Basalt on X; after the link is verified, claim in the <code>1 – 5 BSLT</code> tier. This channel gives quota to people who actually spread the word, not to batch-registration scripts.</div>
+      </div>
+      <div class="step">
+        <div class="t">Caps and throttling</div>
+        <div class="d">Lifetime cap <code>5,000 BSLT</code> per address; at most <code>2 claims</code> per block chain-wide.</div>
+      </div>
+    </div>
+    <div class="mt32">
+      <a class="btn primary" href="../wallet.html">Open wallet to claim <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="emission">
+  <div class="wrap">
+    <div class="slabel">Block Reward</div>
+    <h2>Block rewards and fees</h2>
+    <p class="sub">
+      No staking and no inflationary issuance. Block producers are paid from the ecosystem reserve by formula, block by
+      block, on a decaying curve that never reaches zero.
+    </p>
+    <div class="cards two">
+      <div class="card">
+        <div class="t">Block reward</div>
+        <div class="d">Each block pays <code>ecosystem balance ÷ 11,376,625</code> from the ecosystem reserve. Half-life is about <b>3 years</b> (≈2,628,000 blocks at 12 seconds), decaying but never reaching zero.</div>
+      </div>
+      <div class="card">
+        <div class="t">Fees</div>
+        <div class="d">Fees are scaled to <b>1/10</b> of the base (<code>FEE_SCALE_NUM / FEE_SCALE_DEN = 1 / 10</code>), offsetting the block producer's reward first; any excess returns to the claim pool.</div>
+      </div>
+    </div>
+    <div class="table-wrap mt32">
+      <table class="kv">
+        <tbody>
+          <tr><td>Block interval</td><td>12 seconds (Aura)</td></tr>
+          <tr><td>Blocks per year</td><td>≈ 2,628,000</td></tr>
+          <tr><td>Block reward formula</td><td>ecosystem balance ÷ 11,376,625 per block</td></tr>
+          <tr><td>Half-life</td><td>≈ 3 years</td></tr>
+          <tr><td>Fee scaling</td><td>1/10 of the base</td></tr>
+          <tr><td>Fee destination</td><td>Offsets the block producer's reward first, excess returns to the claim pool</td></tr>
+          <tr><td>Staking / inflation</td><td>No staking, no issuance</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn mt32">
+      <b>Verifiability:</b> these parameters are in the runtime code. Anyone can read TotalIssuance, the claim pool and the ecosystem balance through the public RPC and check for themselves, without relying on official statements.
+    </div>
+  </div>
+</section>

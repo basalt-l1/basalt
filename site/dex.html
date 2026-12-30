@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>市场 · 链上 AMM · Basalt 玄武</title>
+<meta name="description" content="Basalt 链上原生 AMM 市场：实时展示 AssetConversion 交易池、储备与价格（当前只读展示），0.3% Swap 手续费，LP 代币由 PoolAssets 管理，最多 3 跳路径。">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html" class="on">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>主网 <b data-live="block">—</b></div>
+      <a class="lang-btn" href="./en/index.html">EN</a>
+      <a class="btn sm primary" href="./wallet.html">钱包 <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html" class="on">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a><a href="./wallet.html">钱包</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Market · AssetConversion AMM</div>
+    <h1>链上原生 AMM，<em>资产与资产直接兑换</em></h1>
+    <p class="lede">
+      Basalt 运行时内置恒定乘积 AMM（<code>pallet-asset-conversion</code>，index 31）：任意两个发行资产都可以组成交易池，
+      Swap 收 0.3% 手续费并全部归流动性提供者，建池免费，最多 3 跳。
+      市场页面目前为<b>只读展示</b>：实时读取链上所有池子与储备；网页端交易入口将在钱包接入这些调用后开放。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./assets.html">查看资产 <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html#calls">开发者 · 调用参考 <span class="arw">→</span></a>
+      <a class="btn" href="#pools">查看池子 <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="dex-live">
+  <div class="wrap">
+    <div class="facts">
+      <div class="fact">
+        <div class="k">已建交易池</div>
+        <div class="v"><span data-dex="pools">—</span><span>个</span></div>
+        <div class="n">读取自 AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">链上资产</div>
+        <div class="v"><span data-dex="assets">—</span><span>个</span></div>
+        <div class="n">可作为池子两侧的资产</div>
+      </div>
+      <div class="fact">
+        <div class="k">Swap 手续费</div>
+        <div class="v">0.3<span>%</span></div>
+        <div class="n">全部归流动性提供者，协议不抽成</div>
+      </div>
+      <div class="fact">
+        <div class="k">最大路径</div>
+        <div class="v">3<span>跳</span></div>
+        <div class="n">A → B → C 的多池兑换上限</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pools">
+  <div class="wrap">
+    <div class="slabel">Pools</div>
+    <h2>交易池</h2>
+    <p class="sub">直接读取 <code>AssetConversion.Pools</code> 与池子账户在 <code>Assets.Account</code> 里的储备，每 20 秒刷新一次。</p>
+    <div class="panel">
+      <div class="ph"><span>池列表</span><span><button class="copy" id="pool-refresh" type="button">刷新</button></span></div>
+      <div id="pool-list"><div class="empty" style="padding:16px 18px">连接 rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="pool-detail-panel" hidden>
+      <div class="ph"><span>池子详情</span><span id="pool-detail-kind">Pool</span></div>
+      <div class="pb" id="pool-detail"></div>
+    </div>
+    <div class="note warn mt32">
+      <b>交易入口即将开放：</b>AMM 的建池、加流动性、撤流动性、Swap 调用已经在链上可用（见下方调用表），
+      但钱包端还没有接入这些调用，所以网页端暂时只展示池子与储备，不提供交易按钮。
+      开发者可以先按 <a href="./developers.html#calls">开发者文档</a> 自行构造调用。
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="slabel">How it works</div>
+    <h2>恒定乘积做市</h2>
+    <p class="sub">每个池子由两种发行资产组成，按 <code>x · y = k</code> 定价；Swap 收取 0.3% 手续费留在池子里，归 LP 所有。</p>
+    <div class="cards three">
+      <div class="card">
+        <div class="t">建池免费</div>
+        <div class="d">任意两个已发行资产都可以建池，<code>PoolSetupFee = 0</code>，撤池也不收费。池子按资产 ID 升序唯一确定，<code>(A,B)</code> 与 <code>(B,A)</code> 是同一个池。</div>
+      </div>
+      <div class="card">
+        <div class="t">LP 代币</div>
+        <div class="d">加流动性会铸造 LP 代币，由独立的 <code>PoolAssets</code>（index 30）管理，和用户发行的资产 ID 空间分开，不能由用户自行创建。</div>
+      </div>
+      <div class="card">
+        <div class="t">多跳兑换</div>
+        <div class="d">一次 Swap 可以沿最多 3 跳路径（例如 A → B → C）完成兑换，中间每一步都按恒定乘积公式计算，并受滑点下限保护。</div>
+      </div>
+    </div>
+    <h3 class="mt48">AMM 调用表（pallet index 31）</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_pool</code></td><td>0x00</td><td><code>asset1, asset2: u32</code></td><td>为两个资产创建池子</td></tr>
+          <tr><td><code>add_liquidity</code></td><td>0x01</td><td><code>asset1, asset2, amount1_desired, amount2_desired, amount1_min, amount2_min, mint_to</code></td><td>按比例存入两种资产，铸造 LP 代币</td></tr>
+          <tr><td><code>remove_liquidity</code></td><td>0x02</td><td><code>asset1, asset2, lp_token_burn, amount1_min_receive, amount2_min_receive, withdraw_to</code></td><td>销毁 LP 代币，取回两种资产</td></tr>
+          <tr><td><code>swap_exact_tokens_for_tokens</code></td><td>0x03</td><td><code>path: Vec&lt;u32&gt;, amount_in, amount_out_min, send_to, keep_alive</code></td><td>指定输入数量，最少得到 <code>amount_out_min</code></td></tr>
+          <tr><td><code>swap_tokens_for_exact_tokens</code></td><td>0x04</td><td><code>path: Vec&lt;u32&gt;, amount_out, amount_in_max, send_to, keep_alive</code></td><td>指定输出数量，最多付出 <code>amount_in_max</code></td></tr>
+          <tr><td><code>touch</code></td><td>0x05</td><td><code>asset1, asset2: u32</code></td><td>刷新池子账户的存在性（防回收）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="bslt">
+  <div class="wrap">
+    <div class="slabel">Note</div>
+    <h2>关于 BSLT 交易对</h2>
+    <div class="note">
+      当前 AMM 的资产类型是 <code>u32</code> 资产 ID，只接受 <code>Assets</code> 模块（index 17）发行的资产，<b>原生 BSLT 不能直接入池</b>。
+      BSLT 报价对的方案（治理升级让 AMM 支持原生币，或发行 1:1 储备的包装资产）还在评估中；在方案落地前，市场只展示资产与资产之间的池子。
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./assets.html">资产中心 · 发行资产 <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html#features">白皮书 · 功能层 <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          抗量子一层公链。账户签名从创世第一天起就是 ML-DSA-87，总量恒定 16,800,000 BSLT，
+          Aura 12 秒出块 + GRANDPA 最终确认。
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">站点</div>
+        <a class="fl" href="./intro.html">项目简介</a>
+        <a class="fl" href="./features.html">功能全集</a>
+        <a class="fl" href="./assets.html">资产中心 · 发射台</a>
+        <a class="fl" href="./dex.html">市场 · AMM</a>
+        <a class="fl" href="./developers.html">开发者文档</a>
+        <a class="fl" href="./tokenomics.html">代币经济</a>
+        <a class="fl" href="./whitepaper.html">白皮书 v1.0</a>
+      </div>
+      <div>
+        <div class="fh">网络</div>
+        <a class="fl" href="./network.html">网络参数</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+        <a class="fl" href="./wallet.html">抗量子钱包</a>
+        <a class="fl" href="./network.html#rpc">RPC 接入</a>
+      </div>
+      <div>
+        <div class="fh">声明</div>
+        <a class="fl" href="./whitepaper.html#risk">风险与免责</a>
+        <a class="fl" href="./whitepaper.html#security">安全模型</a>
+        <a class="fl" href="./whitepaper.html#roadmap">路线图</a>
+        <a class="fl" href="./whitepaper.html#params">主网参数</a>
+      </div>
+      <div>
+        <div class="fh">社区</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="./en/index.html">English Site</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — 抗量子一层公链 · 主网运行中</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="./assets/site.js" defer></script>
+<script src="./assets/bg.js" defer></script>
+</body>
+</html>

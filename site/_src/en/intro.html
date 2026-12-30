@@ -1,0 +1,152 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Introduction</div>
+    <h1>Rebuilding account security <em>for the post-quantum era</em></h1>
+    <p class="lede">
+      Basalt is a quantum-resistant Layer 1 blockchain. The problem it solves is concrete: every mainstream chain's
+      account signature today rests on the elliptic-curve discrete logarithm, which Shor's algorithm solves in
+      polynomial time on a quantum computer. More realistically, "store now, break later" — an attacker can archive
+      every public key on chain today and reverse them once the machine exists. From genesis, Basalt replaces account
+      signatures with <b>ML-DSA-87 (Dilithium5)</b>, so there are no historical signatures on this chain that need to be
+      retroactively repaired.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="../wallet.html">Open Wallet <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html">Read Whitepaper <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="facts three">
+    <div class="fact">
+      <div class="k">Total supply</div>
+      <div class="v">16,800,000<span>BSLT</span></div>
+      <div class="n">Created once at genesis, fixed, no inflation, no issuance path</div>
+    </div>
+    <div class="fact">
+      <div class="k">Block / finality</div>
+      <div class="v">12<span>s</span></div>
+      <div class="n">Aura slot-based blocks + GRANDPA 2/3-threshold instant finality</div>
+    </div>
+    <div class="fact">
+      <div class="k">Elliptic-curve signature history</div>
+      <div class="v">0<span>txs</span></div>
+      <div class="n">Account signatures are lattice signatures from block 0</div>
+    </div>
+  </div>
+</div>
+
+<section id="why">
+  <div class="wrap">
+    <div class="slabel">Threat Model</div>
+    <h2>The quantum threat comes in two steps, and step one is already possible today</h2>
+    <p class="sub">
+      1. Copy every public key on chain and store it. Any spend exposes a public key (addresses derive from public keys), so the archive grows from day one.<br>
+      2. Wait for the machine: use Shor's algorithm to recover private keys from public keys and drain the balances.<br>
+      "Migrate when quantum computers arrive" does not work: migration means replacing every address, wallet and contract, while historical signatures remain retroactively breakable.
+      <b style="color:var(--bone)">Only a chain that is quantum-resistant from genesis has no legacy debt.</b>
+    </p>
+    <div class="grid2">
+      <div class="cell hd">Elliptic-curve chains (almost all existing L1s)</div>
+      <div class="cell hd">Basalt</div>
+      <div class="cell bad">
+        <div class="t">Signatures broken by Shor's algorithm</div>
+        <div class="d">secp256k1 / ed25519 rely on the discrete logarithm. Solvable in polynomial time on a quantum computer; the private key can be computed from the public key.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">Signatures based on hard lattice problems</div>
+        <div class="d">ML-DSA-87's security reduces to Module-LWE / Module-SIS; no known quantum algorithm solves them in polynomial time.</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">"Store now, break later" cannot be defended</div>
+        <div class="d">An attacker can archive every public key today. Unless the chain changes its algorithm, the risk only accumulates; it will not go away on its own.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">Quantum-resistant from genesis</div>
+        <div class="d">Not "migrate later". Every transaction in the genesis block was signed with a lattice signature from the start; there is no legacy debt.</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">Migration touches every address</div>
+        <div class="d">Bolting on quantum resistance later means replacing every address, wallet and contract, and historical signatures are still retroactively breakable.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">The cost is size, and we choose to pay it</div>
+        <div class="d">Signatures grow from 64 bytes to ~4.6 KB and a typical transaction is ~7.3 KB. That is a real cost, absorbed by block frequency and block capacity.</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>The boundary of quantum resistance:</b> it addresses the threat at the <b>signature</b> layer. It does not stop 51% attacks, key theft, a compromised device,
+      or pasting your mnemonic into a group chat. Also, the current Aura / GRANDPA consensus signatures are still sr25519 / ed25519;
+      transaction and account signatures are ML-DSA-87 — we disclose this boundary proactively and list the replacement on the roadmap.
+    </div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <div class="slabel">Design</div>
+    <h2>Three designs that hold at the same time</h2>
+    <p class="sub">Each individual item has been done well by some chain, but "post-quantum from genesis + instant finality + sudo-free governance + agent-native accounts" holding together is rare.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">Post-quantum from genesis, no legacy debt</div>
+        <div class="d">Not "migrate later": account signatures are ML-DSA-87 from block 0; there is not a single elliptic-curve signature on chain, so there is no "store now, break later" ledger.</div>
+      </div>
+      <div class="step">
+        <div class="t">An account system designed for AI agents</div>
+        <div class="d">The master key stays cold; the agent gets a restricted session key with an expiry block, per-transaction limit, rolling-window limit and destination whitelist (up to 32). <code>revoke_session</code> invalidates it immediately without the agent's cooperation; worst-case compromise = the session key's own gas + transfers within quota. Not an external contract — a native runtime pallet.</div>
+      </div>
+      <div class="step">
+        <div class="t">An integrated feature layer, not stitched from contracts</div>
+        <div class="d">Post-quantum accounts + referendum governance (no sudo) + permissionless asset issuance + privacy pool (Wormhole / ZK) + high-security accounts, all built into the same runtime, upgradable through governance with no hard fork.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="slabel">Comparison</div>
+    <h2>How it differs from two existing categories</h2>
+    <p class="sub">Traditional ECC chains, PoW-based quantum-resistant chains, and Basalt.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Dimension</th><th>Traditional ECC chains</th><th>PoW-based quantum-resistant chains</th><th>Basalt</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account signature</td><td>secp256k1 / ed25519, broken by quantum</td><td>Quantum-resistant (lattice / hash)</td><td>ML-DSA-87 (FIPS 204), since genesis</td></tr>
+          <tr><td>Historical signatures</td><td>Large public-key archive already exists; migration cannot undo it</td><td>Depends on launch date</td><td>No elliptic-curve signatures since genesis</td></tr>
+          <tr><td>Block time / finality</td><td>Depends on consensus</td><td>Slow blocks, many confirmations (minutes to hours)</td><td>12-second blocks, GRANDPA instant finality</td></tr>
+          <tr><td>Governance</td><td>Often an admin key / multisig</td><td>Miners or core team</td><td>Technical-collective referenda, no sudo</td></tr>
+          <tr><td>Upgrades</td><td>Hard fork or emergency multisig</td><td>Hard fork</td><td>On-chain referendum + hash-then-apply, no hard fork</td></tr>
+          <tr><td>Validator expansion</td><td>Depends on design</td><td>Mining threshold</td><td>Referendum to add, effective next session</td></tr>
+          <tr><td>Feature layer</td><td>Relies on smart contracts; contract bugs are the main source of loss</td><td>Usually payments only</td><td>Assets / governance / agent accounts / privacy pool built in</td></tr>
+          <tr><td>Wallet</td><td>Extension or hardware wallet</td><td>Usually CLI</td><td>Single HTML file, offline signing</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <div class="slabel">Key Parameters</div>
+    <h2>Key parameters</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Total supply</td><td>16,800,000 BSLT, created once at genesis, fixed, no inflation</td></tr>
+          <tr><td>Consensus</td><td>Aura 12-second blocks + GRANDPA 2/3-threshold instant finality</td></tr>
+          <tr><td>Distribution</td><td>75% claim pool (keyless on-chain account), 12.5% team reserve, 12.5% ecosystem reserve; no presale, no private sale</td></tr>
+          <tr><td>Governance</td><td>Technical-collective referenda, no sudo, Root only from a passed referendum; validator changes and runtime upgrades both go through referenda</td></tr>
+          <tr><td>Wallet</td><td>Single HTML file, mnemonics generated locally, offline signing, zero install</td></tr>
+          <tr><td>Upgrades</td><td>Rust + WASM runtime, on-chain hash-then-apply channel, no hard fork</td></tr>
+          <tr><td>Mainnet</td><td>Live · RPC <code>https://rpc.basaltpq.com</code> · P2P <code>p2p.basaltpq.com</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt32"><a class="btn" href="./whitepaper.html">Full whitepaper v1.0 <span class="arw">→</span></a></div>
+  </div>
+</section>

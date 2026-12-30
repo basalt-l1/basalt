@@ -1,0 +1,389 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Developers · Build on Basalt</div>
+    <h1>DApp 开发：<em>原生 pallet + 公开 RPC + 本地签名</em></h1>
+    <p class="lede">
+      Basalt 不跑 EVM 或 WASM 智能合约：资产、治理、领取、Agent 账户、AMM 全部是 runtime 原生 pallet。
+      DApp 的形态因此很直接——<b>读</b>走公开 RPC，<b>签</b>在用户钱包里用 ML-DSA-87 本地完成，<b>写</b>通过
+      <code>author_submitExtrinsic</code> 广播。本页给出接入所需的全部参数、存储键规则、交易格式、调用表与错误码。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#quickstart">快速开始 <span class="arw">→</span></a>
+      <a class="btn" href="#calls">调用参考 <span class="arw">→</span></a>
+      <a class="btn" href="./network.html#rpc">RPC 接入 <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section id="arch">
+  <div class="wrap">
+    <div class="slabel">Architecture</div>
+    <h2>三件事：读、签、写</h2>
+    <div class="cards three">
+      <div class="card">
+        <span class="tag on">读</span>
+        <div class="t">公开 RPC</div>
+        <div class="d">JSON-RPC 2.0 over HTTPS：<code>https://rpc.basaltpq.com</code>，无需 API Key。开放 chain / state / system / payment / zkTree 只读方法与 <code>author_submitExtrinsic</code>；<code>system_dryRun</code>、<code>system_peers</code> 等 unsafe 方法不对外。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">签</span>
+        <div class="t">ML-DSA-87 本地签名</div>
+        <div class="d">账户签名是 ML-DSA-87（Dilithium5，FIPS 204）：公钥 2,592 字节，签名约 4.6 KB，一笔普通交易约 7.3 KB。私钥只在用户设备上，钱包（单 HTML 文件）内置完整签名实现，断网也能签。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">写</span>
+        <div class="t">交易广播</div>
+        <div class="d">把 call 按 SCALE 编码，套上签名与扩展字段，用 <code>author_submitExtrinsic</code> 提交。出块 12 秒（Aura），GRANDPA 给出秒级最终确认。</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>为什么没有智能合约：</b>功能确定、攻击面小、不需要为每个 DApp 单独审计合约。代价是新增功能要走治理升级（<code>set_code</code>，无硬分叉）。对一条面向资产的链，这个取舍是划算的。
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <div class="slabel">Quick Start</div>
+    <h2>快速开始</h2>
+    <p class="sub">不需要 SDK，一条 curl 就能读到主网数据。</p>
+    <div class="code has-lbl"><span class="lbl">curl</span><pre># 最新区块头
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"chain_getHeader","params":[]}'
+
+# 节点信息
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"system_version","params":[]}'
+
+# 总发行量（TotalIssuance，plain 存储项，无需算键）
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"state_getStorage","params":["0xc2261276cc9d1f8598ea4b6a74b15c2f57c875e4cff74148e4628f264b974c80"]}'</pre></div>
+    <div class="code has-lbl"><span class="lbl">JavaScript</span><pre>const RPC = 'https://rpc.basaltpq.com';
+const call = (method, params = []) =&gt;
+  fetch(RPC, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params })
+  }).then(r =&gt; r.json()).then(j =&gt; {
+    if (j.error) throw new Error(j.error.message);
+    return j.result;
+  });
+
+const header = await call('chain_getHeader');
+console.log('block', parseInt(header.number, 16));</pre></div>
+    <div class="table-wrap mt32">
+      <table class="kv">
+        <tbody>
+          <tr><td>RPC 端点</td><td><code>https://rpc.basaltpq.com</code>（HTTPS，JSON-RPC 2.0）</td></tr>
+          <tr><td>链名称 / Chain ID</td><td>Basalt · <code>basalt</code></td></tr>
+          <tr><td>代币 / 小数位</td><td>BSLT · 12 位小数（1 BSLT = 10<sup>12</sup> 最小单位）</td></tr>
+          <tr><td>地址前缀</td><td>SS58 1338（2 字节前缀 <code>0x4E85</code>）</td></tr>
+          <tr><td>出块 / 最终确认</td><td>Aura 12 秒 + GRANDPA</td></tr>
+          <tr><td>账户签名</td><td>ML-DSA-87（Dilithium5，FIPS 204）</td></tr>
+          <tr><td>P2P 引导节点</td><td><code>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</code></td></tr>
+          <tr><td>节点软件</td><td><code>basalt-node</code> 1.0.5 · 链规格 <code>spec-mainnet-raw.json</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="accounts">
+  <div class="wrap">
+    <div class="slabel">Accounts</div>
+    <h2>账户与地址</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="t">1 · 助记词与派生</div>
+        <div class="d">BIP39 24 词助记词 → 派生路径 <code>m/44'/189189'/{index}'/0'/0'</code>（index 0–19 为主账户；会话密钥从 1000 起）→ 生成 ML-DSA-87 密钥对。</div>
+      </div>
+      <div class="step">
+        <div class="t">2 · 账户 ID</div>
+        <div class="d">公钥（2,592 字节）经 Poseidon2 哈希得到 32 字节账户 ID；<code>System.Account</code> 等所有存储键都用这个 32 字节 ID，而不是 SS58 字符串。</div>
+      </div>
+      <div class="step">
+        <div class="t">3 · SS58 编码</div>
+        <div class="d">账户 ID 用自定义前缀 <code>1338</code> 做 SS58 编码（前缀 2 字节 <code>0x4E85</code>，后接 32 字节账户 ID 与 2 字节 blake2b 校验）。未注册到公共 registry，第三方钱包可能显示为裸地址。</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>会话密钥：</b><code>AgentAccount</code>（index 32）让主账户给 AI Agent 发放受限的独立账户：到期块高、单笔上限、窗口累计上限、收款白名单（最多 32 个）。
+      会话密钥只能调用 <code>execute(owner, call)</code>，内部 <code>call</code> 会被逐条校验。
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="wrap">
+    <div class="slabel">Reading State</div>
+    <h2>读取链上数据</h2>
+    <p class="sub">
+      所有存储项用 <code>state_getStorage</code> 读取。键的规则是：<code>twox128(pallet) ‖ twox128(storage) ‖ hasher(key) ‖ key</code>；
+      对 <code>blake2_128Concat</code> 映射，hasher 是 <code>blake2_128(SCALE(key))</code>，后面再跟一遍原始 key。
+      映射可以用 <code>state_getKeysPaged(prefix, count, startKey)</code> 枚举。
+    </p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>存储项</th><th>前缀（hex）</th><th>键 / 说明</th></tr></thead>
+        <tbody>
+          <tr><td>System.Account</td><td><code class="mono-sm">26aa394e…6371da9</code></td><td>前缀 32 B + <code>blake2_128(account32)</code> + <code>account32</code>；值为 <code>AccountInfo</code>（nonce / consumers / providers / free / reserved / frozen）</td></tr>
+          <tr><td>Balances.TotalIssuance</td><td><code class="mono-sm">c2261276…4b974c80</code></td><td>plain，值 = u128 LE（总发行量）</td></tr>
+          <tr><td>Assets.Metadata</td><td><code class="mono-sm">682a59d5…61363fd2</code></td><td>+ <code>blake2_128(id)</code> + <code>id: u32 LE</code>；值为名称 / 符号 / 精度 / 是否冻结</td></tr>
+          <tr><td>Assets.Asset</td><td><code class="mono-sm">682a59d5…53457b2e</code></td><td>+ <code>blake2_128(id)</code> + <code>id</code>；值为 owner / issuer / admin / freezer / supply / deposit / min_balance / status</td></tr>
+          <tr><td>Assets.Account</td><td><code class="mono-sm">682a59d5…886371da9</code></td><td>两级映射：<code>id</code> 再 <code>account32</code>；值前 16 字节为余额（u128 LE）</td></tr>
+          <tr><td>FreeClaim.ClaimedBy</td><td><code class="mono-sm">4ded256c…abfbf4f0</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>；记录领取额</td></tr>
+          <tr><td>FreeClaim.LastClaim</td><td><code class="mono-sm">4ded256c…efa7e2</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>；上次领取块高（u32 LE）</td></tr>
+          <tr><td>AssetConversion.Pools</td><td><code class="mono-sm">b52606da…db5528e</code></td><td>+ <code>blake2_128((u32,u32))</code> + 两个 u32 LE；可枚举</td></tr>
+          <tr><td>PoolAssets.Account</td><td><code class="mono-sm">4db06ba1…886371da9</code></td><td>LP 代币余额（LP 资产 ID 由池子创建时分配）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="code has-lbl mt32"><span class="lbl">account balance · JS</span><pre>import { blake2AsU8a } from '@polkadot/util-crypto';
+import { hexToU8a, u8aToHex, u8aConcat } from '@polkadot/util';
+
+// System.Account 前缀 = twox128("System") ‖ twox128("Account")
+const PREFIX = hexToU8a('0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9');
+
+async function balanceOf(account32 /* Uint8Array(32) */) {
+  const key = u8aToHex(u8aConcat(PREFIX, blake2AsU8a(account32, 128), account32));
+  const raw = await call('state_getStorage', [key]);       // 0x… 或 null
+  if (!raw) return 0n;
+  const b = hexToU8a(raw);
+  // 布局：0..4 nonce | 4..8 consumers | 8..12 providers | 16..32 free (u128 LE)
+  let v = 0n;
+  for (let i = 31; i &gt;= 16; i--) v = (v &lt;&lt; 8n) | BigInt(b[i]);
+  return v;                                                // 最小单位，除以 10^12 得 BSLT
+}</pre></div>
+    <div class="note mt24">
+      <b>现成的实现：</b>本站的<a href="./explorer.html">区块浏览器</a>和首页实时数据就是用上面这套纯 JS 实现的（含 blake2b-128/256 与 SS58 解码，无第三方依赖），可以在浏览器里直接查看源码参考。
+    </div>
+  </div>
+</section>
+
+<section id="write">
+  <div class="wrap">
+    <div class="slabel">Writing Transactions</div>
+    <h2>构造与签名交易</h2>
+    <p class="sub">一笔签名交易的格式是固定的：<code>call</code> + 扩展字段 + 签名载荷，最后由 <code>author_submitExtrinsic</code> 提交。</p>
+    <div class="code has-lbl"><span class="lbl">signed extrinsic · 字节布局</span><pre>call            = [pallet_index: u8][call_index: u8][SCALE args...]
+extra           = era(0x00 永久) ‖ compact(nonce) ‖ compact(tip) ‖ 0x00(MetadataHash 关闭)
+sign_payload    = call ‖ extra ‖ spec_version(u32 LE) ‖ tx_version(u32 LE)
+                  ‖ genesis_hash ‖ genesis_hash ‖ 0x00(Option&lt;Hash&gt;::None)
+signature       = ML-DSA-87_sign(sign_payload)                  // 约 4.6 KB
+xt              = 0x84 ‖ 0x00(MultiAddress::Id) ‖ account32 ‖ 0x00(Dilithium87 变体)
+                  ‖ signature ‖ public_key(2,592 B) ‖ extra ‖ call
+author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
+    <div class="cards two mt32">
+      <div class="card">
+        <div class="t">用钱包签名（推荐）</div>
+        <div class="d">钱包 <code>wallet.html</code> 是单 HTML 文件，内嵌完整 wasm 签名器，导出 <code>mnemonic_derive</code>、<code>sign_message</code>、<code>ss58_encode</code>、<code>build_unsigned_claim</code> 等函数。用户在自己的浏览器里解锁、核对、签名，私钥不出设备。</div>
+      </div>
+      <div class="card">
+        <div class="t">无需签名的通道</div>
+        <div class="d">免费领取的 <code>FreeClaim.claim_to(who)</code>（<code>0x8c041d03</code> + who 32 B）与 <code>claim_promoted_to(who)</code>（<code>0x8c041d04</code> + who）是无签名调用，任何人都可以替别人广播、自己付手续费；适合做 faucet / 拉新页面。</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>注意：</b>公开 RPC 不开放 <code>system_dryRun</code>（属于 unsafe 方法组）。需要预演交易或估算手续费，请在本地节点用 <code>--rpc-methods unsafe</code> 调用，或直接提交后观察 <code>ApplyExtrinsicResult</code>。
+    </div>
+  </div>
+</section>
+
+<section id="pallets">
+  <div class="wrap">
+    <div class="slabel">Runtime</div>
+    <h2>运行时 pallet 一览</h2>
+    <p class="sub">共 28 个 pallet（按 metadata 索引）。<code>call</code> 的第一字节就是 pallet 索引。</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>索引</th><th>Pallet</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>System</td><td>区块头、事件、<code>remark</code>、链上升级（<code>authorize_upgrade</code> / <code>apply_authorized_upgrade</code>）</td></tr>
+          <tr><td>1</td><td>Timestamp</td><td>区块时间戳（inherent）</td></tr>
+          <tr><td>2</td><td>Balances</td><td>BSLT 转账、总发行量、存在性押金</td></tr>
+          <tr><td>3</td><td>TransactionPayment</td><td>手续费查询与收取</td></tr>
+          <tr><td>5</td><td>ValidatorSet</td><td>验证人集合（由公投以 Root 派发）</td></tr>
+          <tr><td>6</td><td>MiningRewards</td><td>出块报酬（生态池逐块发放）</td></tr>
+          <tr><td>7 / 8 / 9</td><td>Preimage / Scheduler / Utility</td><td>提案原文、定时任务、批量调用</td></tr>
+          <tr><td>11</td><td>ReversibleTransfers</td><td>高安全账户：延迟转账、guardian 撤销</td></tr>
+          <tr><td>13 / 14 / 15</td><td>TechCollective / TechReferenda / TreasuryPallet</td><td>技术委员会、公投、社区金库</td></tr>
+          <tr><td>17</td><td>Assets</td><td>无许可资产发行：创建 / 增发 / 销毁 / 转账 / 冻结 / 元数据</td></tr>
+          <tr><td>19</td><td>Multisig</td><td>多签账户</td></tr>
+          <tr><td>20 / 21</td><td>Wormhole / ZkTree</td><td>零知识隐私池与 ZK 树</td></tr>
+          <tr><td>22</td><td>Vesting</td><td>锁仓线性释放</td></tr>
+          <tr><td>25 / 26 / 27 / 28</td><td>Aura / Grandpa / Authorship / Session</td><td>出块、最终确认、会话与验证人密钥</td></tr>
+          <tr><td>29</td><td>FreeClaim</td><td>公开领取：基础档 / 推广档 / 代领</td></tr>
+          <tr><td>30</td><td>PoolAssets</td><td>LP 代币（仅由 AMM 铸造）</td></tr>
+          <tr><td>31</td><td>AssetConversion</td><td>恒定乘积 AMM：建池 / 流动性 / Swap</td></tr>
+          <tr><td>32</td><td>AgentAccount</td><td>AI Agent 会话密钥：创建 / 吊销 / 执行</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="calls">
+  <div class="wrap">
+    <div class="slabel">Call Reference</div>
+    <h2>常用调用参考</h2>
+    <p class="sub">索引为十六进制 call index，参数按 SCALE 顺序编码；<code>MultiAddress</code> 用 <code>0x00</code> + 32 字节账户 ID，金额用 compact 编码（<code>create</code> 的 <code>min_balance</code> 与 AMM 的金额是定长 u128 LE）。</p>
+
+    <h3>Assets · pallet 17</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>create</code></td><td>0x00</td><td><code>id: u32, admin: MultiAddress, min_balance: u128</code></td><td>创建资产，押金 10 BSLT；ID 必须等于链上 <code>NextAssetId</code>（自动递增）</td></tr>
+          <tr><td><code>set_metadata</code></td><td>0x11</td><td><code>id: u32, name: Bytes, symbol: Bytes, decimals: u8</code></td><td>写入名称 / 符号 / 精度（≤ 50 字节）</td></tr>
+          <tr><td><code>mint</code></td><td>0x06</td><td><code>id: u32, beneficiary: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>增发（仅发行人）</td></tr>
+          <tr><td><code>burn</code></td><td>0x07</td><td><code>id: u32, who: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>销毁</td></tr>
+          <tr><td><code>transfer</code> / <code>transfer_keep_alive</code></td><td>0x08 / 0x09</td><td><code>id: u32, target: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>转账（<code>keep_alive</code> 保留存在性押金）</td></tr>
+          <tr><td><code>transfer_ownership</code></td><td>0x0F</td><td><code>id: u32, owner: MultiAddress</code></td><td>转移管理权</td></tr>
+          <tr><td><code>set_team</code></td><td>0x10</td><td><code>id, issuer, admin, freezer</code></td><td>设置发行人 / 管理员 / 冻结员</td></tr>
+          <tr><td><code>freeze</code> / <code>thaw</code></td><td>0x0B / 0x0C</td><td><code>id: u32, who: MultiAddress</code></td><td>冻结 / 解冻单个账户</td></tr>
+          <tr><td><code>freeze_asset</code> / <code>thaw_asset</code></td><td>0x0D / 0x0E</td><td><code>id: u32</code></td><td>冻结 / 解冻整个资产</td></tr>
+          <tr><td><code>start_destroy</code> / <code>finish_destroy</code></td><td>0x02 / 0x05</td><td><code>id: u32</code></td><td>销毁资产并退还押金</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">FreeClaim · pallet 29</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>基础领取（签名调用，24 小时一次，0.1–1 BSLT）</td></tr>
+          <tr><td><code>claim_promoted</code></td><td>0x01</td><td>—</td><td>推广档领取（需先有推广额度，1–5 BSLT）</td></tr>
+          <tr><td><code>grant_promotion</code></td><td>0x02</td><td><code>who: AccountId32</code></td><td>仅 <code>PromotionAuthority</code> 可调用，发放一次性推广额度</td></tr>
+          <tr><td><code>claim_to</code></td><td>0x03</td><td><code>who: AccountId32</code></td><td>无签名调用，代别人领基础档（<code>0x8c041d03</code> + who）</td></tr>
+          <tr><td><code>claim_promoted_to</code></td><td>0x04</td><td><code>who: AccountId32</code></td><td>无签名调用，代别人领推广档（<code>0x8c041d04</code> + who）</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">AssetConversion · pallet 31</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_pool</code></td><td>0x00</td><td><code>asset1: u32, asset2: u32</code></td><td>创建交易池（免费，按 ID 升序）</td></tr>
+          <tr><td><code>add_liquidity</code></td><td>0x01</td><td><code>asset1, asset2, amount1_desired, amount2_desired, amount1_min, amount2_min, mint_to: AccountId32</code></td><td>加流动性，铸造 LP</td></tr>
+          <tr><td><code>remove_liquidity</code></td><td>0x02</td><td><code>asset1, asset2, lp_token_burn, amount1_min_receive, amount2_min_receive, withdraw_to: AccountId32</code></td><td>撤流动性</td></tr>
+          <tr><td><code>swap_exact_tokens_for_tokens</code></td><td>0x03</td><td><code>path: Vec&lt;u32&gt;, amount_in, amount_out_min, send_to: AccountId32, keep_alive: bool</code></td><td>指定输入量兑换</td></tr>
+          <tr><td><code>swap_tokens_for_exact_tokens</code></td><td>0x04</td><td><code>path: Vec&lt;u32&gt;, amount_out, amount_in_max, send_to: AccountId32, keep_alive: bool</code></td><td>指定输出量兑换</td></tr>
+          <tr><td><code>touch</code></td><td>0x05</td><td><code>asset1: u32, asset2: u32</code></td><td>刷新池子账户存在性</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">AgentAccount · pallet 32</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_session</code></td><td>0x00</td><td><code>key: AccountId32, expires_at: u32, per_tx_limit: u128, window_limit: u128, window_blocks: u32, allowed_dests: Vec&lt;AccountId32&gt;</code></td><td>发放会话密钥（最多 5 个并发）</td></tr>
+          <tr><td><code>revoke_session</code></td><td>0x01</td><td><code>key: AccountId32</code></td><td>立即吊销</td></tr>
+          <tr><td><code>update_session</code></td><td>0x02</td><td><code>key, expires_at, per_tx_limit, window_limit, allowed_dests</code></td><td>调整额度与白名单</td></tr>
+          <tr><td><code>execute</code></td><td>0x03</td><td><code>owner: AccountId32, call: Call</code></td><td>会话密钥调用，内部 call 逐条校验额度与白名单</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">ReversibleTransfers · pallet 11</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>set_high_security</code></td><td>0x00</td><td><code>delay: BlockNumber(u32) | Timestamp(u64), guardian: AccountId32</code></td><td>开启高安全账户</td></tr>
+          <tr><td><code>schedule_transfer</code></td><td>0x03</td><td><code>dest: MultiAddress, amount: u128</code></td><td>按默认延迟发起转账</td></tr>
+          <tr><td><code>schedule_transfer_with_delay</code></td><td>0x04</td><td><code>dest, amount, delay</code></td><td>自定义延迟</td></tr>
+          <tr><td><code>cancel</code> / <code>execute_transfer</code></td><td>0x01 / 0x02</td><td><code>tx_id: H256</code></td><td>guardian 撤销 / 到期执行</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="wallet">
+  <div class="wrap">
+    <div class="slabel">Wallet Integration</div>
+    <h2>钱包接入</h2>
+    <div class="cards two">
+      <div class="card">
+        <span class="tag on">已可用</span>
+        <div class="t">官网钱包深链预填</div>
+        <div class="d mb16">官网的发射台通过 URL 参数把发行参数带进钱包，用户解锁后核对并签名：<br><code>wallet.html?action=create-asset&amp;name=Basalt%20Dollar&amp;symbol=bUSD&amp;decimals=12&amp;min=</code><br>也支持 <code>action=claim</code>、<code>action=asset</code>。官网不接触私钥，只传参数。</div>
+        <a class="btn sm" href="./assets.html#launchpad">查看发射台 <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <span class="tag">规划中</span>
+        <div class="t">浏览器扩展 Provider</div>
+        <div class="d mb16">Chrome 扩展后续会向站点注入 <code>window.basalt</code>，计划提供 <code>connect()</code>、<code>getAccounts()</code>、<code>signAndSubmit({ pallet, call, args })</code>、<code>signMessage(msg)</code> 与账户变更事件。接入前请先用上面的深链方式，或让用户在钱包里手动操作。</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>安全模型：</b>任何 DApp 都不应索取助记词或私钥。需要签名的操作，让用户在自己的钱包里完成；网站只负责组装参数和展示链上结果。
+    </div>
+  </div>
+</section>
+
+<section id="errors">
+  <div class="wrap">
+    <div class="slabel">Errors</div>
+    <h2>常见错误</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>来源</th><th>错误</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>交易验证</td><td><code>1010 Invalid Transaction: bad signature</code></td><td>签名与 call / nonce / 扩展字段不匹配，或用了没有推广额度的 <code>claim_promoted</code></td></tr>
+          <tr><td>交易验证</td><td><code>1012</code> / <code>1013</code></td><td>手续费不足 / 余额不足以支付手续费（或低于存在性押金 0.001 BSLT）</td></tr>
+          <tr><td>Assets</td><td><code>0 BalanceLow</code> · <code>2 NoPermission</code> · <code>3 Unknown</code></td><td>余额不足 / 不是发行人 / 资产不存在</td></tr>
+          <tr><td>Assets</td><td><code>9 BadMetadata</code> · <code>12 AlreadyExists</code> · <code>13 NoDeposit</code></td><td>名称或符号超长 / 资产 ID 已占用 / 余额不够押金</td></tr>
+          <tr><td>Assets</td><td><code>20 BadAssetId</code> · <code>4 Frozen</code> · <code>15 LiveAsset</code></td><td>ID 不等于 <code>NextAssetId</code> / 账户或资产被冻结 / 资产未销毁完不能完成销毁</td></tr>
+          <tr><td>FreeClaim</td><td><code>0 CooldownActive</code> · <code>1 LifetimeCapReached</code> · <code>2 PoolDepleted</code></td><td>24 小时冷却中 / 单地址终身 5,000 BSLT 已满 / 领取池余额不足</td></tr>
+          <tr><td>FreeClaim</td><td><code>3 BlockLimitReached</code> · <code>4 NoPromotionCredit</code> · <code>5 PromotionCreditExpired</code></td><td>本块已有 2 笔领取 / 没有推广额度 / 推广额度已过期（7200 块）</td></tr>
+          <tr><td>AssetConversion</td><td><code>0 InvalidAssetPair</code> · <code>1 PoolExists</code> · <code>7 PoolNotFound</code></td><td>交易对非法（同一资产或资产不存在）/ 池子已存在 / 池子不存在</td></tr>
+          <tr><td>AssetConversion</td><td><code>17 / 18 ProvidedMin(imum)NotSufficientForSwap</code> · <code>19 InvalidPath</code></td><td>滑点保护触发 / 路径不合法（长度 &gt; 3 或资产不存在）</td></tr>
+          <tr><td>AssetConversion</td><td><code>21 IncorrectPoolAssetId</code> · <code>22 BelowMinimum</code></td><td>LP 资产 ID 不匹配 / 低于最小余额</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="resources">
+  <div class="wrap">
+    <div class="slabel">Resources</div>
+    <h2>资源与联系</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="t">白皮书 v1.0</div>
+        <div class="d mb16">密码学、共识、代币经济、功能层、安全模型与网络参数的完整说明。</div>
+        <a class="btn sm" href="./whitepaper.html">阅读白皮书 <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">网络与 RPC</div>
+        <div class="d mb16">开放方法列表、节点接入命令、实时网络状态与主网参数。</div>
+        <a class="btn sm" href="./network.html">网络接入 <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">区块浏览器</div>
+        <div class="d mb16">按高度、哈希、地址查询，也是纯 RPC 读取的现成示例。</div>
+        <a class="btn sm" href="./explorer.html">打开浏览器 <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">资产与市场</div>
+        <div class="d mb16">发行资产的发射台，以及 AMM 池子与储备的只读展示。</div>
+        <a class="btn sm" href="./assets.html">资产中心 <span class="arw">→</span></a>
+        <a class="btn sm" href="./dex.html">市场 <span class="arw">→</span></a>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>开发对接：</b>在 X <a href="https://x.com/basalt_l1" target="_blank" rel="noopener">@basalt_l1</a> 或 Telegram
+      <a href="https://t.me/basalt_l1" target="_blank" rel="noopener">basalt_l1</a> 联系我们；也可以在钱包里连接主网自行测试，所有调用与数据都在链上公开可查。
+    </div>
+  </div>
+</section>

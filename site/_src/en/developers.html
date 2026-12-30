@@ -1,0 +1,390 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Developers · Build on Basalt</div>
+    <h1>DApp development: <em>native pallets + public RPC + local signing</em></h1>
+    <p class="lede">
+      Basalt runs no EVM or WASM smart contracts: assets, governance, claims, agent accounts and the AMM are all native
+      runtime pallets. A DApp is therefore straightforward — <b>read</b> over the public RPC, <b>sign</b> locally in the
+      user's wallet with ML-DSA-87, <b>write</b> by broadcasting through <code>author_submitExtrinsic</code>. This page
+      lists every parameter, storage-key rule, transaction format, call table and error code you need.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="#quickstart">Quick start <span class="arw">→</span></a>
+      <a class="btn" href="#calls">Call reference <span class="arw">→</span></a>
+      <a class="btn" href="./network.html#rpc">RPC access <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section id="arch">
+  <div class="wrap">
+    <div class="slabel">Architecture</div>
+    <h2>Three things: read, sign, write</h2>
+    <div class="cards three">
+      <div class="card">
+        <span class="tag on">Read</span>
+        <div class="t">Public RPC</div>
+        <div class="d">JSON-RPC 2.0 over HTTPS: <code>https://rpc.basaltpq.com</code>, no API key. chain / state / system / payment / zkTree read methods and <code>author_submitExtrinsic</code> are open; unsafe methods such as <code>system_dryRun</code> and <code>system_peers</code> are not exposed.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Sign</span>
+        <div class="t">Local ML-DSA-87 signing</div>
+        <div class="d">Account signatures are ML-DSA-87 (Dilithium5, FIPS 204): 2,592-byte public keys, ~4.6 KB signatures, ~7.3 KB per typical transaction. Private keys never leave the user's device; the wallet (a single HTML file) embeds the full signer and works offline.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Write</span>
+        <div class="t">Broadcast</div>
+        <div class="d">SCALE-encode the call, wrap it with signature and extension fields, submit via <code>author_submitExtrinsic</code>. Blocks every 12 seconds (Aura), GRANDPA gives instant finality.</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>Why no smart contracts:</b> deterministic behaviour, a small attack surface, and no per-DApp contract audits. The cost is that new features require a governance upgrade (<code>set_code</code>, no hard fork) — a trade-off that pays off for an asset-oriented chain.
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <div class="slabel">Quick Start</div>
+    <h2>Quick start</h2>
+    <p class="sub">No SDK needed — one curl call reads mainnet data.</p>
+    <div class="code has-lbl"><span class="lbl">curl</span><pre># latest block header
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"chain_getHeader","params":[]}'
+
+# node info
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"system_version","params":[]}'
+
+# total issuance (TotalIssuance, plain storage item, no key hashing)
+curl -s https://rpc.basaltpq.com \
+  -H 'Content-Type: application/json' \
+  -d '{"id":1,"jsonrpc":"2.0","method":"state_getStorage","params":["0xc2261276cc9d1f8598ea4b6a74b15c2f57c875e4cff74148e4628f264b974c80"]}'</pre></div>
+    <div class="code has-lbl"><span class="lbl">JavaScript</span><pre>const RPC = 'https://rpc.basaltpq.com';
+const call = (method, params = []) =&gt;
+  fetch(RPC, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 1, jsonrpc: '2.0', method, params })
+  }).then(r =&gt; r.json()).then(j =&gt; {
+    if (j.error) throw new Error(j.error.message);
+    return j.result;
+  });
+
+const header = await call('chain_getHeader');
+console.log('block', parseInt(header.number, 16));</pre></div>
+    <div class="table-wrap mt32">
+      <table class="kv">
+        <tbody>
+          <tr><td>RPC endpoint</td><td><code>https://rpc.basaltpq.com</code> (HTTPS, JSON-RPC 2.0)</td></tr>
+          <tr><td>Chain name / Chain ID</td><td>Basalt · <code>basalt</code></td></tr>
+          <tr><td>Token / decimals</td><td>BSLT · 12 decimals (1 BSLT = 10<sup>12</sup> base units)</td></tr>
+          <tr><td>Address prefix</td><td>SS58 1338 (2-byte prefix <code>0x4E85</code>)</td></tr>
+          <tr><td>Blocks / finality</td><td>Aura 12 seconds + GRANDPA</td></tr>
+          <tr><td>Account signature</td><td>ML-DSA-87 (Dilithium5, FIPS 204)</td></tr>
+          <tr><td>P2P bootnode</td><td><code>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</code></td></tr>
+          <tr><td>Node software</td><td><code>basalt-node</code> 1.0.5 · chain spec <code>spec-mainnet-raw.json</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="accounts">
+  <div class="wrap">
+    <div class="slabel">Accounts</div>
+    <h2>Accounts and addresses</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="t">1 · Mnemonic and derivation</div>
+        <div class="d">BIP39 24-word mnemonic → derivation path <code>m/44'/189189'/{index}'/0'/0'</code> (index 0–19 are main accounts; session keys start at 1000) → ML-DSA-87 key pair.</div>
+      </div>
+      <div class="step">
+        <div class="t">2 · Account ID</div>
+        <div class="d">The public key (2,592 bytes) is hashed with Poseidon2 into a 32-byte account ID; every storage key (<code>System.Account</code> etc.) uses this 32-byte ID, not the SS58 string.</div>
+      </div>
+      <div class="step">
+        <div class="t">3 · SS58 encoding</div>
+        <div class="d">The account ID is SS58-encoded with custom prefix <code>1338</code> (2-byte prefix <code>0x4E85</code>, followed by the 32-byte account ID and a 2-byte blake2b checksum). It is not in the public registry, so third-party wallets may display a raw address.</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>Session keys:</b> <code>AgentAccount</code> (index 32) lets a master account grant an AI agent a restricted separate account: expiry block, per-transaction limit, rolling-window limit and destination whitelist (up to 32). A session key can only call <code>execute(owner, call)</code>, and each inner <code>call</code> is validated.
+    </div>
+  </div>
+</section>
+
+<section id="read">
+  <div class="wrap">
+    <div class="slabel">Reading State</div>
+    <h2>Reading on-chain data</h2>
+    <p class="sub">
+      Every storage item is read with <code>state_getStorage</code>. Keys follow
+      <code>twox128(pallet) ‖ twox128(storage) ‖ hasher(key) ‖ key</code>; for <code>blake2_128Concat</code> maps the hasher is
+      <code>blake2_128(SCALE(key))</code> followed by the raw key again. Maps can be enumerated with
+      <code>state_getKeysPaged(prefix, count, startKey)</code>.
+    </p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Storage item</th><th>Prefix (hex)</th><th>Key / notes</th></tr></thead>
+        <tbody>
+          <tr><td>System.Account</td><td><code class="mono-sm">26aa394e…6371da9</code></td><td>32 B prefix + <code>blake2_128(account32)</code> + <code>account32</code>; value is <code>AccountInfo</code> (nonce / consumers / providers / free / reserved / frozen)</td></tr>
+          <tr><td>Balances.TotalIssuance</td><td><code class="mono-sm">c2261276…4b974c80</code></td><td>plain, value = u128 LE (total issuance)</td></tr>
+          <tr><td>Assets.Metadata</td><td><code class="mono-sm">682a59d5…61363fd2</code></td><td>+ <code>blake2_128(id)</code> + <code>id: u32 LE</code>; value = name / symbol / decimals / is_frozen</td></tr>
+          <tr><td>Assets.Asset</td><td><code class="mono-sm">682a59d5…53457b2e</code></td><td>+ <code>blake2_128(id)</code> + <code>id</code>; value = owner / issuer / admin / freezer / supply / deposit / min_balance / status</td></tr>
+          <tr><td>Assets.Account</td><td><code class="mono-sm">682a59d5…886371da9</code></td><td>two-level map: <code>id</code> then <code>account32</code>; first 16 bytes of the value are the balance (u128 LE)</td></tr>
+          <tr><td>FreeClaim.ClaimedBy</td><td><code class="mono-sm">4ded256c…abfbf4f0</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>; total claimed</td></tr>
+          <tr><td>FreeClaim.LastClaim</td><td><code class="mono-sm">4ded256c…efa7e2</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>; last claim block (u32 LE)</td></tr>
+          <tr><td>AssetConversion.Pools</td><td><code class="mono-sm">b52606da…db5528e</code></td><td>+ <code>blake2_128((u32,u32))</code> + two u32 LE; enumerable</td></tr>
+          <tr><td>PoolAssets.Account</td><td><code class="mono-sm">4db06ba1…886371da9</code></td><td>LP token balances (LP asset ID assigned when the pool is created)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="code has-lbl mt32"><span class="lbl">account balance · JS</span><pre>import { blake2AsU8a } from '@polkadot/util-crypto';
+import { hexToU8a, u8aToHex, u8aConcat } from '@polkadot/util';
+
+// System.Account prefix = twox128("System") ‖ twox128("Account")
+const PREFIX = hexToU8a('0x26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9');
+
+async function balanceOf(account32 /* Uint8Array(32) */) {
+  const key = u8aToHex(u8aConcat(PREFIX, blake2AsU8a(account32, 128), account32));
+  const raw = await call('state_getStorage', [key]);       // 0x… or null
+  if (!raw) return 0n;
+  const b = hexToU8a(raw);
+  // layout: 0..4 nonce | 4..8 consumers | 8..12 providers | 16..32 free (u128 LE)
+  let v = 0n;
+  for (let i = 31; i &gt;= 16; i--) v = (v &lt;&lt; 8n) | BigInt(b[i]);
+  return v;                                                // base units; divide by 10^12 for BSLT
+}</pre></div>
+    <div class="note mt24">
+      <b>A working implementation:</b> this site's <a href="./explorer.html">block explorer</a> and live home-page data use exactly this pure-JS approach (including blake2b-128/256 and SS58 decoding, with no third-party dependencies) — view the source in your browser for reference.
+    </div>
+  </div>
+</section>
+
+<section id="write">
+  <div class="wrap">
+    <div class="slabel">Writing Transactions</div>
+    <h2>Building and signing a transaction</h2>
+    <p class="sub">A signed transaction has a fixed layout: <code>call</code> + extension fields + signing payload, submitted through <code>author_submitExtrinsic</code>.</p>
+    <div class="code has-lbl"><span class="lbl">signed extrinsic · byte layout</span><pre>call            = [pallet_index: u8][call_index: u8][SCALE args...]
+extra           = era(0x00 immortal) ‖ compact(nonce) ‖ compact(tip) ‖ 0x00(MetadataHash off)
+sign_payload    = call ‖ extra ‖ spec_version(u32 LE) ‖ tx_version(u32 LE)
+                  ‖ genesis_hash ‖ genesis_hash ‖ 0x00(Option&lt;Hash&gt;::None)
+signature       = ML-DSA-87_sign(sign_payload)                  // ~4.6 KB
+xt              = 0x84 ‖ 0x00(MultiAddress::Id) ‖ account32 ‖ 0x00(Dilithium87 variant)
+                  ‖ signature ‖ public_key(2,592 B) ‖ extra ‖ call
+author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
+    <div class="cards two mt32">
+      <div class="card">
+        <div class="t">Sign with the wallet (recommended)</div>
+        <div class="d">The wallet <code>wallet.html</code> is a single HTML file with the full wasm signer embedded, exporting <code>mnemonic_derive</code>, <code>sign_message</code>, <code>ss58_encode</code>, <code>build_unsigned_claim</code> and more. Users unlock, review and sign in their own browser; private keys never leave the device.</div>
+      </div>
+      <div class="card">
+        <div class="t">Unsigned channels</div>
+        <div class="d">FreeClaim's <code>claim_to(who)</code> (<code>0x8c041d03</code> + 32-byte who) and <code>claim_promoted_to(who)</code> (<code>0x8c041d04</code> + who) are unsigned calls: anyone can broadcast them on someone else's behalf and pay the fee — handy for faucets and referral pages.</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>Note:</b> the public RPC does not expose <code>system_dryRun</code> (it belongs to the unsafe method group). To dry-run transactions or estimate fees, call it on a local node with <code>--rpc-methods unsafe</code>, or submit and inspect <code>ApplyExtrinsicResult</code>.
+    </div>
+  </div>
+</section>
+
+<section id="pallets">
+  <div class="wrap">
+    <div class="slabel">Runtime</div>
+    <h2>Runtime pallets</h2>
+    <p class="sub">28 pallets in total (indexed by metadata). The first byte of a <code>call</code> is the pallet index.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Index</th><th>Pallet</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>System</td><td>Headers, events, <code>remark</code>, on-chain upgrades (<code>authorize_upgrade</code> / <code>apply_authorized_upgrade</code>)</td></tr>
+          <tr><td>1</td><td>Timestamp</td><td>Block timestamp (inherent)</td></tr>
+          <tr><td>2</td><td>Balances</td><td>BSLT transfers, total issuance, existential deposit</td></tr>
+          <tr><td>3</td><td>TransactionPayment</td><td>Fee quoting and charging</td></tr>
+          <tr><td>5</td><td>ValidatorSet</td><td>Validator set (dispatched as Root by referendum)</td></tr>
+          <tr><td>6</td><td>MiningRewards</td><td>Block rewards (paid per block from the ecosystem reserve)</td></tr>
+          <tr><td>7 / 8 / 9</td><td>Preimage / Scheduler / Utility</td><td>Proposal preimages, scheduled calls, batching</td></tr>
+          <tr><td>11</td><td>ReversibleTransfers</td><td>High-security accounts: delayed transfers, guardian cancel</td></tr>
+          <tr><td>13 / 14 / 15</td><td>TechCollective / TechReferenda / TreasuryPallet</td><td>Technical collective, referenda, community treasury</td></tr>
+          <tr><td>17</td><td>Assets</td><td>Permissionless asset issuance: create / mint / burn / transfer / freeze / metadata</td></tr>
+          <tr><td>19</td><td>Multisig</td><td>Multisig accounts</td></tr>
+          <tr><td>20 / 21</td><td>Wormhole / ZkTree</td><td>Zero-knowledge privacy pool and ZK tree</td></tr>
+          <tr><td>22</td><td>Vesting</td><td>Linear vesting schedules</td></tr>
+          <tr><td>25 / 26 / 27 / 28</td><td>Aura / Grandpa / Authorship / Session</td><td>Block production, finality, sessions and validator keys</td></tr>
+          <tr><td>29</td><td>FreeClaim</td><td>Public claim: base / promoted / claim-on-behalf</td></tr>
+          <tr><td>30</td><td>PoolAssets</td><td>LP tokens (minted only by the AMM)</td></tr>
+          <tr><td>31</td><td>AssetConversion</td><td>Constant-product AMM: pools / liquidity / swaps</td></tr>
+          <tr><td>32</td><td>AgentAccount</td><td>AI-agent session keys: create / revoke / execute</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="calls">
+  <div class="wrap">
+    <div class="slabel">Call Reference</div>
+    <h2>Common calls</h2>
+    <p class="sub">Indices are hex call indices; arguments are SCALE-encoded in order. <code>MultiAddress</code> is <code>0x00</code> + 32-byte account ID; amounts use compact encoding (except <code>create</code>'s <code>min_balance</code> and AMM amounts, which are fixed 16-byte u128 LE).</p>
+
+    <h3>Assets · pallet 17</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>create</code></td><td>0x00</td><td><code>id: u32, admin: MultiAddress, min_balance: u128</code></td><td>Create asset, 10 BSLT deposit; ID must equal on-chain <code>NextAssetId</code> (auto-increment)</td></tr>
+          <tr><td><code>set_metadata</code></td><td>0x11</td><td><code>id: u32, name: Bytes, symbol: Bytes, decimals: u8</code></td><td>Set name / symbol / decimals (≤ 50 bytes)</td></tr>
+          <tr><td><code>mint</code></td><td>0x06</td><td><code>id: u32, beneficiary: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>Mint (issuer only)</td></tr>
+          <tr><td><code>burn</code></td><td>0x07</td><td><code>id: u32, who: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>Burn</td></tr>
+          <tr><td><code>transfer</code> / <code>transfer_keep_alive</code></td><td>0x08 / 0x09</td><td><code>id: u32, target: MultiAddress, amount: Compact&lt;u128&gt;</code></td><td>Transfer (<code>keep_alive</code> keeps the existential deposit)</td></tr>
+          <tr><td><code>transfer_ownership</code></td><td>0x0F</td><td><code>id: u32, owner: MultiAddress</code></td><td>Transfer ownership</td></tr>
+          <tr><td><code>set_team</code></td><td>0x10</td><td><code>id, issuer, admin, freezer</code></td><td>Set issuer / admin / freezer</td></tr>
+          <tr><td><code>freeze</code> / <code>thaw</code></td><td>0x0B / 0x0C</td><td><code>id: u32, who: MultiAddress</code></td><td>Freeze / thaw one account</td></tr>
+          <tr><td><code>freeze_asset</code> / <code>thaw_asset</code></td><td>0x0D / 0x0E</td><td><code>id: u32</code></td><td>Freeze / thaw the whole asset</td></tr>
+          <tr><td><code>start_destroy</code> / <code>finish_destroy</code></td><td>0x02 / 0x05</td><td><code>id: u32</code></td><td>Destroy the asset and refund deposits</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">FreeClaim · pallet 29</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>Base claim (signed, once per 24h, 0.1–1 BSLT)</td></tr>
+          <tr><td><code>claim_promoted</code></td><td>0x01</td><td>—</td><td>Promoted-tier claim (needs a promotion credit first, 1–5 BSLT)</td></tr>
+          <tr><td><code>grant_promotion</code></td><td>0x02</td><td><code>who: AccountId32</code></td><td>Callable only by <code>PromotionAuthority</code>; issues a single-use credit</td></tr>
+          <tr><td><code>claim_to</code></td><td>0x03</td><td><code>who: AccountId32</code></td><td>Unsigned call: claim base tier on behalf of <code>who</code> (<code>0x8c041d03</code> + who)</td></tr>
+          <tr><td><code>claim_promoted_to</code></td><td>0x04</td><td><code>who: AccountId32</code></td><td>Unsigned call: claim promoted tier on behalf of <code>who</code> (<code>0x8c041d04</code> + who)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">AssetConversion · pallet 31</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_pool</code></td><td>0x00</td><td><code>asset1: u32, asset2: u32</code></td><td>Create a pool (free, ascending ID order)</td></tr>
+          <tr><td><code>add_liquidity</code></td><td>0x01</td><td><code>asset1, asset2, amount1_desired, amount2_desired, amount1_min, amount2_min, mint_to: AccountId32</code></td><td>Add liquidity, mint LP tokens</td></tr>
+          <tr><td><code>remove_liquidity</code></td><td>0x02</td><td><code>asset1, asset2, lp_token_burn, amount1_min_receive, amount2_min_receive, withdraw_to: AccountId32</code></td><td>Remove liquidity</td></tr>
+          <tr><td><code>swap_exact_tokens_for_tokens</code></td><td>0x03</td><td><code>path: Vec&lt;u32&gt;, amount_in, amount_out_min, send_to: AccountId32, keep_alive: bool</code></td><td>Exact-input swap</td></tr>
+          <tr><td><code>swap_tokens_for_exact_tokens</code></td><td>0x04</td><td><code>path: Vec&lt;u32&gt;, amount_out, amount_in_max, send_to: AccountId32, keep_alive: bool</code></td><td>Exact-output swap</td></tr>
+          <tr><td><code>touch</code></td><td>0x05</td><td><code>asset1: u32, asset2: u32</code></td><td>Refresh pool account existence</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">AgentAccount · pallet 32</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_session</code></td><td>0x00</td><td><code>key: AccountId32, expires_at: u32, per_tx_limit: u128, window_limit: u128, window_blocks: u32, allowed_dests: Vec&lt;AccountId32&gt;</code></td><td>Issue a session key (up to 5 concurrent)</td></tr>
+          <tr><td><code>revoke_session</code></td><td>0x01</td><td><code>key: AccountId32</code></td><td>Revoke immediately</td></tr>
+          <tr><td><code>update_session</code></td><td>0x02</td><td><code>key, expires_at, per_tx_limit, window_limit, allowed_dests</code></td><td>Adjust limits and whitelist</td></tr>
+          <tr><td><code>execute</code></td><td>0x03</td><td><code>owner: AccountId32, call: Call</code></td><td>Session-key call; inner call checked against limits and whitelist</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt48">ReversibleTransfers · pallet 11</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>set_high_security</code></td><td>0x00</td><td><code>delay: BlockNumber(u32) | Timestamp(u64), guardian: AccountId32</code></td><td>Enable a high-security account</td></tr>
+          <tr><td><code>schedule_transfer</code></td><td>0x03</td><td><code>dest: MultiAddress, amount: u128</code></td><td>Schedule a transfer with the default delay</td></tr>
+          <tr><td><code>schedule_transfer_with_delay</code></td><td>0x04</td><td><code>dest, amount, delay</code></td><td>Custom delay</td></tr>
+          <tr><td><code>cancel</code> / <code>execute_transfer</code></td><td>0x01 / 0x02</td><td><code>tx_id: H256</code></td><td>Guardian cancel / execute when due</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="wallet">
+  <div class="wrap">
+    <div class="slabel">Wallet Integration</div>
+    <h2>Wallet integration</h2>
+    <div class="cards two">
+      <div class="card">
+        <span class="tag on">Available</span>
+        <div class="t">Website wallet deep link</div>
+        <div class="d mb16">The site's launchpad passes issuance parameters into the wallet by URL; the user unlocks, reviews and signs:<br><code>wallet.html?action=create-asset&amp;name=Basalt%20Dollar&amp;symbol=bUSD&amp;decimals=12&amp;min=</code><br><code>action=claim</code> and <code>action=asset</code> are supported too. The website never sees private keys — it only passes parameters.</div>
+        <a class="btn sm" href="./assets.html#launchpad">Open launchpad <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <span class="tag">Planned</span>
+        <div class="t">Browser extension provider</div>
+        <div class="d mb16">The Chrome extension will inject <code>window.basalt</code> into sites, planned to expose <code>connect()</code>, <code>getAccounts()</code>, <code>signAndSubmit({ pallet, call, args })</code>, <code>signMessage(msg)</code> and account-change events. Until then use the deep link above or let users act inside the wallet.</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>Security model:</b> no DApp should ever ask for a mnemonic or private key. Operations that need a signature happen inside the user's own wallet; the website only assembles parameters and displays on-chain results.
+    </div>
+  </div>
+</section>
+
+<section id="errors">
+  <div class="wrap">
+    <div class="slabel">Errors</div>
+    <h2>Common errors</h2>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Source</th><th>Error</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Tx validation</td><td><code>1010 Invalid Transaction: bad signature</code></td><td>Signature does not match the call / nonce / extensions, or <code>claim_promoted</code> was used without a promotion credit</td></tr>
+          <tr><td>Tx validation</td><td><code>1012</code> / <code>1013</code></td><td>Fee too low / balance cannot cover the fee (or falls below the 0.001 BSLT existential deposit)</td></tr>
+          <tr><td>Assets</td><td><code>0 BalanceLow</code> · <code>2 NoPermission</code> · <code>3 Unknown</code></td><td>Insufficient balance / not the issuer / unknown asset</td></tr>
+          <tr><td>Assets</td><td><code>9 BadMetadata</code> · <code>12 AlreadyExists</code> · <code>13 NoDeposit</code></td><td>Name or symbol too long / asset ID taken / balance cannot cover the deposit</td></tr>
+          <tr><td>Assets</td><td><code>20 BadAssetId</code> · <code>4 Frozen</code> · <code>15 LiveAsset</code></td><td>ID does not equal <code>NextAssetId</code> / account or asset frozen / asset still has holders during destroy</td></tr>
+          <tr><td>FreeClaim</td><td><code>0 CooldownActive</code> · <code>1 LifetimeCapReached</code> · <code>2 PoolDepleted</code></td><td>24h cooldown / 5,000 BSLT lifetime cap reached / claim pool empty</td></tr>
+          <tr><td>FreeClaim</td><td><code>3 BlockLimitReached</code> · <code>4 NoPromotionCredit</code> · <code>5 PromotionCreditExpired</code></td><td>2 claims already in this block / no promotion credit / credit expired (7200 blocks)</td></tr>
+          <tr><td>AssetConversion</td><td><code>0 InvalidAssetPair</code> · <code>1 PoolExists</code> · <code>7 PoolNotFound</code></td><td>Invalid pair (same or unknown asset) / pool exists / pool not found</td></tr>
+          <tr><td>AssetConversion</td><td><code>17 / 18 ProvidedMin(imum)NotSufficientForSwap</code> · <code>19 InvalidPath</code></td><td>Slippage bound hit / invalid path (longer than 3 hops or unknown asset)</td></tr>
+          <tr><td>AssetConversion</td><td><code>21 IncorrectPoolAssetId</code> · <code>22 BelowMinimum</code></td><td>LP asset ID mismatch / below minimum balance</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="resources">
+  <div class="wrap">
+    <div class="slabel">Resources</div>
+    <h2>Resources and contact</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="t">Whitepaper v1.0</div>
+        <div class="d mb16">Full write-up of cryptography, consensus, tokenomics, the feature layer, security model and network parameters.</div>
+        <a class="btn sm" href="./whitepaper.html">Read whitepaper <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">Network &amp; RPC</div>
+        <div class="d mb16">Exposed methods, node start command, live network status and mainnet parameters.</div>
+        <a class="btn sm" href="./network.html">Network access <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">Block explorer</div>
+        <div class="d mb16">Query by height, hash or address — also a ready-made example of pure-RPC reading.</div>
+        <a class="btn sm" href="./explorer.html">Open explorer <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">Assets &amp; market</div>
+        <div class="d mb16">The launchpad for issuing assets, and the read-only view of AMM pools and reserves.</div>
+        <a class="btn sm" href="./assets.html">Asset hub <span class="arw">→</span></a>
+        <a class="btn sm" href="./dex.html">Market <span class="arw">→</span></a>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>Talk to us:</b> reach out on X <a href="https://x.com/basalt_l1" target="_blank" rel="noopener">@basalt_l1</a> or Telegram
+      <a href="https://t.me/basalt_l1" target="_blank" rel="noopener">basalt_l1</a>, or connect the wallet to mainnet and test directly — every call and every piece of data is public on chain.
+    </div>
+  </div>
+</section>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>About · Basalt</title>
+<meta name="description" content="What Basalt is, why signatures must move to post-quantum now, and how Basalt compares with ECC chains and PoW-based quantum-resistant chains.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html" class="on">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html" class="on">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Introduction</div>
+    <h1>Rebuilding account security <em>for the post-quantum era</em></h1>
+    <p class="lede">
+      Basalt is a quantum-resistant Layer 1 blockchain. The problem it solves is concrete: every mainstream chain's
+      account signature today rests on the elliptic-curve discrete logarithm, which Shor's algorithm solves in
+      polynomial time on a quantum computer. More realistically, "store now, break later" — an attacker can archive
+      every public key on chain today and reverse them once the machine exists. From genesis, Basalt replaces account
+      signatures with <b>ML-DSA-87 (Dilithium5)</b>, so there are no historical signatures on this chain that need to be
+      retroactively repaired.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="../wallet.html">Open Wallet <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html">Read Whitepaper <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="facts three">
+    <div class="fact">
+      <div class="k">Total supply</div>
+      <div class="v">16,800,000<span>BSLT</span></div>
+      <div class="n">Created once at genesis, fixed, no inflation, no issuance path</div>
+    </div>
+    <div class="fact">
+      <div class="k">Block / finality</div>
+      <div class="v">12<span>s</span></div>
+      <div class="n">Aura slot-based blocks + GRANDPA 2/3-threshold instant finality</div>
+    </div>
+    <div class="fact">
+      <div class="k">Elliptic-curve signature history</div>
+      <div class="v">0<span>txs</span></div>
+      <div class="n">Account signatures are lattice signatures from block 0</div>
+    </div>
+  </div>
+</div>
+
+<section id="why">
+  <div class="wrap">
+    <div class="slabel">Threat Model</div>
+    <h2>The quantum threat comes in two steps, and step one is already possible today</h2>
+    <p class="sub">
+      1. Copy every public key on chain and store it. Any spend exposes a public key (addresses derive from public keys), so the archive grows from day one.<br>
+      2. Wait for the machine: use Shor's algorithm to recover private keys from public keys and drain the balances.<br>
+      "Migrate when quantum computers arrive" does not work: migration means replacing every address, wallet and contract, while historical signatures remain retroactively breakable.
+      <b style="color:var(--bone)">Only a chain that is quantum-resistant from genesis has no legacy debt.</b>
+    </p>
+    <div class="grid2">
+      <div class="cell hd">Elliptic-curve chains (almost all existing L1s)</div>
+      <div class="cell hd">Basalt</div>
+      <div class="cell bad">
+        <div class="t">Signatures broken by Shor's algorithm</div>
+        <div class="d">secp256k1 / ed25519 rely on the discrete logarithm. Solvable in polynomial time on a quantum computer; the private key can be computed from the public key.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">Signatures based on hard lattice problems</div>
+        <div class="d">ML-DSA-87's security reduces to Module-LWE / Module-SIS; no known quantum algorithm solves them in polynomial time.</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">"Store now, break later" cannot be defended</div>
+        <div class="d">An attacker can archive every public key today. Unless the chain changes its algorithm, the risk only accumulates; it will not go away on its own.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">Quantum-resistant from genesis</div>
+        <div class="d">Not "migrate later". Every transaction in the genesis block was signed with a lattice signature from the start; there is no legacy debt.</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">Migration touches every address</div>
+        <div class="d">Bolting on quantum resistance later means replacing every address, wallet and contract, and historical signatures are still retroactively breakable.</div>
+      </div>
+      <div class="cell good">
+        <div class="t">The cost is size, and we choose to pay it</div>
+        <div class="d">Signatures grow from 64 bytes to ~4.6 KB and a typical transaction is ~7.3 KB. That is a real cost, absorbed by block frequency and block capacity.</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>The boundary of quantum resistance:</b> it addresses the threat at the <b>signature</b> layer. It does not stop 51% attacks, key theft, a compromised device,
+      or pasting your mnemonic into a group chat. Also, the current Aura / GRANDPA consensus signatures are still sr25519 / ed25519;
+      transaction and account signatures are ML-DSA-87 — we disclose this boundary proactively and list the replacement on the roadmap.
+    </div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <div class="slabel">Design</div>
+    <h2>Three designs that hold at the same time</h2>
+    <p class="sub">Each individual item has been done well by some chain, but "post-quantum from genesis + instant finality + sudo-free governance + agent-native accounts" holding together is rare.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">Post-quantum from genesis, no legacy debt</div>
+        <div class="d">Not "migrate later": account signatures are ML-DSA-87 from block 0; there is not a single elliptic-curve signature on chain, so there is no "store now, break later" ledger.</div>
+      </div>
+      <div class="step">
+        <div class="t">An account system designed for AI agents</div>
+        <div class="d">The master key stays cold; the agent gets a restricted session key with an expiry block, per-transaction limit, rolling-window limit and destination whitelist (up to 32). <code>revoke_session</code> invalidates it immediately without the agent's cooperation; worst-case compromise = the session key's own gas + transfers within quota. Not an external contract — a native runtime pallet.</div>
+      </div>
+      <div class="step">
+        <div class="t">An integrated feature layer, not stitched from contracts</div>
+        <div class="d">Post-quantum accounts + referendum governance (no sudo) + permissionless asset issuance + privacy pool (Wormhole / ZK) + high-security accounts, all built into the same runtime, upgradable through governance with no hard fork.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="slabel">Comparison</div>
+    <h2>How it differs from two existing categories</h2>
+    <p class="sub">Traditional ECC chains, PoW-based quantum-resistant chains, and Basalt.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Dimension</th><th>Traditional ECC chains</th><th>PoW-based quantum-resistant chains</th><th>Basalt</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account signature</td><td>secp256k1 / ed25519, broken by quantum</td><td>Quantum-resistant (lattice / hash)</td><td>ML-DSA-87 (FIPS 204), since genesis</td></tr>
+          <tr><td>Historical signatures</td><td>Large public-key archive already exists; migration cannot undo it</td><td>Depends on launch date</td><td>No elliptic-curve signatures since genesis</td></tr>
+          <tr><td>Block time / finality</td><td>Depends on consensus</td><td>Slow blocks, many confirmations (minutes to hours)</td><td>12-second blocks, GRANDPA instant finality</td></tr>
+          <tr><td>Governance</td><td>Often an admin key / multisig</td><td>Miners or core team</td><td>Technical-collective referenda, no sudo</td></tr>
+          <tr><td>Upgrades</td><td>Hard fork or emergency multisig</td><td>Hard fork</td><td>On-chain referendum + hash-then-apply, no hard fork</td></tr>
+          <tr><td>Validator expansion</td><td>Depends on design</td><td>Mining threshold</td><td>Referendum to add, effective next session</td></tr>
+          <tr><td>Feature layer</td><td>Relies on smart contracts; contract bugs are the main source of loss</td><td>Usually payments only</td><td>Assets / governance / agent accounts / privacy pool built in</td></tr>
+          <tr><td>Wallet</td><td>Extension or hardware wallet</td><td>Usually CLI</td><td>Single HTML file, offline signing</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <div class="slabel">Key Parameters</div>
+    <h2>Key parameters</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Total supply</td><td>16,800,000 BSLT, created once at genesis, fixed, no inflation</td></tr>
+          <tr><td>Consensus</td><td>Aura 12-second blocks + GRANDPA 2/3-threshold instant finality</td></tr>
+          <tr><td>Distribution</td><td>75% claim pool (keyless on-chain account), 12.5% team reserve, 12.5% ecosystem reserve; no presale, no private sale</td></tr>
+          <tr><td>Governance</td><td>Technical-collective referenda, no sudo, Root only from a passed referendum; validator changes and runtime upgrades both go through referenda</td></tr>
+          <tr><td>Wallet</td><td>Single HTML file, mnemonics generated locally, offline signing, zero install</td></tr>
+          <tr><td>Upgrades</td><td>Rust + WASM runtime, on-chain hash-then-apply channel, no hard fork</td></tr>
+          <tr><td>Mainnet</td><td>Live · RPC <code>https://rpc.basaltpq.com</code> · P2P <code>p2p.basaltpq.com</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt32"><a class="btn" href="./whitepaper.html">Full whitepaper v1.0 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

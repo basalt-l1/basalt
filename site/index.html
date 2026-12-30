@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Basalt 玄武 · 抗量子一层公链 · 主网运行中</title>
+<meta name="description" content="Basalt（玄武）是一条抗量子的一层公链：账户签名 ML-DSA-87，Aura 12 秒出块 + GRANDPA 最终确认，总量恒定 16,800,000 BSLT，内置资产、治理、AI Agent 会话密钥与隐私池。">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html" class="on">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>主网 <b data-live="block">—</b></div>
+      <a class="lang-btn" href="./en/index.html">EN</a>
+      <a class="btn sm primary" href="./wallet.html">钱包 <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html" class="on">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a><a href="./wallet.html">钱包</a></div></details>
+    </div>
+  </div>
+</nav>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="kicker">抗量子一层公链 · 主网运行中</div>
+        <div class="hero-chips">
+          <span class="chip"><i></i><b>ML-DSA-87</b> FIPS 204</span>
+          <span class="chip"><i></i>NIST <b>Category 5</b></span>
+          <span class="chip"><i></i>创世即抗量子</span>
+          <span class="chip"><i></i><b>0</b> 椭圆曲线签名历史</span>
+        </div>
+        <h1><span class="ln">量子计算机能破的是<em>签名</em>，</span><span class="ln">不是账本。</span></h1>
+        <p class="lede">
+          今天几乎所有公链都用椭圆曲线签名。一台足够大的量子计算机用 Shor 算法就能从公钥反推私钥，
+          然后把任何人的余额转走。Basalt 把账户签名换成了 <b>ML-DSA-87（Dilithium5）</b>——
+          NIST 2024 年发布的抗量子标准，安全性归约到格上难题，没有已知的量子多项式时间攻击。
+          <br><br>
+          总量恒定 <b>16,800,000 BSLT</b>，无预挖、无通胀。Aura 出块 12 秒，GRANDPA 秒级最终确认。
+          资产、治理、AI Agent 会话密钥、隐私池全部原生内置在 runtime 里，不靠智能合约拼装。
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="./wallet.html">打开钱包 <span class="arw">→</span></a>
+          <a class="btn" href="./whitepaper.html">阅读白皮书 <span class="arw">→</span></a>
+          <a class="btn" href="./explorer.html">区块浏览器 <span class="arw">→</span></a>
+        </div>
+      </div>
+      <div>
+        <div class="hero-visual">
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <canvas id="viz-shield" aria-label="ML-DSA-87 格签名护盾动画：量子攻击粒子被格难题拦截"></canvas>
+          <div class="ov"><i></i>ML-DSA-87 · 抗量子护盾</div>
+          <div class="ov-b"><span>格上难题 <b>Module-LWE / SIS</b></span><span>攻击被拦截</span></div>
+        </div>
+        <div class="hero-card" style="margin-top:-1px">
+          <div class="hc-h"><span>Live Network</span><span class="pill ok">主网</span></div>
+          <div class="row"><span class="k">最新区块</span><span class="v" data-live="block">—</span></div>
+          <div class="row"><span class="k">链名称 / Chain ID</span><span class="v">Basalt <small>basalt</small></span></div>
+          <div class="row"><span class="k">代币</span><span class="v">BSLT <small>12 位小数</small></span></div>
+          <div class="row"><span class="k">出块间隔</span><span class="v">12 <small>秒 · Aura</small></span></div>
+          <div class="row"><span class="k">账户签名</span><span class="v">ML-DSA-87</span></div>
+          <div class="row"><span class="k">RPC 延迟</span><span class="v" data-live="latency">—</span></div>
+          <div class="hash">RPC · https://rpc.basaltpq.com</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<div class="marquee" aria-hidden="true">
+  <div class="track">
+    <span><b>ML-DSA-87</b><i></i>FIPS 204<i></i>MODULE-LWE / MODULE-SIS<i></i>AURA 12S BLOCK<i></i>GRANDPA FINALITY<i></i>16,800,000 BSLT FIXED SUPPLY<i></i>ZERO PRE-MINE<i></i>NO SUDO<i></i>AI AGENT SESSION KEYS<i></i>ZK PRIVACY POOL<i></i>SINGLE-FILE WALLET<i></i>POST-QUANTUM FROM GENESIS</span>
+    <span><b>ML-DSA-87</b><i></i>FIPS 204<i></i>MODULE-LWE / MODULE-SIS<i></i>AURA 12S BLOCK<i></i>GRANDPA FINALITY<i></i>16,800,000 BSLT FIXED SUPPLY<i></i>ZERO PRE-MINE<i></i>NO SUDO<i></i>AI AGENT SESSION KEYS<i></i>ZK PRIVACY POOL<i></i>SINGLE-FILE WALLET<i></i>POST-QUANTUM FROM GENESIS</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="facts">
+    <div class="fact">
+      <div class="k">总供应量</div>
+      <div class="v">16.8M<span>BSLT</span></div>
+      <div class="n">恒定上限，全部在创世生成，链上无增发路径</div>
+    </div>
+    <div class="fact">
+      <div class="k">出块时间</div>
+      <div class="v">12<span>秒</span></div>
+      <div class="n">Aura 槽位出块，GRANDPA 提供不可回滚的最终确认</div>
+    </div>
+    <div class="fact">
+      <div class="k">账户签名</div>
+      <div class="v">ML-DSA-87</div>
+      <div class="n">NIST FIPS 204 · Category 5 · 创世即如此</div>
+    </div>
+    <div class="fact">
+      <div class="k">领取池占比</div>
+      <div class="v">75<span>%</span></div>
+      <div class="n">12,600,000 BSLT 放在无主链上账户，按规则公开领取</div>
+    </div>
+  </div>
+</div>
+
+<section id="pq">
+  <div class="wrap">
+    <div class="slabel">Post-Quantum</div>
+    <h2>同样一次"从公钥反推私钥"，在两条链上结果完全不同</h2>
+    <p class="sub">
+      左边是今天绝大多数公链在用的椭圆曲线签名：Shor 算法在量子计算机上多项式时间可解，公钥一旦上链就等于把私钥交出去。
+      右边是 Basalt 的 ML-DSA-87 格签名：攻击者拿到的公钥只是一个高维格上的难题实例，目前没有已知的量子算法能解开。
+    </p>
+
+    <div class="pq-compare">
+      <div class="pq-panel">
+        <div class="pq-h"><span>椭圆曲线 · secp256k1 / ed25519</span><span class="bad">量子可破</span></div>
+        <svg viewBox="0 0 480 260" role="img" aria-label="椭圆曲线签名被 Shor 算法破解示意">
+          <defs>
+            <radialGradient id="gRed" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#FF5A47" stop-opacity=".5"/>
+              <stop offset="1" stop-color="#FF5A47" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g stroke="rgba(63,200,255,.055)" stroke-width="1">
+            <path d="M0 52H480M0 104H480M0 156H480M0 208H480M80 0V260M160 0V260M240 0V260M320 0V260M400 0V260"/>
+          </g>
+          <path d="M36 196 C110 40 186 44 240 128 S368 216 448 58" fill="none" stroke="rgba(126,147,168,.32)" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="86" cy="128" r="30" fill="url(#gRed)" opacity=".55"/>
+          <circle cx="86" cy="128" r="5" fill="#E6F2FA"/>
+          <text x="86" y="170" text-anchor="middle" fill="#7E93A8" font-size="11" font-family="ui-monospace,monospace">公钥（已上链）</text>
+          <line x1="114" y1="128" x2="360" y2="128" stroke="#FF5A47" stroke-width="2" class="pq-beam" opacity=".85"/>
+          <circle cx="114" cy="128" r="4.5" fill="#FF5A47">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M0 0 H246"/>
+          </circle>
+          <text x="238" y="108" text-anchor="middle" fill="#FF5A47" font-size="11" font-family="ui-monospace,monospace">Shor 算法 · 多项式时间</text>
+          <circle cx="396" cy="128" r="40" fill="url(#gRed)">
+            <animate attributeName="opacity" values=".2;.85;.2" dur="1.6s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="396" cy="128" r="6" fill="#FF5A47" class="pq-blink"/>
+          <text x="396" y="184" text-anchor="middle" fill="#FF5A47" font-size="11" font-family="ui-monospace,monospace">私钥泄露 → 余额被盗</text>
+          <text x="240" y="242" text-anchor="middle" fill="#5A6E82" font-size="10.5" font-family="ui-monospace,monospace">先存后破：今天存档公钥，等机器到位再反推</text>
+        </svg>
+        <div class="pq-f"><b>问题在于历史无法重写。</b>迁移算法要换掉所有地址、钱包和合约，已经上链的椭圆曲线签名仍然可被追溯破解。</div>
+      </div>
+
+      <div class="pq-panel">
+        <div class="pq-h"><span>ML-DSA-87 · Dilithium5（FIPS 204）</span><span class="good">抗量子</span></div>
+        <svg viewBox="0 0 480 260" role="img" aria-label="ML-DSA-87 格签名抵御量子攻击示意">
+          <defs>
+            <radialGradient id="gCyan" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#3FC8FF" stop-opacity=".28"/>
+              <stop offset="1" stop-color="#3FC8FF" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g stroke="rgba(63,200,255,.055)" stroke-width="1">
+            <path d="M0 52H480M0 104H480M0 156H480M0 208H480M80 0V260M160 0V260M240 0V260M320 0V260M400 0V260"/>
+          </g>
+          <!-- 格点 -->
+          <g fill="#3FC8FF">
+            <g opacity=".85">
+              <circle cx="200" cy="74" r="2.4"/><circle cx="228" cy="74" r="2.4"/><circle cx="256" cy="74" r="2.4"/><circle cx="284" cy="74" r="2.4"/><circle cx="312" cy="74" r="2.4"/><circle cx="340" cy="74" r="2.4"/>
+              <circle cx="200" cy="102" r="2.4"/><circle cx="228" cy="102" r="2.4"/><circle cx="256" cy="102" r="2.4"/><circle cx="284" cy="102" r="2.4"/><circle cx="312" cy="102" r="2.4"/><circle cx="340" cy="102" r="2.4"/>
+              <circle cx="200" cy="130" r="2.4"/><circle cx="228" cy="130" r="2.4"/><circle cx="256" cy="130" r="2.4"/><circle cx="284" cy="130" r="2.4"/><circle cx="312" cy="130" r="2.4"/><circle cx="340" cy="130" r="2.4"/>
+              <circle cx="200" cy="158" r="2.4"/><circle cx="228" cy="158" r="2.4"/><circle cx="256" cy="158" r="2.4"/><circle cx="284" cy="158" r="2.4"/><circle cx="312" cy="158" r="2.4"/><circle cx="340" cy="158" r="2.4"/>
+              <circle cx="200" cy="186" r="2.4"/><circle cx="228" cy="186" r="2.4"/><circle cx="256" cy="186" r="2.4"/><circle cx="284" cy="186" r="2.4"/><circle cx="312" cy="186" r="2.4"/><circle cx="340" cy="186" r="2.4"/>
+              <animate attributeName="opacity" values=".55;.95;.55" dur="3.2s" repeatCount="indefinite"/>
+            </g>
+            <g opacity=".25" stroke="#3FC8FF" stroke-width=".6">
+              <path d="M200 74H340M200 102H340M200 130H340M200 158H340M200 186H340"/>
+              <path d="M200 74V186M228 74V186M256 74V186M284 74V186M312 74V186M340 74V186"/>
+            </g>
+          </g>
+          <!-- 护盾 -->
+          <circle cx="270" cy="130" r="88" fill="url(#gCyan)"/>
+          <circle cx="270" cy="130" r="88" fill="none" stroke="#3FC8FF" stroke-width="1.2" opacity=".55" class="pq-breathe"/>
+          <circle cx="270" cy="130" r="88" fill="none" stroke="#3FC8FF" stroke-width="1.6" stroke-dasharray="8 12" class="pq-beam"/>
+          <!-- 攻击光束 -->
+          <line x1="24" y1="130" x2="168" y2="130" stroke="#FF5A47" stroke-width="2" class="pq-beam" opacity=".8"/>
+          <circle cx="24" cy="130" r="4.5" fill="#FF5A47">
+            <animateMotion dur="2.4s" repeatCount="indefinite" path="M0 0 H146"/>
+            <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.8;.88;1" dur="2.4s" repeatCount="indefinite"/>
+          </circle>
+          <!-- 被挡下的闪光 -->
+          <circle cx="178" cy="130" r="3" fill="#FFC24D">
+            <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.78;.84;.95;1" dur="2.4s" repeatCount="indefinite"/>
+            <animate attributeName="r" values="2;2;7;2;2" keyTimes="0;.78;.86;.96;1" dur="2.4s" repeatCount="indefinite"/>
+          </circle>
+          <text x="270" y="126" text-anchor="middle" fill="#E6F2FA" font-size="12" font-family="ui-monospace,monospace" font-weight="600">ML-DSA-87</text>
+          <text x="270" y="144" text-anchor="middle" fill="#3FC8FF" font-size="9.5" font-family="ui-monospace,monospace" letter-spacing="1.5">LATTICE SHIELD</text>
+          <circle cx="424" cy="70" r="13" fill="none" stroke="#35D6A4" stroke-width="1.4" class="pq-breathe"/>
+          <path d="m418 70 4 4 8-8" fill="none" stroke="#35D6A4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="424" y="102" text-anchor="middle" fill="#35D6A4" font-size="10.5" font-family="ui-monospace,monospace">私钥不可反推</text>
+          <text x="240" y="242" text-anchor="middle" fill="#5A6E82" font-size="10.5" font-family="ui-monospace,monospace">Module-LWE / Module-SIS · NIST Category 5</text>
+        </svg>
+        <div class="pq-f"><b>创世即抗量子。</b>第 0 块起账户签名就是格签名，链上不存在任何一笔椭圆曲线签名，没有需要补救的历史。</div>
+      </div>
+    </div>
+
+    <div class="note warn mt32">
+      <b>诚实说明：</b>抗量子覆盖的是<b>账户与交易签名</b>。当前 Aura / GRANDPA 的共识层签名仍为 sr25519 / ed25519，替换列入路线图；
+      抗量子也不防 51% 攻击、私钥被盗或助记词泄露。代价是体积：签名约 4.6 KB，一笔普通交易约 7.3 KB。
+    </div>
+  </div>
+</section>
+
+<section id="lifecycle">
+  <div class="wrap">
+    <div class="slabel">Lifecycle</div>
+    <h2>一笔交易在 Basalt 上的一生</h2>
+    <p class="sub">从本地离线签名到不可回滚的最终确认，每一步都发生在公开可验证的链上。</p>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 1000 160" role="img" aria-label="交易生命周期：签名、广播、出块、最终确认">
+        <defs>
+          <radialGradient id="gPulse" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#8BE3FF" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#3FC8FF" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <line x1="100" y1="84" x2="900" y2="84" stroke="#1B2836" stroke-width="1.5"/>
+        <line x1="100" y1="84" x2="900" y2="84" stroke="#3FC8FF" stroke-width="1.2" opacity=".55" class="flow-dash"/>
+        <circle r="16" fill="url(#gPulse)">
+          <animateMotion dur="4.2s" repeatCount="indefinite" path="M100 84 H900"/>
+        </circle>
+        <g font-family="ui-monospace,monospace" text-anchor="middle">
+          <g>
+            <circle cx="100" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="100" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="0s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="0s" repeatCount="indefinite"/>
+            </circle>
+            <text x="100" y="48" fill="#E6F2FA" font-size="13">离线签名</text>
+            <text x="100" y="116" fill="#7E93A8" font-size="10">ML-DSA-87 · 本地完成</text>
+          </g>
+          <g>
+            <circle cx="366" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="366" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin=".8s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin=".8s" repeatCount="indefinite"/>
+            </circle>
+            <text x="366" y="48" fill="#E6F2FA" font-size="13">广播</text>
+            <text x="366" y="116" fill="#7E93A8" font-size="10">rpc.basaltpq.com</text>
+          </g>
+          <g>
+            <circle cx="633" cy="84" r="9" fill="#070B12" stroke="#3FC8FF" stroke-width="1.6"/>
+            <circle cx="633" cy="84" r="9" fill="none" stroke="#3FC8FF" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="1.6s" repeatCount="indefinite"/>
+            </circle>
+            <text x="633" y="48" fill="#E6F2FA" font-size="13">出块</text>
+            <text x="633" y="116" fill="#7E93A8" font-size="10">Aura · 12 秒槽位</text>
+          </g>
+          <g>
+            <circle cx="900" cy="84" r="9" fill="#070B12" stroke="#35D6A4" stroke-width="1.6"/>
+            <circle cx="900" cy="84" r="9" fill="none" stroke="#35D6A4" stroke-width="1" opacity=".6">
+              <animate attributeName="r" values="9;24;9" dur="3.2s" begin="2.4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" begin="2.4s" repeatCount="indefinite"/>
+            </circle>
+            <text x="900" y="48" fill="#35D6A4" font-size="13">最终确认</text>
+            <text x="900" y="116" fill="#7E93A8" font-size="10">GRANDPA · 2/3 门限</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="slabel">Overview</div>
+    <h2>一条从创世就为后量子时代准备的公链</h2>
+    <p class="sub">
+      量子威胁不是"未来某天所有币突然消失"，而是一个两步走的过程：第一步今天就能做——把链上所有公钥抄下来存着；
+      第二步等机器到位，回头逐个反推私钥。"以后迁移"救不了已经上链的椭圆曲线签名。
+      Basalt 的选择是从第 0 块起就用格签名，让这条链上没有一笔需要被追溯破解的历史交易。
+    </p>
+    <div class="cards">
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></div>
+        <div class="t">创世即抗量子</div>
+        <div class="d">账户签名从第 0 块起就是 ML-DSA-87，链上不存在任何椭圆曲线签名，也就没有"先存后破"的账。不是迁移计划，是既成事实。</div>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="8" width="16" height="12" rx="1.5"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M12 12v4"/></svg></div>
+        <div class="t">AI Agent 原生账户</div>
+        <div class="d">主密钥冷存，给 agent 发受限会话密钥：到期块高、单笔上限、窗口累计上限、收款白名单。一键吊销，不需要 agent 配合。</div>
+      </div>
+      <div class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.5"/></svg></div>
+        <div class="t">一体化功能层</div>
+        <div class="d">资产发行、无 sudo 治理、隐私池、高安全账户、多签、Vesting 全部内置在 runtime 里，经治理升级，不需要硬分叉。</div>
+      </div>
+    </div>
+    <div class="mt32"><a class="btn" href="./intro.html">了解完整简介 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="slabel">Features</div>
+        <h2>不只是转账：一条链该有的都在 runtime 里</h2>
+      </div>
+      <a class="btn sm" href="./features.html">全部功能 <span class="arw">→</span></a>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/><path d="M7 14h4"/></svg></div>
+        <div class="t">单 HTML 抗量子钱包</div>
+        <div class="d">一个约 390 KB 的 HTML 文件，内嵌完整 ML-DSA-87 签名实现。本地生成助记词、本地加密保存、断网也能签名，只有广播那一步需要联网。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></div>
+        <div class="t">公开领取</div>
+        <div class="d">领取池由没有私钥的链上账户持有。每个地址 24 小时可领 0.1–1 BSLT，推广档 1–5 BSLT，单地址上限 5,000 BSLT，每块最多 2 笔。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></div>
+        <div class="t">无许可资产发行</div>
+        <div class="d">基于 pallet-assets，任何付得起 10 BSLT 押金的账户都能发行、增发、销毁自己的代币，无需审批，无需部署合约。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v18M5 7h14M7 7l-3 6h6L7 7Zm10 0-3 6h6l-3-6Z"/></svg></div>
+        <div class="t">无 sudo 治理</div>
+        <div class="d">技术委员会 5 席公投，Root 只能来自通过的公投。更换委员、更换验证人、升级 runtime 全部走链上表决，没有管理员密钥。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div>
+        <div class="t">AI Agent 会话密钥</div>
+        <div class="d">create_session 发放独立会话密钥：到期块高（1 小时–30 天）、单笔上限、窗口累计上限、32 个白名单地址；revoke_session 立刻失效。失败即回滚。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/></svg></div>
+        <div class="t">高安全账户与可逆转账</div>
+        <div class="d">大额转账延迟 1 天执行，guardian 可在窗口内拦截。和 Agent 会话密钥互补：一个靠延迟，一个靠额度。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18"/><path d="M12 8v8M8.5 9.5h5a2 2 0 0 1 0 4h-5"/></svg></div>
+        <div class="t">隐私池与 ZK</div>
+        <div class="d">pallet-wormhole + pallet-zk-tree：基于零知识证明的存款、隐私转账与提取。ZK 策略合规证明列入二期。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.6" fill="currentColor"/><circle cx="16" cy="12" r="1.6" fill="currentColor"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/></svg></div>
+        <div class="t">多签 · Vesting · 定时任务</div>
+        <div class="d">多重签名、锁仓释放、Utility 批量调用、Scheduler 定时任务、Preimage / Treasury，全部是标准 Substrate pallet 的定制集成。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">已上线</span>
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17V7l8-4 8 4v10l-8 4-8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></svg></div>
+        <div class="t">链上治理升级</div>
+        <div class="d">Rust + WASM runtime，hash-then-apply 升级通道：公投通过后先授权再应用，无硬分叉。已做 154→155 真实 wasm 升级演练。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="token">
+  <div class="wrap" id="tok-live">
+    <div class="slabel">Tokenomics</div>
+    <h2>没有预挖，没有私募。75% 的币放在池子里，谁来了谁领</h2>
+    <p class="sub">
+      12,600,000 BSLT 全部在领取池里，由一个没有私钥的链上账户持有——世上没有人能把它转走，只有领取逻辑能按规则往外付。
+      剩下两份各 2,100,000：团队预留与生态建设，地址公开，链上可查。
+    </p>
+    <div class="split">
+      <div class="donut"><div class="mid"><b>16.8M</b><span>BSLT · 恒定</span></div></div>
+      <div class="legend">
+        <div class="li"><span class="sw" style="background:var(--amber)"></span><div><div class="lt">领取池 · 75%</div><div class="ld">12,600,000 BSLT · 无主账户，按规则领取</div></div></div>
+        <div class="li"><span class="sw" style="background:#2E7FA8"></span><div><div class="lt">团队预留 · 12.5%</div><div class="ld">2,100,000 BSLT · 创世即在链上公开可查</div></div></div>
+        <div class="li"><span class="sw" style="background:#164B66"></span><div><div class="lt">生态建设 · 12.5%</div><div class="ld">2,100,000 BSLT · 出块报酬由此逐块发放</div></div></div>
+      </div>
+    </div>
+    <div class="facts three mt48" style="border-top:1px solid var(--line);border-bottom:none">
+      <div class="fact">
+        <div class="k">链上实时总发行</div>
+        <div class="v" data-tok="issuance">—<span>BSLT</span></div>
+        <div class="n">读取自 TotalIssuance 存储项</div>
+      </div>
+      <div class="fact">
+        <div class="k">领取池实时余额</div>
+        <div class="v" data-tok="pool">—<span>BSLT</span></div>
+        <div class="n">PalletId bslt/clm 派生账户</div>
+      </div>
+      <div class="fact">
+        <div class="k">生态池实时余额</div>
+        <div class="v" data-tok="eco">—<span>BSLT</span></div>
+        <div class="n">出块报酬按 余额 ÷ 11,376,625 逐块发放</div>
+      </div>
+    </div>
+    <div class="mt32"><a class="btn" href="./tokenomics.html">代币经济详情 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="blocks">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="slabel">Live Chain</div>
+        <h2>最新出块</h2>
+      </div>
+      <a class="btn sm" href="./explorer.html">打开区块浏览器 <span class="arw">→</span></a>
+    </div>
+    <div class="panel">
+      <div class="ph"><span>主网最新区块</span><span>每 12 秒更新</span></div>
+      <div id="home-blocks"><div class="empty" style="padding:14px 18px">连接 rpc.basaltpq.com…</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <div class="slabel">Security Model</div>
+    <h2>安全模型：护城河、边界、共同问题，分开写</h2>
+    <p class="sub">这张表是主动披露，不是弱点清单。✅ 是护城河，⚠️ 是有明确缓解路径的工程边界，❌ 是所有自托管链都面临的共同问题。</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>威胁</th><th>是否防护</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>量子计算机从公钥反推私钥</td><td><span class="pill ok">已防护</span></td><td>账户签名 ML-DSA-87，创世即如此</td></tr>
+          <tr><td>历史签名被追溯破解</td><td><span class="pill ok">已防护</span></td><td>创世起就是格签名，无椭圆曲线签名历史</td></tr>
+          <tr><td>51% / 验证人作恶</td><td><span class="pill amber">边界</span></td><td>GRANDPA 需 2/3 签名，但当前验证人少；无罚没</td></tr>
+          <tr><td>验证人机器故障</td><td><span class="pill amber">边界</span></td><td>单验证人阶段会停链；扩容到 4 个后容忍 1 台</td></tr>
+          <tr><td>共识层签名被量子破解</td><td><span class="pill amber">边界</span></td><td>共识签名仍为 sr25519 / ed25519，路线图后续替换</td></tr>
+          <tr><td>私钥被盗 / 设备被入侵</td><td><span class="pill">共同问题</span></td><td>高安全账户可降低损失；链本身无法阻止</td></tr>
+          <tr><td>助记词丢失</td><td><span class="pill">共同问题</span></td><td>钱包不托管，无法找回</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt24"><a class="btn sm" href="./whitepaper.html#security">白皮书 · 安全模型 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section id="access">
+  <div class="wrap">
+    <div class="slabel">Access</div>
+    <h2>接入主网</h2>
+    <p class="sub">公开端点已经可用。RPC 走 HTTPS，P2P 走 WSS（443 端口），穿透常见网络限制。</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="t">RPC 端点</div>
+        <div class="d mb16">JSON-RPC 2.0 over HTTPS，已开放 chain / state / system / payment 等只读方法与交易广播。</div>
+        <div class="code"><pre><b>https://rpc.basaltpq.com</b></pre></div>
+        <a class="btn sm" href="./network.html#rpc">接入文档 <span class="arw">→</span></a>
+      </div>
+      <div class="card">
+        <div class="t">P2P 引导节点</div>
+        <div class="d mb16">运行 basalt-node 时把下面这行填进 <code>--bootnodes</code>，即可加入主网。</div>
+        <div class="code"><pre>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</pre></div>
+        <a class="btn sm" href="./network.html#node">节点接入 <span class="arw">→</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="slabel">FAQ</div>
+    <h2>常见问题</h2>
+    <div class="mt32">
+      <details class="faq">
+        <summary>抗量子到底抗的是什么？</summary>
+        <div class="fa">抗的是<b>签名</b>层面的量子威胁：椭圆曲线签名可被 Shor 算法从公钥反推私钥，ML-DSA-87 基于格上难题，没有已知的量子多项式时间攻击。它不防 51% 攻击、不防私钥被盗或助记词泄露。</div>
+      </details>
+      <details class="faq">
+        <summary>为什么必须从创世开始，不能以后迁移？</summary>
+        <div class="fa">任何一笔花费都会把公钥暴露在链上，攻击者今天就能全部存档，等量子机器到位再回头反推。迁移要换掉所有地址、钱包和合约，历史签名仍然可被追溯破解。只有从创世起就是格签名的链，才没有历史包袱。</div>
+      </details>
+      <details class="faq">
+        <summary>签名变大了，链会不会很慢？</summary>
+        <div class="fa">签名约 4.6 KB、一笔普通交易约 7.3 KB，比椭圆曲线大得多，这是真实成本。出块 12 秒、区块容量与手续费模型共同消化这部分体积；换来的是账户安全的地基不依赖会被量子计算机攻破的假设。</div>
+      </details>
+      <details class="faq">
+        <summary>BSLT 怎么拿？总量是多少？</summary>
+        <div class="fa">总量恒定 <b>16,800,000 BSLT</b>，创世一次性生成，无预挖、无通胀。75%（12,600,000）放在没有私钥的领取池，打开钱包即可按规则领取：每地址 24 小时一次 0.1–1 BSLT，发推核对后 1–5 BSLT，单地址终身上限 5,000 BSLT。</div>
+      </details>
+      <details class="faq">
+        <summary>验证人是谁？我能加入吗？</summary>
+        <div class="fa">主网起步阶段 1 个出块验证人，另有 1 个全节点通过 <code>p2p.basaltpq.com</code> 同步。加入验证人需要先注册 Aura / GRANDPA 会话密钥，再由技术委员会公投通过，下一会话边界生效。GRANDPA 容忍 1 台掉线的最小配置是 4 个验证人，扩容列入路线图。</div>
+      </details>
+      <details class="faq">
+        <summary>钱包安全吗？助记词会不会上传？</summary>
+        <div class="fa">钱包是一个单 HTML 文件，完整 ML-DSA-87 签名实现内嵌其中，助记词只存在本地设备，可用本地密码加密保存，不向任何服务器发送；断网也能生成地址和签名，只有广播交易需要联网。但助记词一旦泄露或丢失，任何人都帮不了你——请离线抄写保存。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="slabel">Roadmap</div>
+    <h2>路线图</h2>
+    <ul class="timeline">
+      <li class="done">
+        <div class="tl-t">主网上线 <span class="st done">已完成</span></div>
+        <div class="tl-d">主网验证人节点稳定出块，公开 HTTPS RPC、P2P 域名、官网与区块浏览器；第二个全节点完成同步验证外部接入。</div>
+      </li>
+      <li class="done">
+        <div class="tl-t">核心功能层 <span class="st done">已完成</span></div>
+        <div class="tl-d">ML-DSA-87 钱包、公开领取、资产发行、无 sudo 治理、AI Agent 会话密钥、高安全账户、隐私池、链上治理升级通道。</div>
+      </li>
+      <li>
+        <div class="tl-t">验证人扩容到 4 个以上 <span class="st">进行中</span></div>
+        <div class="tl-d">GRANDPA 容忍 1 台验证人掉线的最小配置是 4 个验证人。通过公投逐步加入，下一会话边界生效，不需要硬分叉。</div>
+      </li>
+      <li>
+        <div class="tl-t">共识层签名抗量子 <span class="st">计划</span></div>
+        <div class="tl-d">当前交易与账户签名已是 ML-DSA-87；Aura / GRANDPA 的共识签名仍为 sr25519 / ed25519，替换在后续阶段。</div>
+      </li>
+      <li>
+        <div class="tl-t">ZK 策略合规证明与罚没机制 <span class="st">计划</span></div>
+        <div class="tl-d">隐私池二期：ZK 策略合规证明；罚没（slashing）机制在上线后评估。</div>
+      </li>
+    </ul>
+    <div class="mt16"><a class="btn sm" href="./whitepaper.html#roadmap">白皮书路线图 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<section class="tight" id="cta">
+  <div class="wrap">
+    <div class="note ok">
+      <b>开始使用：</b>打开 <a href="./wallet.html">抗量子钱包</a>，记下助记词，就能直接领取 BSLT 并转账。
+      助记词等于你的全部资产——抄在纸上、离线保存，不要截图、不要存网盘、不要发给任何人。我们永远不会向你索要助记词或私钥。
+    </div>
+  </div>
+</section>
+
+<script src="./assets/viz.js" defer></script>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          抗量子一层公链。账户签名从创世第一天起就是 ML-DSA-87，总量恒定 16,800,000 BSLT，
+          Aura 12 秒出块 + GRANDPA 最终确认。
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">站点</div>
+        <a class="fl" href="./intro.html">项目简介</a>
+        <a class="fl" href="./features.html">功能全集</a>
+        <a class="fl" href="./assets.html">资产中心 · 发射台</a>
+        <a class="fl" href="./dex.html">市场 · AMM</a>
+        <a class="fl" href="./developers.html">开发者文档</a>
+        <a class="fl" href="./tokenomics.html">代币经济</a>
+        <a class="fl" href="./whitepaper.html">白皮书 v1.0</a>
+      </div>
+      <div>
+        <div class="fh">网络</div>
+        <a class="fl" href="./network.html">网络参数</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+        <a class="fl" href="./wallet.html">抗量子钱包</a>
+        <a class="fl" href="./network.html#rpc">RPC 接入</a>
+      </div>
+      <div>
+        <div class="fh">声明</div>
+        <a class="fl" href="./whitepaper.html#risk">风险与免责</a>
+        <a class="fl" href="./whitepaper.html#security">安全模型</a>
+        <a class="fl" href="./whitepaper.html#roadmap">路线图</a>
+        <a class="fl" href="./whitepaper.html#params">主网参数</a>
+      </div>
+      <div>
+        <div class="fh">社区</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="./en/index.html">English Site</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — 抗量子一层公链 · 主网运行中</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="./assets/site.js" defer></script>
+<script src="./assets/bg.js" defer></script>
+</body>
+</html>

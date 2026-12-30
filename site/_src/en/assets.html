@@ -1,0 +1,136 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Assets · Launchpad</div>
+    <h1>Issue assets on Basalt — <em>permissionless, no contracts</em></h1>
+    <p class="lede">
+      Any account that can pay the deposit can issue its own token on <code>pallet-assets</code> (index 17) — no approval,
+      no smart contract to deploy. This is the asset hub and launchpad: fill in name, symbol and decimals, jump to the
+      wallet to sign and issue; new assets show up in the live list below.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="../wallet.html">Open wallet <span class="arw">→</span></a>
+      <a class="btn" href="#launchpad">Start issuing <span class="arw">→</span></a>
+      <a class="btn" href="./dex.html">View market <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="asset-live">
+  <div class="wrap">
+    <div class="facts three">
+      <div class="fact">
+        <div class="k">Assets issued</div>
+        <div class="v"><span data-asset="count">—</span></div>
+        <div class="n">Read from the Assets.Metadata storage item</div>
+      </div>
+      <div class="fact">
+        <div class="k">Pools created</div>
+        <div class="v"><span data-asset="pools">—</span></div>
+        <div class="n">Read from AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">Next asset ID</div>
+        <div class="v"><span data-asset="next">—</span></div>
+        <div class="n">Auto-incremented on chain; taken IDs cannot be reused</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="launchpad">
+  <div class="wrap">
+    <div class="slabel">Launchpad</div>
+    <h2>Launchpad: fill in the parameters, sign in the wallet</h2>
+    <p class="sub">
+      The website is static and holds no private keys. Issuing an asset is an on-chain transaction that must be signed
+      by the issuer's ML-DSA-87 key, so this page handles parameters, validation and the deep link — signing and
+      broadcasting happen in the wallet, which pre-fills the form with exactly these values for you to review and confirm.
+    </p>
+    <div class="panel">
+      <div class="ph"><span>Issue a new asset</span><span>pallet-assets · index 17</span></div>
+      <div class="pb">
+        <form id="launch-form" class="lp-form" autocomplete="off">
+          <div class="lp-grid">
+            <label>Name<input id="lp-name" maxlength="50" placeholder="e.g. Basalt Dollar" required></label>
+            <label>Symbol<input id="lp-symbol" maxlength="16" placeholder="e.g. bUSD" required></label>
+            <label>Decimals<input id="lp-dec" type="number" min="0" max="18" value="12" required></label>
+            <label>Min balance (optional)<input id="lp-min" placeholder="blank = 0.001 tokens"></label>
+          </div>
+          <div class="lp-actions">
+            <button class="btn primary" type="submit">Open wallet to sign <span class="arw">→</span></button>
+            <button class="btn" type="button" id="lp-copy">Copy issue link</button>
+          </div>
+          <p class="lp-msg" id="lp-msg">Fill in name and symbol to generate the issue link. Issuing needs a 10 BSLT deposit (refunded on destroy) + metadata deposit + two fees.</p>
+        </form>
+      </div>
+    </div>
+    <div class="steps four mt32">
+      <div class="step">
+        <div class="t">1 · Prepare the deposit</div>
+        <div class="d">The account needs a <code>10 BSLT</code> asset deposit + metadata deposit (<code>0.01 + 0.0001 × bytes</code> BSLT) + two transaction fees. The asset and metadata deposits are refunded when the asset is destroyed.</div>
+      </div>
+      <div class="step">
+        <div class="t">2 · Sign in the wallet</div>
+        <div class="d">The wallet sends two transactions back to back: <code>Assets.create(id, admin, min_balance)</code> and <code>Assets.set_metadata(id, name, symbol, decimals)</code>. The ID is assigned by the chain, starting from 1.</div>
+      </div>
+      <div class="step">
+        <div class="t">3 · Mint the initial supply</div>
+        <div class="d">Once issued, mint the initial supply in the wallet's "Mint" section, then transfer to holders or add it to a market pool.</div>
+      </div>
+      <div class="step">
+        <div class="t">4 · Show up here</div>
+        <div class="d">Refresh this page after issuing and the asset appears in the on-chain list; anyone can read its metadata and supply through the public RPC.</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>Parameter rules:</b> name and symbol are each at most <code>50 bytes</code> (UTF-8), decimals <code>0–18</code>, min balance must be above 0 (blank defaults to <code>0.001 tokens</code>).
+      Once written, metadata can only be changed by the asset admin calling <code>set_metadata</code> again.
+    </div>
+  </div>
+</section>
+
+<section id="assets">
+  <div class="wrap">
+    <div class="slabel">On-chain Assets</div>
+    <h2>On-chain assets</h2>
+    <p class="sub">Read directly from the <code>Assets.Metadata</code> and <code>Assets.Asset</code> storage items, refreshed every 20 seconds.</p>
+    <div class="panel">
+      <div class="ph"><span>Asset list</span><span><button class="copy" id="asset-refresh" type="button">Refresh</button></span></div>
+      <div id="asset-list"><div class="empty" style="padding:16px 18px">Connecting to rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="asset-detail-panel" hidden>
+      <div class="ph"><span>Asset details</span><span id="asset-detail-kind">Asset</span></div>
+      <div class="pb" id="asset-detail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="wrap">
+    <div class="slabel">Parameters</div>
+    <h2>Issuance parameters</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Asset deposit</td><td>10 BSLT (refunded after destroy and <code>finish_destroy</code>)</td></tr>
+          <tr><td>Account deposit</td><td>0.001 BSLT (per account holding the asset)</td></tr>
+          <tr><td>Metadata deposit</td><td>0.01 BSLT + 0.0001 BSLT × bytes (name + symbol)</td></tr>
+          <tr><td>Decimals</td><td>0 – 18</td></tr>
+          <tr><td>Name / symbol length</td><td>Each at most 50 bytes (UTF-8)</td></tr>
+          <tr><td>Min balance</td><td>Above 0; blank defaults to 0.001 tokens</td></tr>
+          <tr><td>Asset ID</td><td>Auto-incremented from 1; a taken ID fails with <code>BadAssetId</code></td></tr>
+          <tr><td>Supply cap</td><td>None (<code>u128</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt32">
+      <b>Why the issue entry lives in the wallet:</b> issuing, minting, burning and freezing are all <code>pallet-assets</code> on-chain calls that need the account's signature.
+      The website never touches private keys; it only displays data and prepares parameters. The wallet embeds the ML-DSA-87 signer, works offline for signing, and only needs a connection to broadcast.
+      Any developer can also build these calls directly against the public RPC — see the <a href="./developers.html">developer docs</a>.
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./features.html#assets">Features · Asset issuance <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html">Developer docs <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>

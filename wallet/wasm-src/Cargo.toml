@@ -1,0 +1,24 @@
+[package]
+name = "basalt-wallet-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Basalt wallet crypto core compiled to WebAssembly"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+# 只依赖底层密码学 crate，不引入 sp-core / sp-runtime：
+# 钱包里不需要 Substrate 的类型系统，带上它只会让 wasm 体积翻几倍。
+qp-rusty-crystals-hdwallet = { version = "4.1.1", features = ["ml-dsa-87", "std"] }
+qp-rusty-crystals-dilithium = { version = "4.1.1", features = ["ml-dsa-87"] }
+qp-poseidon-core = { version = "3.1.0", features = ["std"] }
+blake2 = "0.10"

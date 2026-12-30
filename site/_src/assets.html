@@ -1,0 +1,134 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Assets · Launchpad</div>
+    <h1>在 Basalt 上发行资产，<em>无许可、无合约</em></h1>
+    <p class="lede">
+      任何付得起押金的账户都可以发行自己的代币：基于 <code>pallet-assets</code>（index 17），不需要审批、不需要部署智能合约。
+      这里是链上资产的总览与发射台：填好名称、符号、精度，一键跳到钱包完成签名发行；发行后的资产会实时出现在下面的列表里。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./wallet.html">打开钱包 <span class="arw">→</span></a>
+      <a class="btn" href="#launchpad">开始发行 <span class="arw">→</span></a>
+      <a class="btn" href="./dex.html">查看市场 <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="asset-live">
+  <div class="wrap">
+    <div class="facts three">
+      <div class="fact">
+        <div class="k">已发行资产</div>
+        <div class="v"><span data-asset="count">—</span><span>个</span></div>
+        <div class="n">读取自 Assets.Metadata 存储项</div>
+      </div>
+      <div class="fact">
+        <div class="k">已建交易池</div>
+        <div class="v"><span data-asset="pools">—</span><span>个</span></div>
+        <div class="n">读取自 AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">下一个资产 ID</div>
+        <div class="v"><span data-asset="next">—</span></div>
+        <div class="n">链上自动递增，不能抢注已占用的 ID</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="launchpad">
+  <div class="wrap">
+    <div class="slabel">Launchpad</div>
+    <h2>发射台：填参数，去钱包签名</h2>
+    <p class="sub">
+      官网是静态页面，不持有任何私钥；发币是一笔链上交易，必须由发行者用 ML-DSA-87 私钥签名。
+      所以这里负责填参数、校验和生成发行链接，真正的签名与广播在钱包里完成——钱包会按下面填的参数自动预填表单，你核对后点「发行」即可。
+    </p>
+    <div class="panel">
+      <div class="ph"><span>发行新资产</span><span>pallet-assets · index 17</span></div>
+      <div class="pb">
+        <form id="launch-form" class="lp-form" autocomplete="off">
+          <div class="lp-grid">
+            <label>名称<input id="lp-name" maxlength="50" placeholder="如 Basalt Dollar" required></label>
+            <label>符号<input id="lp-symbol" maxlength="16" placeholder="如 bUSD" required></label>
+            <label>精度<input id="lp-dec" type="number" min="0" max="18" value="12" required></label>
+            <label>最小余额（可选）<input id="lp-min" placeholder="留空 = 0.001 个代币"></label>
+          </div>
+          <div class="lp-actions">
+            <button class="btn primary" type="submit">去钱包签名发行 <span class="arw">→</span></button>
+            <button class="btn" type="button" id="lp-copy">复制发行链接</button>
+          </div>
+          <p class="lp-msg" id="lp-msg">填写名称与符号后生成发行链接；发行需要 10 BSLT 押金（销毁时退还）+ 元数据押金 + 两笔手续费。</p>
+        </form>
+      </div>
+    </div>
+    <div class="steps four mt32">
+      <div class="step">
+        <div class="t">1 · 准备押金</div>
+        <div class="d">账户里需要 <code>10 BSLT</code> 资产押金 + 元数据押金（<code>0.01 + 0.0001 × 字节数</code> BSLT）+ 两笔手续费。销毁资产时资产押金与元数据押金会退还。</div>
+      </div>
+      <div class="step">
+        <div class="t">2 · 钱包签名</div>
+        <div class="d">钱包会连发两笔交易：<code>Assets.create(id, admin, min_balance)</code> 与 <code>Assets.set_metadata(id, name, symbol, decimals)</code>。ID 由链上自动分配（从 1 开始递增）。</div>
+      </div>
+      <div class="step">
+        <div class="t">3 · 增发初始供应</div>
+        <div class="d">发行完成后，在钱包「增发代币」里铸造初始供应量，再按需要转给其他人或加进市场池子。</div>
+      </div>
+      <div class="step">
+        <div class="t">4 · 出现在这里</div>
+        <div class="d">发行成功后刷新本页，资产会出现在链上资产列表中；任何人都可以用公开 RPC 查到它的元数据与供应量。</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>参数规则：</b>名称与符号各不超过 <code>50 字节</code>（UTF-8），精度 <code>0–18</code>，最小余额必须大于 0（留空默认 <code>0.001 个代币</code>）。
+      名称/符号一旦写入元数据，只有管理员可以再次调用 <code>set_metadata</code> 修改。
+    </div>
+  </div>
+</section>
+
+<section id="assets">
+  <div class="wrap">
+    <div class="slabel">On-chain Assets</div>
+    <h2>链上资产</h2>
+    <p class="sub">直接读取 <code>Assets.Metadata</code> 与 <code>Assets.Asset</code> 存储项，每 20 秒刷新一次。</p>
+    <div class="panel">
+      <div class="ph"><span>资产列表</span><span><button class="copy" id="asset-refresh" type="button">刷新</button></span></div>
+      <div id="asset-list"><div class="empty" style="padding:16px 18px">连接 rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="asset-detail-panel" hidden>
+      <div class="ph"><span>资产详情</span><span id="asset-detail-kind">Asset</span></div>
+      <div class="pb" id="asset-detail"></div>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="wrap">
+    <div class="slabel">Parameters</div>
+    <h2>发行参数</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>资产押金</td><td>10 BSLT（销毁并完成 <code>finish_destroy</code> 后退还）</td></tr>
+          <tr><td>账户押金</td><td>0.001 BSLT（每个持有该资产的账户）</td></tr>
+          <tr><td>元数据押金</td><td>0.01 BSLT + 0.0001 BSLT × 字节数（名称 + 符号）</td></tr>
+          <tr><td>精度</td><td>0 – 18 位小数</td></tr>
+          <tr><td>名称 / 符号长度</td><td>各不超过 50 字节（UTF-8）</td></tr>
+          <tr><td>最小余额</td><td>大于 0；留空默认 0.001 个代币</td></tr>
+          <tr><td>资产 ID</td><td>链上自增，从 1 开始；ID 冲突直接报 <code>BadAssetId</code></td></tr>
+          <tr><td>发行数量上限</td><td>无上限（<code>u128</code>）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note mt32">
+      <b>为什么发币入口在钱包里：</b>发币、增发、销毁、冻结都是 <code>pallet-assets</code> 的链上调用，需要账户私钥签名。
+      官网不接触私钥，只负责展示与生成参数；钱包内置 ML-DSA-87 签名实现，断网也能签，只有广播那一步需要联网。
+      同样的调用也可以由任何开发者用公开 RPC 自行构造，见 <a href="./developers.html">开发者文档</a>。
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./features.html#assets">功能全集 · 资产发行 <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html">开发者文档 <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>

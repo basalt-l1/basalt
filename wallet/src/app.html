@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Basalt 玄武 · 抗量子钱包</title>
+<!-- 内联 SVG 图标。不加的话浏览器会去要 /favicon.ico，控制台常驻一条 404。 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070B12'/%3E%3Cpath d='M16 5.5l10.5 10.5L16 26.5 5.5 16z' fill='none' stroke='%233FC8FF' stroke-width='2.2'/%3E%3Cpath d='M16 11.5l4.5 4.5-4.5 4.5-4.5-4.5z' fill='%233FC8FF'/%3E%3C/svg%3E">
+<style>
+:root{
+  /* 黑底保留，往冷里压一点，让天蓝更亮 */
+  --void:#03060C; --rock:#070B12; --rock2:#0A1018; --rock3:#0E1621;
+  --line:#131C28; --line2:#1B2836; --line3:#263A4E;
+  /* 主色改为天蓝。变量名沿用 amber* 是为了不改动全文件 100+ 处引用，
+     语义上现在的 --amber 就是「强调色」，不再是琥珀。 */
+  --amber:#3FC8FF; --amber2:#8BE3FF; --amber-dim:#0F3D54;
+  --bone:#E6F2FA; --mute:#5A6E82; --mute2:#7E93A8;
+  --ok:#35D6A4; --danger:#FF5A47; --x:#6B8298;
+  /* .fin 和 select option 一直在引用 --ink 但此前从未定义，
+     导致输入框背景失效（透明）、下拉选项在部分浏览器白底白字。 */
+  --ink:#070B12;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--void); color:var(--bone); font-family:var(--sans);
+  font-size:14px; line-height:1.5; display:flex; justify-content:center;
+  background-image:
+    radial-gradient(820px 460px at 50% -10%, rgba(63,200,255,.13), transparent 66%),
+    radial-gradient(600px 360px at 100% 108%, rgba(63,200,255,.055), transparent 70%),
+    radial-gradient(420px 300px at 0% 62%, rgba(139,227,255,.04), transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(63,200,255,.022) 47px 48px),
+    repeating-linear-gradient(0deg, transparent 0 47px, rgba(63,200,255,.022) 47px 48px);
+}
+.shell{width:100%;max-width:430px;min-height:100%;display:flex;flex-direction:column;
+  border-left:1px solid var(--line);border-right:1px solid var(--line);background:rgba(3,6,12,.74);
+  backdrop-filter:blur(2px);position:relative}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;
+  background:rgba(3,6,12,.88);backdrop-filter:blur(10px)}
+/* 顶栏底部一道缓慢扫过的光带，给「在线终端」的感觉 */
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(63,200,255,.85),transparent);
+  background-size:45% 100%;background-repeat:no-repeat;
+  animation:scanline 4.5s linear infinite;pointer-events:none}
+@keyframes scanline{
+  0%{background-position:-45% 0}
+  100%{background-position:145% 0}
+}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:16px;height:16px;border:1px solid var(--amber);position:relative;flex:none;
+  box-shadow:0 0 10px rgba(63,200,255,.35),inset 0 0 6px rgba(63,200,255,.18)}
+.mark::after{content:"";position:absolute;inset:3px;background:var(--amber);
+  box-shadow:0 0 8px rgba(63,200,255,.75)}
+.mark::before{content:"";position:absolute;inset:-4px;border:1px solid rgba(63,200,255,.22)}
+.btxt{display:flex;flex-direction:column;line-height:1.15}
+.btxt b{font-family:var(--mono);font-size:12px;letter-spacing:.2em;font-weight:500}
+.btxt i{font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--mute);margin-top:2px}
+.net{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.1em;color:var(--mute);border:1px solid var(--line);padding:4px 8px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--mute);flex:none}
+.dot.on{background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{
+  0%,100%{opacity:1;box-shadow:0 0 8px var(--amber)}
+  50%{opacity:.55;box-shadow:0 0 16px var(--amber)}
+}
+
+main{flex:1;padding:20px 18px 26px;display:flex;flex-direction:column;gap:16px}
+.screen{display:none;flex-direction:column;gap:16px}
+.screen.active{display:flex}
+h1{font-size:21px;font-weight:600;margin:0;letter-spacing:-.015em}
+h2{font-size:10px;font-weight:500;margin:0;color:var(--mute);font-family:var(--mono);
+  letter-spacing:.18em;text-transform:uppercase}
+p{margin:0;color:var(--mute);font-size:12.5px;line-height:1.7}
+a{color:var(--amber);text-decoration:none}
+
+button{font-family:var(--sans);font-size:13.5px;border:1px solid var(--line2);background:var(--rock2);
+  color:var(--bone);padding:13px 16px;cursor:pointer;transition:.16s;width:100%;
+  display:flex;align-items:center;justify-content:center;gap:8px}
+button:hover:not(:disabled){border-color:var(--amber-dim);background:var(--rock3);
+  box-shadow:0 0 0 1px rgba(63,200,255,.10),0 0 18px rgba(63,200,255,.10)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.32;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,var(--amber2),var(--amber));border-color:var(--amber);
+  color:#02141F;font-weight:650;letter-spacing:.02em;
+  box-shadow:0 0 18px rgba(63,200,255,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+button.primary:hover:not(:disabled){background:linear-gradient(180deg,#B5EEFF,var(--amber2));
+  box-shadow:0 0 26px rgba(63,200,255,.38),inset 0 1px 0 rgba(255,255,255,.45)}
+button.ghost{background:transparent;border-color:var(--line)}
+button.xbtn{background:var(--rock3);border-color:var(--line3)}
+button.xbtn:hover:not(:disabled){border-color:var(--x);background:#0D1826}
+button.sm{padding:9px 12px;font-size:12px}
+
+/* ---------- balance card ---------- */
+.balcard{position:relative;background:
+  radial-gradient(120% 130% at 0% 0%, rgba(63,200,255,.13), transparent 58%),
+  linear-gradient(180deg,#081019,#05090F);
+  border:1px solid var(--line2);padding:18px 16px 16px;overflow:hidden;
+  box-shadow:inset 0 0 42px rgba(63,200,255,.05)}
+.balcard::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);opacity:.65}
+/* 四角 HUD 标记 */
+.balcard::after{content:"";position:absolute;inset:6px;pointer-events:none;opacity:.5;
+  background:
+    linear-gradient(var(--amber),var(--amber)) left top/13px 1px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) left top/1px 13px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) right top/13px 1px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) right top/1px 13px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) left bottom/13px 1px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) left bottom/1px 13px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) right bottom/13px 1px no-repeat,
+    linear-gradient(var(--amber),var(--amber)) right bottom/1px 13px no-repeat}
+.balcard .cap{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--mute)}
+.balcard .amt{font-family:var(--mono);font-size:32px;line-height:1.1;letter-spacing:-.03em;
+  margin-top:8px;color:var(--bone);word-break:break-all;
+  text-shadow:0 0 22px rgba(63,200,255,.30)}
+.balcard .amt small{font-size:12px;color:var(--amber);letter-spacing:.08em;margin-left:6px;
+  text-shadow:none;opacity:.85}
+.balcard .sub{font-family:var(--mono);font-size:10px;color:var(--mute);margin-top:8px}
+
+/* ---------- stats grid ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);
+  border:1px solid var(--line)}
+.cell{background:var(--rock);padding:12px 13px}
+.cell .k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--mute);
+  text-transform:uppercase}
+.cell .v{font-family:var(--mono);font-size:14px;margin-top:6px;color:var(--bone)}
+.cell .v.dim{color:var(--mute2)}
+
+/* ---------- tabs ---------- */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);
+  background:var(--rock)}
+.tabs button{border:0;border-right:1px solid var(--line);background:transparent;font-size:11.5px;
+  padding:10px 4px;color:var(--mute);letter-spacing:.03em}
+.tabs button:last-child{border-right:0}
+.tabs button.on{background:var(--rock3);color:var(--amber);position:relative;
+  text-shadow:0 0 14px rgba(63,200,255,.55)}
+.tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:var(--amber);box-shadow:0 0 10px var(--amber)}
+
+/* ---------- address ---------- */
+.addrbox{background:var(--rock);border:1px solid var(--line);padding:14px;position:relative}
+.addrbox::before,.addrbox::after{content:"";position:absolute;width:9px;height:9px;
+  border:1px solid var(--amber)}
+.addrbox::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.addrbox::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.addr{font-family:var(--mono);font-size:12.5px;line-height:1.75;word-break:break-all;color:var(--bone)}
+.hint{font-size:10.5px;color:var(--mute);font-family:var(--mono);line-height:1.65}
+.hint b{color:var(--mute2);font-weight:400}
+.warn{border-left:2px solid var(--danger);padding:10px 12px;background:rgba(229,83,61,.06);
+  font-size:12px;color:#E8B9B2;line-height:1.65}
+.amber{color:var(--amber)}
+.ok{color:var(--ok)}
+
+.words{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.word{background:var(--rock2);border:1px solid var(--line);padding:7px 8px;font-family:var(--mono);
+  font-size:11px;display:flex;gap:6px;align-items:baseline}
+.word i{color:var(--mute);font-style:normal;font-size:9px;min-width:14px}
+textarea{width:100%;background:var(--rock2);border:1px solid var(--line);color:var(--bone);
+  font-family:var(--mono);font-size:12px;padding:12px;min-height:88px;resize:vertical;line-height:1.7}
+textarea:focus{outline:none;border-color:var(--amber-dim)}
+
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--mute);font-size:12px}
+.kv span:last-child{font-family:var(--mono);font-size:11.5px;text-align:right;word-break:break-all}
+.copy{cursor:pointer;color:var(--mute);font-family:var(--mono);font-size:10px;border:1px solid var(--line);
+  padding:3px 8px;background:transparent;width:auto;flex:none}
+.copy:hover{color:var(--amber);border-color:var(--amber-dim)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+/* flex 子项默认 min-width:auto，内容长了会把父容器撑破。
+   扩展弹窗只有 380px，这里显式允许收缩，避免右侧被挤出可视区。 */
+.row>*{min-width:0}
+.arow .nm{min-width:0}
+.xhead .t{min-width:0}
+.sendrow .fin{min-width:0}
+
+/* ---------- claim cards ---------- */
+.claimcard{border:1px solid var(--line);background:var(--rock);padding:0;overflow:hidden}
+.claimcard .head{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--line);background:var(--rock2)}
+.claimcard .tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;padding:3px 7px;
+  border:1px solid var(--line2);color:var(--mute)}
+.claimcard .tag.hot{border-color:var(--amber-dim);color:var(--amber);background:rgba(63,200,255,.08);
+  box-shadow:0 0 12px rgba(63,200,255,.10)}
+.claimcard .body{padding:14px}
+.claimcard .range{font-family:var(--mono);font-size:19px;letter-spacing:-.02em}
+.claimcard .range em{font-style:normal;color:var(--mute);font-size:12px;margin:0 4px}
+.claimcard .note{font-size:11.5px;color:var(--mute);margin-top:6px;line-height:1.6}
+
+/* ---------- progress ---------- */
+.prog{height:3px;background:var(--line);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber-dim),var(--amber));
+  transition:width .3s ease}
+
+/* ---------- 发送 ---------- */
+.sendcard{border:1px solid var(--line);background:var(--rock);padding:14px;margin-top:14px}
+.sendcard .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mute2)}
+.fin{width:100%;background:var(--ink);border:1px solid var(--line2);color:var(--bone);
+  font-family:var(--mono);font-size:12.5px;padding:11px 12px;outline:0;letter-spacing:.02em}
+.fin::placeholder{color:var(--mute);letter-spacing:0}
+.fin:focus{border-color:var(--amber-dim)}
+.sendrow{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.sendrow .fin{flex:1}
+.sendrow .copy{white-space:nowrap;align-self:center}
+
+/* ---------- 代币 ---------- */
+select.fin{appearance:none;-webkit-appearance:none;background-image:none;cursor:pointer}
+select.fin option{background:var(--ink);color:var(--bone)}
+details.sendcard>summary{list-style:none;outline:0}
+details.sendcard>summary::-webkit-details-marker{display:none}
+details.sendcard>summary::after{content:'+';color:var(--mute2);font-family:var(--mono);font-size:13px}
+details.sendcard[open]>summary::after{content:'−'}
+.arow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.arow:first-child{border-top:0}
+.arow .sym{font-family:var(--mono);font-size:12px;color:var(--bone);min-width:62px}
+.arow .nm{font-size:10.5px;color:var(--mute2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .bal{font-family:var(--mono);font-size:12px;color:var(--bone);text-align:right}
+.arow .id{font-family:var(--mono);font-size:9.5px;color:var(--mute);letter-spacing:.08em}
+
+/* ---------- x / community ---------- */
+.xcard{border:1px solid var(--line2);background:
+  radial-gradient(120% 120% at 100% 0%, rgba(63,200,255,.07), transparent 60%), var(--rock);
+  padding:16px}
+.xhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.xmark{width:26px;height:26px;border:1px solid var(--line3);display:flex;align-items:center;
+  justify-content:center;font-family:var(--mono);font-size:13px;color:var(--bone);flex:none}
+.xhead .t{display:flex;flex-direction:column;line-height:1.25}
+.xhead .t b{font-size:13px;font-weight:600}
+.xhead .t i{font-style:normal;font-size:10px;color:var(--mute);font-family:var(--mono)}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.step{display:flex;gap:10px;font-size:12px;color:var(--mute2);line-height:1.6}
+.step::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:9px;
+  width:16px;height:16px;flex:none;border:1px solid var(--line2);display:flex;align-items:center;
+  justify-content:center;color:var(--mute);margin-top:2px}
+
+/* ---------- 账户切换 ---------- */
+.acct{display:flex;align-items:center;gap:10px;margin-top:10px;
+  font-family:var(--mono);font-size:10.5px;color:var(--mute2);letter-spacing:.1em}
+.acct span{flex:1;text-align:center}
+.acct button{padding:3px 9px}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+  pointer-events:none;transition:.24s;background:#0C1420;border:1px solid var(--line3);
+  padding:10px 16px;font-size:12.5px;color:var(--bone);z-index:99;max-width:360px;
+  box-shadow:0 10px 30px rgba(0,0,0,.7),0 0 22px rgba(63,200,255,.10)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{border-color:var(--danger);color:#F0B6AE}
+
+footer{padding:11px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:9px;color:#2E4155;letter-spacing:.1em}
+
+/* ---------- password / vault ---------- */
+input[type=password],input[type=text]{width:100%;background:var(--rock2);border:1px solid var(--line);
+  color:var(--bone);font-family:var(--mono);font-size:13px;padding:12px;letter-spacing:.06em}
+input[type=password]:focus,input[type=text]:focus{outline:none;border-color:var(--amber-dim)}
+input::placeholder{color:#465C72;letter-spacing:0}
+.pwrow{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pwmsg{font-size:11px;color:var(--mute);font-family:var(--mono);line-height:1.6;min-height:16px}
+.pwmsg.ok{color:var(--ok)}
+.pwmsg.err{color:var(--danger)}
+
+/* ============================================================
+   科技感增强层（纯视觉，不改任何交互逻辑）
+   ============================================================ */
+::selection{background:rgba(63,200,255,.28);color:#fff}
+
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:var(--line2);border:2px solid var(--void)}
+*::-webkit-scrollbar-thumb:hover{background:var(--amber-dim)}
+
+/* 数据格左侧竖向高亮，像仪表盘刻度 */
+.cell{position:relative}
+.cell::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,transparent,rgba(63,200,255,.45),transparent)}
+.cell .v{text-shadow:0 0 12px rgba(63,200,255,.20)}
+
+/* 地址框顶部一层冷光 */
+.addrbox{background-image:linear-gradient(180deg,rgba(63,200,255,.035),transparent 60%)}
+
+/* 代币行 hover 提亮 */
+.arow{transition:background .15s}
+.arow:hover{background:rgba(63,200,255,.035)}
+
+/* 输入框聚焦整框发光 */
+.fin:focus,textarea:focus,input[type=password]:focus,input[type=text]:focus{
+  box-shadow:0 0 0 1px rgba(63,200,255,.22),0 0 16px rgba(63,200,255,.10)}
+
+/* 主按钮上缓慢扫过的一道流光，间隔长、幅度小，不抢注意力 */
+button.primary{position:relative;overflow:hidden}
+button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.40),transparent);
+  transform:translateX(-160%) skewX(-18deg);pointer-events:none;
+  animation:sweep 5.5s ease-in-out infinite}
+@keyframes sweep{
+  0%,72%{transform:translateX(-160%) skewX(-18deg)}
+  86%,100%{transform:translateX(320%) skewX(-18deg)}
+}
+
+/* 换屏时轻微上浮，像面板点亮 */
+.screen.active{animation:fadein .22s ease-out}
+@keyframes fadein{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  header::after,.dot.on,button.primary::after,.screen.active{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <span class="mark"></span>
+      <span class="btxt"><b>BASALT</b><i>抗量子 · POST-QUANTUM L1</i></span>
+    </div>
+    <div class="net"><span class="dot" id="netdot"></span><span id="nettxt">本地模式</span></div>
+  </header>
+
+  <main>
+    <!-- ① 入口 -->
+    <section class="screen active" id="s-welcome">
+      <div>
+        <h2>ML-DSA-87 · FIPS 204</h2>
+        <h1 style="margin-top:8px">抗量子钱包</h1>
+      </div>
+      <p>密钥在这台设备上生成，从不离开。签名算法是 NIST 后量子标准 ML-DSA-87，地址由公钥经 Poseidon2 哈希得到。</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="primary" id="btn-create">创建新钱包</button>
+        <button class="ghost" id="btn-import">导入助记词</button>
+      </div>
+      <div class="grid2">
+        <div class="cell"><div class="k">签名</div><div class="v">ML-DSA-87</div></div>
+        <div class="cell"><div class="k">公钥长度</div><div class="v" id="pklen">—</div></div>
+        <div class="cell"><div class="k">地址派生</div><div class="v">Poseidon2</div></div>
+        <div class="cell"><div class="k">助记词</div><div class="v">BIP39 · 24</div></div>
+      </div>
+    </section>
+
+    <!-- ② 展示助记词 -->
+    <section class="screen" id="s-mnemonic">
+      <div><h2>备份</h2><h1 style="margin-top:8px">抄下这 24 个词</h1></div>
+      <div class="warn">这是唯一能恢复钱包的东西。抄在纸上，不要截图、不要存网盘、不要发给任何人。</div>
+      <div class="words" id="words"></div>
+      <label class="hint" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;cursor:pointer">
+        <input type="checkbox" id="mn-backup" style="margin-top:2px;flex:none">
+        <span>我已把这 24 个词按顺序抄在纸上。我知道忘记密码时，这 24 个词是唯一能找回资产的东西。</span>
+      </label>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="ghost" id="btn-mnemonic-copy" style="flex:1">复制助记词</button>
+        <button class="primary" id="btn-mnemonic-done" style="flex:2" disabled>我已抄好</button>
+      </div>
+      <div class="hint" style="margin-top:8px">
+        复制会写进系统剪贴板，其他程序可能读到。抄完记得清空剪贴板。
+      </div>
+    </section>
+
+    <!-- ③ 导入 -->
+    <section class="screen" id="s-import">
+      <div><h2>恢复</h2><h1 style="margin-top:8px">输入助记词</h1></div>
+      <div class="warn" id="import-warn" style="display:none">
+        你正在替换本地已有的钱包。导入成功后，<b>旧助记词对应的钱包就只能靠那 24 个词找回</b>，
+        本地密文会被新钱包覆盖。没备份过旧助记词的话，先返回把它抄下来。
+      </div>
+      <!-- 关掉拼写检查/自动大写/自动纠正：手机输入法默认会把助记词首字母大写、
+           给「单词」加红色波浪线甚至自动替换，校验必然失败，用户只会以为助记词错了。 -->
+      <textarea id="import-text" placeholder="24 个单词，空格分隔" spellcheck="false"
+        autocapitalize="none" autocorrect="off" autocomplete="off" data-gramm="false"></textarea>
+      <div class="hint" id="import-status">—</div>
+      <button class="primary" id="btn-import-go">导入</button>
+      <button class="ghost" id="btn-import-back">返回</button>
+    </section>
+
+    <!-- ③b 设密码（加密存储） -->
+    <section class="screen" id="s-password">
+      <div><h2>加密存储</h2><h1 style="margin-top:8px">设一个解锁密码</h1></div>
+      <p class="hint">
+        这个密码只存在这台设备上，用来加密助记词。不上链、不联网、不发给任何人。
+        <b>忘了就只能用助记词重新导入。</b>
+      </p>
+      <div class="pwrow">
+        <input type="password" id="pw1" placeholder="密码，至少 8 位" autocomplete="new-password">
+        <input type="password" id="pw2" placeholder="再输一次" autocomplete="new-password">
+      </div>
+      <div class="pwmsg" id="pw-status">—</div>
+      <button class="primary" id="btn-pw-save">加密并进入钱包</button>
+    </section>
+
+    <!-- ③c 解锁 -->
+    <section class="screen" id="s-unlock">
+      <div><h2>已加密</h2><h1 style="margin-top:8px">输入密码解锁</h1></div>
+      <p class="hint">助记词以密文保存在这台设备的浏览器里，解密只在本地进行。</p>
+      <div class="pwrow">
+        <input type="password" id="pw-unlock" placeholder="解锁密码" autocomplete="current-password">
+      </div>
+      <div class="pwmsg" id="unlock-status">—</div>
+      <button class="primary" id="btn-unlock">解锁</button>
+      <button class="ghost" id="btn-switch-wallet">导入其他助记词</button>
+      <button class="ghost" id="btn-forget">清除本地钱包</button>
+    </section>
+
+    <!-- ④ 钱包 -->
+    <section class="screen" id="s-wallet">
+      <div class="balcard">
+        <div class="row">
+          <span class="cap">总资产</span>
+          <button class="copy" id="btn-lock">锁定</button>
+        </div>
+        <div class="amt" id="bal">—<small>BSLT</small></div>
+        <div class="sub" id="addr-short">—</div>
+        <div class="acct">
+          <button class="copy" id="btn-acct-prev" title="上一个账户">◀</button>
+          <span id="acct-label">账户 #0</span>
+          <button class="copy" id="btn-acct-next" title="下一个账户">▶</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="on" data-tab="asset">资产</button>
+        <button data-tab="claim">领取</button>
+        <button data-tab="community">社区</button>
+        <button data-tab="about">详情</button>
+      </div>
+
+      <!-- 资产 -->
+      <div id="tab-asset" class="tabpane">
+        <div class="grid2">
+          <div class="cell"><div class="k">今日可领</div><div class="v" id="range-base">—</div></div>
+          <div class="cell"><div class="k">已领累计</div><div class="v dim" id="claimed">—</div></div>
+          <div class="cell"><div class="k">下次可领</div><div class="v dim" id="cooldown">—</div></div>
+          <div class="cell"><div class="k">推广额度</div><div class="v dim" id="promo-state">—</div></div>
+        </div>
+        <div class="prog"><i id="coolbar"></i></div>
+        <button class="primary" id="btn-claim-quick">领取 0.1 – 1 BSLT</button>
+
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">发送</span>
+            <span class="hint" id="send-fee">手续费按链上实际收取</span>
+          </div>
+          <select id="send-asset" class="fin" style="margin-bottom:8px">
+            <option value="native">BSLT（原生）</option>
+          </select>
+          <input id="send-to" class="fin" placeholder="收款地址（SS58 或 0x…）" spellcheck="false" autocomplete="off">
+          <div class="sendrow">
+            <input id="send-amt" class="fin" placeholder="金额" inputmode="decimal" autocomplete="off">
+            <button class="copy" id="btn-send-max">全部</button>
+          </div>
+          <button class="primary" id="btn-send" style="margin-top:10px">发送</button>
+        </div>
+
+        <!-- 链上代币 -->
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">我的代币</span>
+            <button class="copy" id="btn-assets-refresh">刷新</button>
+          </div>
+          <div id="asset-list"><p class="hint">连上节点后显示链上代币。</p></div>
+        </div>
+
+        <!-- 发行新代币 -->
+        <details class="sendcard" id="create-box">
+          <summary class="row" style="cursor:pointer">
+            <span class="k">发行新代币</span>
+            <span class="hint">押金 10 BSLT，销毁退还</span>
+          </summary>
+          <div style="margin-top:12px">
+            <div class="sendrow">
+              <input id="new-id" class="fin" placeholder="资产 ID" inputmode="numeric" autocomplete="off">
+              <button class="copy" id="btn-next-id">用下一个</button>
+            </div>
+            <input id="new-name" class="fin" placeholder="名称，如 Basalt Dollar" style="margin-top:8px" autocomplete="off">
+            <div class="sendrow">
+              <input id="new-symbol" class="fin" placeholder="符号，如 bUSD" autocomplete="off">
+              <input id="new-dec" class="fin" placeholder="精度" inputmode="numeric" value="12" autocomplete="off">
+            </div>
+            <input id="new-min" class="fin" placeholder="最小余额（留空 = 0.001 个代币）" inputmode="decimal" style="margin-top:8px" autocomplete="off">
+            <button class="primary" id="btn-create-asset" style="margin-top:10px">发行</button>
+            <p class="hint" id="create-note">会连发两笔交易：create（押金 10 BSLT）→ set_metadata。</p>
+          </div>
+        </details>
+
+        <!-- 增发代币 -->
+        <details class="sendcard" id="mint-box">
+          <summary class="row" style="cursor:pointer">
+            <span class="k">增发代币</span>
+            <span class="hint">只能增发自己发行的</span>
+          </summary>
+          <div style="margin-top:12px">
+            <select id="mint-id" class="fin">
+              <option value="">还没有可增发的代币</option>
+            </select>
+            <input id="mint-amount" class="fin" placeholder="数量" inputmode="decimal"
+                   style="margin-top:8px" autocomplete="off">
+            <div class="sendrow" style="margin-top:8px">
+              <input id="mint-to" class="fin" placeholder="收给谁，留空 = 自己" autocomplete="off">
+            </div>
+            <button class="primary" id="btn-mint" style="margin-top:10px">增发</button>
+            <p class="hint" id="mint-note">增发会增加总量。已经销毁中的代币不能再增发。</p>
+          </div>
+        </details>
+
+        <!-- Agent 会话密钥 -->
+        <details class="sendcard" id="agent-box">
+          <summary class="row" style="cursor:pointer">
+            <span class="k">Agent 会话密钥</span>
+            <span class="hint" id="agent-summary">未创建</span>
+          </summary>
+          <div style="margin-top:12px">
+            <p class="hint" style="margin-top:0">
+              给 AI agent 用的受限密钥：有期限、有额度、只能付给白名单地址。
+              主密钥随时可撤销，撤销后立刻失效。
+            </p>
+            <div class="sendrow">
+              <input id="agent-days" class="fin" placeholder="有效期（天）" inputmode="numeric"
+                value="7" autocomplete="off">
+              <input id="agent-per-tx" class="fin" placeholder="单笔上限 BSLT" inputmode="decimal"
+                value="1" autocomplete="off">
+            </div>
+            <div class="sendrow" style="margin-top:8px">
+              <input id="agent-window" class="fin" placeholder="周期上限 BSLT" inputmode="decimal"
+                value="20" autocomplete="off">
+              <input id="agent-window-h" class="fin" placeholder="周期（小时）" inputmode="numeric"
+                value="24" autocomplete="off">
+            </div>
+            <textarea id="agent-dests" class="fin" rows="2"
+              placeholder="收款白名单，每行一个地址（留空 = 不限地址）"
+              style="margin-top:8px;resize:vertical" spellcheck="false"
+              autocapitalize="none" autocorrect="off"></textarea>
+            <button class="primary" id="btn-agent-create" style="margin-top:10px">创建会话密钥</button>
+            <div id="agent-list"></div>
+          </div>
+        </details>
+
+        <div class="addrbox">
+          <div class="row" style="margin-bottom:8px">
+            <span class="hint">收款地址</span>
+            <button class="copy" id="btn-copy">复制</button>
+          </div>
+          <div class="addr" id="addr-ss58">—</div>
+        </div>
+        <p class="hint" id="chainnote">链尚未启动，余额与领取数据需要连上节点后才有值。</p>
+      </div>
+
+      <!-- 领取 -->
+      <div id="tab-claim" class="tabpane" style="display:none">
+        <div class="claimcard">
+          <div class="head">
+            <span class="tag">基础档 · 无需条件</span>
+            <span class="hint">每 24 小时一次</span>
+          </div>
+          <div class="body">
+            <div class="range" id="claim-range-base">—</div>
+            <div class="note">每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。</div>
+            <button class="primary sm" style="margin-top:12px" id="btn-claim-base">领取</button>
+          </div>
+        </div>
+
+        <div class="claimcard">
+          <div class="head">
+            <span class="tag hot">推广档 · 需验证</span>
+            <span class="hint">每 24 小时一次</span>
+          </div>
+          <div class="body">
+            <div class="range" id="claim-range-promo">—</div>
+            <div class="note">发一条推文并验证通过后解锁，金额在 1 到 5 BSLT 之间随机。两档共用同一个 24 小时冷却，同样免手续费。</div>
+            <button class="primary sm" style="margin-top:12px" id="btn-claim-promo" disabled>领取</button>
+          </div>
+        </div>
+
+        <div class="hint" id="claim-note">—</div>
+      </div>
+
+      <!-- 社区 -->
+      <div id="tab-community" class="tabpane" style="display:none">
+        <div class="xcard">
+          <div class="xhead">
+            <span class="xmark">𝕏</span>
+            <span class="t"><b>发推领 1 – 5 BSLT</b><i>basaltpq.com</i></span>
+          </div>
+          <p>每天发一条带地址的推文，验证通过后可以在推广档领取随机 1 – 5 BSLT。顺便帮我们把这条链说出去。</p>
+          <div class="steps">
+            <div class="step">点下面的按钮，推文会自动带上你的地址。</div>
+            <div class="step">发布后把推文链接保留好，不要删。</div>
+            <div class="step">验证通过后，这个页面会自动显示「可领取」。</div>
+            <div class="step">回到「领取」页，点推广档的领取。</div>
+          </div>
+          <button class="xbtn" id="btn-tweet">打开 X 发推</button>
+          <button class="ghost sm" style="margin-top:8px" id="btn-copy-tweet">复制推文文案</button>
+          <div class="hint" style="margin-top:12px" id="promo-hint">推广额度：—</div>
+        </div>
+
+        <div class="claimcard">
+          <div class="head"><span class="tag">官方</span></div>
+          <div class="body" style="padding:6px 14px 10px">
+            <div class="kv"><span>域名</span><span>basaltpq.com</span></div>
+            <div class="kv"><span>代币</span><span>BSLT</span></div>
+            <div class="kv"><span>地址前缀</span><span>SS58 · 1338</span></div>
+            <div class="kv"><span>节点</span><span id="rpc-url" style="cursor:pointer;text-decoration:underline dotted">—</span></div>
+            <div class="sendrow" id="rpc-edit" style="display:none">
+              <input id="rpc-input" class="fin" placeholder="https://rpc.basaltpq.com" spellcheck="false" autocomplete="off">
+              <button class="copy" id="btn-rpc-save">保存</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="hint">
+          验证由官方账号人工或脚本完成，链上不读推文。也就是说：<b>发推本身不构成链上凭证</b>，
+          真正生效的是官方为你开通的那一次推广额度。
+        </p>
+      </div>
+
+      <!-- 详情 -->
+      <div id="tab-about" class="tabpane" style="display:none">
+        <div class="grid2">
+          <div class="cell"><div class="k">派生路径</div><div class="v" id="ab-path">m/44'/189189'/0'/0'/0'</div></div>
+          <div class="cell"><div class="k">公钥</div><div class="v" id="ab-pk">—</div></div>
+          <div class="cell"><div class="k">签名</div><div class="v" id="ab-sig">—</div></div>
+          <div class="cell"><div class="k">wasm ABI</div><div class="v" id="ab-abi">—</div></div>
+        </div>
+        <div class="addrbox">
+          <div class="hint" style="margin-bottom:8px">地址原始字节</div>
+          <div class="addr" id="addr-hex">—</div>
+        </div>
+        <div class="claimcard">
+          <div class="head">
+            <span class="tag">助记词</span>
+            <button class="copy" id="btn-reveal">显示</button>
+          </div>
+          <div class="body" style="padding:0 14px 14px">
+            <div class="hint" id="reveal-hint">
+              已加密。点「显示」并输入密码后可见，60 秒后自动隐藏。
+            </div>
+            <div class="pwrow" id="reveal-gate" style="display:none">
+              <input type="password" id="pw-reveal" placeholder="解锁密码" autocomplete="current-password">
+              <div class="pwmsg" id="reveal-status">—</div>
+              <button class="primary sm" id="btn-reveal-go">确认显示</button>
+            </div>
+            <div class="words" id="words2" style="display:none"></div>
+            <button class="ghost sm" id="btn-copy-mnemonic" style="display:none;margin-top:10px">复制助记词</button>
+          </div>
+        </div>
+        <p class="hint">
+          钱包是单文件网页，密码学部分编译成 WebAssembly 内嵌在页面里，零外部依赖、零网络请求。
+          断网也能打开，密钥不会离开这个页面。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>BASALT · 抗量子钱包</span><span id="foot">v0.3</span></footer>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   内嵌 wasm（零 import 的纯模块）
+   ============================================================ */
+const WASM_B64 = "__WASM_BASE64__";
+
+function b64ToBytes(b64){
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+let W = null;
+const mem = () => new Uint8Array(W.memory.buffer);
+const view = (p,n) => mem().slice(p,p+n);
+const td = new TextDecoder();
+const te = new TextEncoder();
+const hex = b => [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+function put(bytes){
+  const p = W.alloc(bytes.length);
+  mem().set(bytes, p);
+  return p;
+}
+function result(n){ return view(W.result_ptr(), n); }
+
+async function initWasm(){
+  const {instance} = await WebAssembly.instantiate(b64ToBytes(WASM_B64), {});
+  W = instance.exports;
+}
+
+/* ============================================================
+   小工具
+   ============================================================ */
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function toast(msg, isErr){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.toggle('err', !!isErr);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+const UNIT = 1000000000000n;                 // 1 BSLT = 10^12
+const BASE_MIN = UNIT / 10n;                 // 0.1
+const BASE_MAX = UNIT;                       // 1
+const PROMO_MIN = UNIT;                      // 1
+const PROMO_MAX = 5n * UNIT;                 // 5
+const LIFETIME_CAP = 5000n * UNIT;
+const COOLDOWN_BLOCKS = 7200;                // 24h at 12s
+const PROMO_TTL = 7200;
+const BLOCK_SECS = 12;
+
+const fmt = (v, d = 4) => (Number(v) / 1e12).toLocaleString('en-US',
+  { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtShort = v => (Number(v) / 1e12).toLocaleString('en-US',
+  { maximumFractionDigits: 4 });
+
+/* ============================================================
+   状态
+   ============================================================ */
+const MAX_ACCOUNT_INDEX = 19;
+const S = { mnemonic:null, addr:null, pubkey:null, index:0, ss58:null };
+S.rpc = localStorage.getItem('basalt.rpc') || 'https://rpc.basaltpq.com';
+// 记住上次选的派生账户。助记词在 vault 里，index 只是个派生参数，不算敏感信息。
+S.index = Math.min(MAX_ACCOUNT_INDEX,
+  Math.max(0, parseInt(localStorage.getItem('basalt.index') || '0', 10) || 0));
+S.rt = null; S.genesis = null; S.chain = null; S.block = 0; S.txNonce = 0;
+S.busy = false;
+
+/* ============================================================
+   加密存储
+   PBKDF2-SHA256(20 万次) 派生密钥 → AES-GCM-256 加密助记词
+   密文只写本机 localStorage，解密全在本地，不发任何网络请求
+   ============================================================ */
+const VAULT_KEY = 'basalt.vault.v1';
+const KDF_ITER = 200000;
+let revealTimer = null;
+/* 「查看助记词」解锁后的明文。只活在内存里，隐藏时立刻置空，
+   避免复制按钮或调试面板在超时后还能读到。 */
+let revealedPhrase = null;
+
+const b64e = u8 => btoa(String.fromCharCode(...u8));
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function readVault(){
+  try {
+    const raw = localStorage.getItem(VAULT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+async function vaultKey(pw, salt, usage){
+  const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations:KDF_ITER, hash:'SHA-256' },
+    base, { name:'AES-GCM', length:256 }, false, [usage]);
+}
+
+async function vaultSeal(pw, mnemonic){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await vaultKey(pw, salt, 'encrypt');
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, te.encode(mnemonic));
+  return { v:1, kdf:'PBKDF2-SHA256', it:KDF_ITER, salt:b64e(salt), iv:b64e(iv), ct:b64e(new Uint8Array(ct)) };
+}
+
+async function vaultOpen(pw, blob){
+  const key = await vaultKey(pw, b64d(blob.salt), 'decrypt');
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64d(blob.iv) }, key, b64d(blob.ct));
+  return td.decode(pt);
+}
+
+/* 锁定/清除时把助记词从 DOM 里也抹掉，不只是清变量 */
+function clearSecretDom(){
+  $('words').innerHTML = '';
+  $('words2').innerHTML = '';
+  $('words2').style.display = 'none';
+  $('reveal-hint').style.display = '';
+  $('reveal-gate').style.display = 'none';
+  $('pw-reveal').value = '';
+  $('reveal-status').textContent = '—';
+  $('reveal-status').className = 'pwmsg';
+  $('btn-reveal').textContent = '显示';
+  $('import-text').value = '';
+  if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id));
+}
+
+function renderWords(target, phrase){
+  target.innerHTML = '';
+  phrase.split(' ').forEach((w,i)=>{
+    const d = document.createElement('div');
+    d.className='word';
+    d.innerHTML = `<i>${i+1}</i>${w}`;
+    target.appendChild(d);
+  });
+}
+
+/* ============================================================
+   创建 / 导入
+   ============================================================ */
+$('btn-create').onclick = () => {
+  // 新建钱包一律从派生账户 #0 开始
+  S.index = 0;
+  localStorage.removeItem('basalt.index');
+  const entropy = crypto.getRandomValues(new Uint8Array(32));
+  const p = put(entropy);
+  const n = W.mnemonic_from_entropy(p);
+  W.dealloc(p, 32);
+  if (!n) return toast('助记词生成失败', true);
+  S.mnemonic = td.decode(result(n));
+  renderWords($('words'), S.mnemonic);
+  $('mn-backup').checked = false;                 // 新助记词要重新确认
+  $('btn-mnemonic-done').disabled = true;
+  show('s-mnemonic');
+};
+
+$('btn-mnemonic-done').onclick = () => {
+  // 没有二次确认的话，用户可以在完全没备份的情况下直接设密码；
+  // 一旦忘记密码，资产就永久锁死。这里强制勾选一次。
+  if (!$('mn-backup').checked) return toast('请先勾选确认已抄写助记词', true);
+  gotoSetPassword();
+};
+$('mn-backup').onchange = () => { $('btn-mnemonic-done').disabled = !$('mn-backup').checked; };
+
+/* 已有钱包时「导入其他助记词」会覆盖本地密文，所以进这个页面必须带明确警告。
+   replacingWallet 决定「返回」回哪一屏、以及导入前要不要二次确认。 */
+let replacingWallet = false;
+
+function openImport(replacing) {
+  replacingWallet = replacing;
+  $('import-warn').style.display = replacing ? '' : 'none';
+  $('import-text').value = '';
+  $('import-status').textContent = '—';
+  show('s-import');
+  $('import-text').focus();
+}
+
+$('btn-import').onclick = () => openImport(false);
+$('btn-switch-wallet').onclick = () => openImport(true);
+$('btn-import-back').onclick = () => show(replacingWallet && readVault() ? 's-unlock' : 's-welcome');
+
+$('import-text').oninput = (e) => {
+  const phrase = e.target.value.trim().replace(/\s+/g,' ');
+  if (!phrase) { $('import-status').textContent='—'; return; }
+  const words = phrase.split(' ');
+  const enc = te.encode(phrase);
+  const p = put(enc);
+  const ok = W.mnemonic_validate(p, enc.length);
+  W.dealloc(p, enc.length);
+  $('import-status').innerHTML = ok
+    ? `<span class="ok">✓ 合法 · ${words.length} 词</span>`
+    : `✗ 校验失败（${words.length} 词，应为 24 词且校验和正确）`;
+};
+
+$('btn-import-go').onclick = () => {
+  const phrase = $('import-text').value.trim().replace(/\s+/g,' ');
+  if (!phrase) return;
+  const enc = te.encode(phrase);
+  const p = put(enc);
+  const ok = W.mnemonic_validate(p, enc.length);
+  W.dealloc(p, enc.length);
+  if (!ok) return toast('助记词不合法', true);
+  if (replacingWallet && !confirm(
+    '导入会覆盖本地已有的钱包密文。\n如果旧助记词没有备份，替换后就再也找不回来了。\n\n确定继续？')) return;
+  S.mnemonic = phrase;
+  // 换了一个助记词，派生账户要从 #0 重新开始
+  S.index = 0;
+  localStorage.removeItem('basalt.index');
+  gotoSetPassword();
+};
+
+/* 创建和导入都走到这里：先设密码加密，再进钱包 */
+function gotoSetPassword(){
+  $('pw1').value = ''; $('pw2').value = '';
+  $('pw-status').textContent = '—'; $('pw-status').className = 'pwmsg';
+  show('s-password');
+  $('pw1').focus();
+}
+
+/* ============================================================
+   解锁：派生地址
+   ============================================================ */
+function unlock(){
+  const bytes = te.encode(S.mnemonic);
+  const p = put(bytes);
+  const n = W.mnemonic_derive(p, bytes.length, S.index);
+  W.dealloc(p, bytes.length);
+  if (!n) return toast('派生失败', true);
+
+  const out = result(n);
+  S.addr = out.slice(0, 32);
+  S.pubkey = out.slice(32);
+
+  const ap = put(S.addr);
+  const sl = W.ss58_encode(ap, 1338);
+  S.ss58 = td.decode(result(sl));
+  W.dealloc(ap, 32);
+
+  $('addr-ss58').textContent = S.ss58;
+  $('addr-short').textContent = S.ss58.slice(0,10) + ' ··· ' + S.ss58.slice(-6);
+  $('acct-label').textContent = '账户 #' + S.index;
+  $('addr-hex').textContent = '0x' + hex(S.addr);
+  $('ab-pk').textContent = W.public_key_len() + ' B';
+  $('ab-sig').textContent = W.signature_len() + ' B';
+  $('ab-abi').textContent = 'v' + W.abi_version();
+
+  show('s-wallet');
+  $('foot').textContent = 'v0.3 · ' + S.ss58.slice(0,6) + '…';
+  loadChain();
+  startPolling();
+  applyDeepLink();
+}
+
+/* 切换派生账户：助记词不变，只换 index。wasm 的 mnemonic_derive 第三个参数就是它，
+   派生路径 m/44'/189189'/{index}'/0'/0'。 */
+function switchAccount(idx) {
+  if (S.busy) return;
+  if (idx < 0 || idx > MAX_ACCOUNT_INDEX) {
+    return toast('账户范围是 #0 – #' + MAX_ACCOUNT_INDEX, true);
+  }
+  if (idx === S.index && S.addr) return;
+  S.index = idx;
+  localStorage.setItem('basalt.index', String(idx));
+
+  // 上一个账户的链上快照必须清掉，否则切换瞬间会显示别人的余额
+  S.addr = S.pubkey = S.ss58 = null;
+  S.txNonce = 0;
+  ASSETS = [];
+  CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, pool:0n };
+  $('asset-list').innerHTML = '<p class="hint">读取中…</p>';
+
+  unlock();                          // 用内存里的助记词重新派生
+}
+$('btn-acct-prev').onclick = () => switchAccount(S.index - 1);
+$('btn-acct-next').onclick = () => switchAccount(S.index + 1);
+
+$('btn-lock').onclick = () => {
+  stopPolling();
+  S.mnemonic = S.addr = S.pubkey = S.ss58 = null;
+  clearSecretDom();
+  $('pw-unlock').value = '';
+  $('unlock-status').textContent = '—'; $('unlock-status').className = 'pwmsg';
+  show(readVault() ? 's-unlock' : 's-welcome');
+};
+
+/* ============================================================
+   密码：设置 / 解锁 / 显示助记词 / 清除
+   ============================================================ */
+$('btn-pw-save').onclick = async () => {
+  const a = $('pw1').value, b = $('pw2').value;
+  const msg = $('pw-status');
+  msg.className = 'pwmsg';
+  if (a.length < 8) { msg.className = 'pwmsg err'; msg.textContent = '密码至少 8 位'; return; }
+  if (a !== b)      { msg.className = 'pwmsg err'; msg.textContent = '两次输入不一致'; return; }
+  if (!S.mnemonic)  { msg.className = 'pwmsg err'; msg.textContent = '助记词已丢失，请重新创建或导入'; return; }
+
+  msg.textContent = '正在加密…';
+  try {
+    const blob = await vaultSeal(a, S.mnemonic);
+    localStorage.setItem(VAULT_KEY, JSON.stringify(blob));
+    $('pw1').value = ''; $('pw2').value = '';
+    msg.textContent = '—';
+    unlock();
+  } catch (e) {
+    msg.className = 'pwmsg err';
+    msg.textContent = '加密失败：' + (e && e.message ? e.message : e);
+  }
+};
+
+async function doUnlock(){
+  const blob = readVault();
+  const msg = $('unlock-status');
+  msg.className = 'pwmsg';
+  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = '本地没有钱包，请重新创建或导入'; return; }
+  const pw = $('pw-unlock').value;
+  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = '请输入密码'; return; }
+
+  msg.textContent = '解密中…';
+  try {
+    S.mnemonic = await vaultOpen(pw, blob);
+    $('pw-unlock').value = '';
+    msg.textContent = '—';
+    unlock();
+  } catch {
+    msg.className = 'pwmsg err';
+    msg.textContent = '密码不对';
+  }
+}
+
+$('btn-unlock').onclick = doUnlock;
+$('pw-unlock').onkeydown = e => { if (e.key === 'Enter') doUnlock(); };
+
+$('btn-forget').onclick = () => {
+  if (!confirm('清除后本地密文会被删除，只能靠助记词重新导入。确定吗？')) return;
+  stopPolling();
+  localStorage.removeItem(VAULT_KEY);
+  S.mnemonic = S.addr = S.pubkey = S.ss58 = null;
+  clearSecretDom();
+  show('s-welcome');
+};
+
+function hideMnemonic(){
+  $('words2').innerHTML = '';
+  $('words2').style.display = 'none';
+  $('btn-copy-mnemonic').style.display = 'none';
+  revealedPhrase = null;
+  $('reveal-hint').style.display = '';
+  $('reveal-gate').style.display = 'none';
+  $('pw-reveal').value = '';
+  $('reveal-status').textContent = '—'; $('reveal-status').className = 'pwmsg';
+  $('btn-reveal').textContent = '显示';
+  if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+}
+
+$('btn-reveal').onclick = () => {
+  if ($('words2').style.display !== 'none') { hideMnemonic(); return; }
+  $('reveal-hint').style.display = 'none';
+  $('reveal-gate').style.display = 'flex';
+  $('btn-reveal').textContent = '取消';
+  $('pw-reveal').focus();
+};
+
+async function doReveal(){
+  const blob = readVault();
+  const msg = $('reveal-status');
+  msg.className = 'pwmsg';
+  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = '本地没有钱包'; return; }
+  const pw = $('pw-reveal').value;
+  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = '请输入密码'; return; }
+
+  msg.textContent = '解密中…';
+  try {
+    const phrase = await vaultOpen(pw, blob);
+    $('pw-reveal').value = '';
+    $('reveal-gate').style.display = 'none';
+    renderWords($('words2'), phrase);
+    $('words2').style.display = '';
+    revealedPhrase = phrase;
+    $('btn-copy-mnemonic').style.display = '';
+    $('btn-reveal').textContent = '隐藏';
+    toast('60 秒后自动隐藏');
+    revealTimer = setTimeout(hideMnemonic, 60000);
+  } catch {
+    msg.className = 'pwmsg err';
+    msg.textContent = '密码不对';
+  }
+}
+
+$('btn-reveal-go').onclick = doReveal;
+$('pw-reveal').onkeydown = e => { if (e.key === 'Enter') doReveal(); };
+
+/* 剪贴板写入。钱包是单文件网页，很多人直接双击用 file:// 打开，
+   而 navigator.clipboard 在非安全上下文（file://）里是 undefined，
+   所以必须保留 execCommand 这条退路，否则「复制助记词」会直接失败。 */
+async function copyText(text){
+  if (!text) { toast('没有可复制的内容', true); return; }
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (!ok) throw new Error('execCommand 返回 false');
+    }
+    toast('已复制');
+  } catch {
+    toast('复制失败，请手动选中文字复制', true);
+  }
+}
+
+$('btn-copy').onclick = () => copyText(S.ss58);
+$('btn-mnemonic-copy').onclick = () => copyText(S.mnemonic);
+$('btn-copy-mnemonic').onclick = () => copyText(revealedPhrase);
+
+/* ============================================================
+   Tab
+   ============================================================ */
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    ['asset','claim','community','about'].forEach(t=>{
+      $('tab-'+t).style.display = (t===b.dataset.tab) ? '' : 'none';
+    });
+    if (S.addr && b.dataset.tab !== 'about') loadChain();
+  };
+});
+
+/* ============================================================
+   链上查询（JSON-RPC）
+   ============================================================ */
+
+// twox128(pallet) ‖ twox128(item)，只跟名字有关、永远不变，所以算好写死。
+// 由 pqif/prefixes.py 生成，并用 System.Account 的官方常量做过校验。
+const PREFIX = {
+  account:  '26aa394eea5630e07c48ae0c9558cef7b99d880ec681799c0cf30e8886371da9',
+  claimedBy:'4ded256cea16408d3abac35cbce33b1183ea1a1882d77b807791b28dabfbf4f0',
+  lastClaim:'4ded256cea16408d3abac35cbce33b11c72dd47f67a8e1912687fc2b03efa7e2',
+  promotion:'4ded256cea16408d3abac35cbce33b11f6437f7f31702ddb40c4e2f2c0eaed35',
+  // pallet_assets（index 17）。键布局都是 blake2_128_concat(AssetId u32) 起头，
+  // Account 再多一层 blake2_128_concat(AccountId32)。同样由 pqif/prefixes.py 生成。
+  asset:     '682a59d51ab9e48a8c8cc418ff9708d2d34371a193a751eea5883e9553457b2e',
+  assetAcct: '682a59d51ab9e48a8c8cc418ff9708d2b99d880ec681799c0cf30e8886371da9',
+  assetMeta: '682a59d51ab9e48a8c8cc418ff9708d2b5f3822e35ca2f31ce3526eab1363fd2',
+  nextAsset: '682a59d51ab9e48a8c8cc418ff9708d2641315ccb80c166ca75d4dea3e9be88c',
+  // pallet_agent_account（index 32）。Sessions 是 double map，
+  // 键 = 前缀 ‖ blake2_128_concat(owner) ‖ blake2_128_concat(agent)。
+  // map_key_raw 接受任意长度前缀，所以可以嵌套两层算出来。
+  agentSessions: 'a38ebae192cb5f6ea7fc98acec8446a5028685274e698e781f7f2766cba0cc83',
+  agentCount:    'a38ebae192cb5f6ea7fc98acec8446a53f12a0368a9fb531f2aaa704a19baa26',
+};
+
+// 领取池账户 = PalletId(*b"bslt/clm")，AccountId32 下是 modl ++ id ++ 补零。
+const POOL_ACCOUNT = (() => {
+  const a = new Uint8Array(32);
+  a.set(te.encode('modl'), 0);
+  a.set(te.encode('bslt/clm'), 4);
+  return a;
+})();
+
+let rpcId = 1;
+async function rpc(method, params = []) {
+  const res = await fetch(S.rpc, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: rpcId++, jsonrpc: '2.0', method, params }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+  return j.result;
+}
+
+const fromHex = h => Uint8Array.from((h.startsWith('0x') ? h.slice(2) : h).match(/../g) || [], x => parseInt(x, 16));
+const leU128 = b => { let v = 0n; for (let i = b.length - 1; i >= 0; i--) v = (v << 8n) | BigInt(b[i]); return v; };
+const leU32 = b => (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0;
+
+function mapKey(prefixHex, account) {
+  const pp = put(fromHex(prefixHex));
+  const ap = put(account);
+  const n = W.map_key(pp, ap);
+  const k = result(n);
+  W.dealloc(pp, 32); W.dealloc(ap, 32);
+  return '0x' + hex(k);
+}
+
+/* 同 mapKey，但 prefix 和 key 长度都可变。资产 id 是 4 字节 u32，
+   所以 pallet_assets 的键没法用上面那个只吃 32 字节的版本。 */
+function mapKeyRaw(prefixHex, key) {
+  const prefix = fromHex(prefixHex);
+  const pp = put(prefix);
+  const kp = put(key);
+  const n = W.map_key_raw(pp, prefix.length, kp, key.length);
+  const k = result(n);
+  W.dealloc(pp, prefix.length); W.dealloc(kp, key.length);
+  return '0x' + hex(k);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const u32le = n => { const o = new Uint8Array(4); let v = n >>> 0;
+  for (let i = 0; i < 4; i++) { o[i] = v & 0xff; v >>>= 8; } return o; };
+
+/* 读 SCALE 的 compact 长度前缀字节串，返回 { bytes, next } */
+function readVec(b, off) {
+  const h = b[off];
+  const mode = h & 3;
+  let len, p;
+  if (mode === 0) { len = h >> 2; p = off + 1; }
+  else if (mode === 1) { len = (h | (b[off + 1] << 8)) >> 2; p = off + 2; }
+  else if (mode === 2) {
+    len = ((h | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) >>> 0) >>> 2;
+    p = off + 4;
+  } else {
+    const n = (h >> 2) + 4;
+    len = 0;
+    for (let i = 0; i < n; i++) len += b[off + 1 + i] * Math.pow(2, 8 * i);
+    p = off + 1 + n;
+  }
+  return { bytes: b.slice(p, p + len), next: p + len };
+}
+
+/* AssetMetadata { deposit: u128, name: Vec<u8>, symbol: Vec<u8>, decimals: u8, is_frozen: bool } */
+async function readAssetMeta(id) {
+  const raw = await getStorage(mapKeyRaw(PREFIX.assetMeta, u32le(id)));
+  if (!raw || raw.length < 17) return null;
+  const name = readVec(raw, 16);
+  const symbol = readVec(raw, name.next);
+  return {
+    deposit: leU128(raw.slice(0, 16)),      // 元数据押金，销毁时和资产押金一起退
+    name: td.decode(name.bytes),
+    symbol: td.decode(symbol.bytes),
+    decimals: raw[symbol.next],
+    frozen: !!raw[symbol.next + 1],
+  };
+}
+
+/* AssetDetails 的线上布局（AccountId32 + u128，实测 190 字节，与 bUSD #1 对得上）：
+     0..32    owner        32..64  issuer      64..96  admin       96..128 freezer
+     128..144 supply       144..160 deposit    160..176 min_balance
+     176      is_sufficient
+     177..181 accounts     181..185 sufficients 185..189 approvals
+     189      status（0=Live 1=Frozen 2=Destroying） */
+async function readAssetDetail(id) {
+  const raw = await getStorage(mapKeyRaw(PREFIX.asset, u32le(id)));
+  if (!raw || raw.length < 190) return null;
+  return {
+    owner: raw.slice(0, 32),
+    supply: leU128(raw.slice(128, 144)),
+    deposit: leU128(raw.slice(144, 160)),
+    minBalance: leU128(raw.slice(160, 176)),
+    accounts: leU32(raw.slice(177, 181)),
+    approvals: leU32(raw.slice(185, 189)),
+    status: raw[189],
+  };
+}
+
+/* AssetAccount { balance: u128, status, reason, extra } —— 余额就在最前面 16 字节 */
+async function readAssetBalance(id, account) {
+  const k1 = mapKeyRaw(PREFIX.assetAcct, u32le(id));
+  const raw = await getStorage(mapKeyRaw(k1, account));
+  return raw && raw.length >= 16 ? leU128(raw.slice(0, 16)) : 0n;
+}
+
+/* 把 10^dec 最小单位的整数格式化成人类可读的字符串 */
+function fmtToken(v, dec) {
+  if (dec === 0) return v.toString();
+  const s = v.toString().padStart(dec + 1, '0');
+  const i = s.slice(0, s.length - dec);
+  const f = s.slice(s.length - dec).replace(/0+$/, '');
+  return f ? i + '.' + f : i;
+}
+
+/* 人类输入 → 最小单位整数，精度按代币自身的 decimals */
+function parseToken(str, dec) {
+  const t = String(str).trim().replace(/,/g, '');
+  if (!t) throw new Error('金额不能为空');
+  const re = new RegExp('^\\d+(\\.\\d{0,' + dec + '})?$|^\\.\\d{1,' + dec + '}$');
+  if (!re.test(t)) throw new Error('金额格式不对（最多 ' + dec + ' 位小数）');
+  const [i, f = ''] = t.split('.');
+  return BigInt(i || '0') * (10n ** BigInt(dec)) + BigInt((f + '0'.repeat(dec)).slice(0, dec) || '0');
+}
+
+async function getStorage(key) {
+  const r = await rpc('state_getStorage', [key, null]);
+  return r ? fromHex(r) : null;
+}
+
+async function readAccount(account) {
+  const raw = await getStorage(mapKey(PREFIX.account, account));
+  if (!raw) return { nonce: 0, free: 0n };
+  return { nonce: leU32(raw.slice(0, 4)), free: leU128(raw.slice(16, 32)) };
+}
+
+async function readClaim(account) {
+  const [claimedRaw, lastRaw, promoRaw] = await Promise.all([
+    getStorage(mapKey(PREFIX.claimedBy, account)),
+    getStorage(mapKey(PREFIX.lastClaim, account)),
+    getStorage(mapKey(PREFIX.promotion, account)),
+  ]);
+  return {
+    claimed: claimedRaw ? leU128(claimedRaw) : 0n,
+    lastBlock: lastRaw ? leU32(lastRaw) : null,
+    promoGranted: promoRaw ? leU32(promoRaw) : null,
+  };
+}
+
+/* ============================================================
+   链上代币（pallet_assets）
+   ============================================================ */
+
+let ASSETS = [];        // [{ id, symbol, name, decimals, balance, supply }]
+let NEXT_ASSET_ID = 1;
+
+async function loadAssets() {
+  const box = $('asset-list');
+  if (!S.addr || !S.rt) {
+    box.innerHTML = '<p class="hint">连上节点后显示链上代币。</p>';
+    return;
+  }
+  try {
+    const nx = await getStorage(PREFIX.nextAsset);
+    const nextFromChain = nx && nx.length >= 4 ? leU32(nx) : null;
+
+    // NextAssetId 在 spec 154 的 genesis 里设成了 Some(1)，且 Config::CallbackHandle
+    // = AutoIncAssetId，create 会校验并自增；spec 153 的旧链上这个 storage 是 null
+    // （没有回调，既不约束也不自增）。所以枚举不能只依赖它。
+    //
+    // 枚举方式：优先用 state_getKeys 一次把所有 Metadata 的键捞回来。
+    // 之前是「从 1 往上扫、连续 3 个不存在就停」，一旦 id 不连续（比如只有 1 和 10）
+    // 就会在 4 号停下，把 10 号漏掉。getKeys 没有这个问题，而且只要 1 次 RPC。
+    // 键布局：32B twox128(Assets‖Metadata) + 16B blake2_128(id) + 4B id(u32 LE)。
+    let ids = null;
+    try {
+      const keys = await rpc('state_getKeys', [PREFIX.assetMeta, null]);
+      if (Array.isArray(keys)) {
+        ids = keys
+          .map(k => fromHex(k))
+          .filter(b => b.length === 52)
+          .map(b => leU32(b.slice(48, 52)));
+      }
+    } catch (e) { ids = null; }   // 节点禁用 getKeys 时退回扫描
+
+    const out = [];
+    // 统一打包，顺便把 owner/deposit/accounts/approvals/status 一起带上 ——
+    // 「销毁并退押金」需要这些字段，不能只留 symbol/balance。
+    const pack = async (id, meta, det) => ({
+      id,
+      name: meta.name, symbol: meta.symbol, decimals: meta.decimals, frozen: meta.frozen,
+      metaDeposit: meta.deposit,
+      balance: await readAssetBalance(id, S.addr),
+      supply: det.supply, deposit: det.deposit,
+      owner: det.owner, accounts: det.accounts, approvals: det.approvals, status: det.status,
+    });
+    if (ids) {
+      for (const id of ids.sort((a, b) => a - b)) {
+        const [meta, det] = await Promise.all([readAssetMeta(id), readAssetDetail(id)]);
+        if (!meta || !det) continue;
+        out.push(await pack(id, meta, det));
+      }
+    } else {
+      let miss = 0;
+      for (let id = 1; id <= 500 && miss < 3; id++) {
+        const [meta, det] = await Promise.all([readAssetMeta(id), readAssetDetail(id)]);
+        if (!meta || !det) { miss++; continue; }
+        miss = 0;
+        out.push(await pack(id, meta, det));
+      }
+    }
+    ASSETS = out;
+    // 发行表单默认用「下一个」id：优先信链上的 NextAssetId，没设就取最大 id + 1
+    NEXT_ASSET_ID = nextFromChain != null
+      ? nextFromChain
+      : (out.length ? Math.max(...out.map(a => a.id)) + 1 : 1);
+    renderAssets();
+  } catch (e) {
+    box.innerHTML = '<p class="hint">读取代币失败：' + esc(e.message || e) + '</p>';
+  }
+}
+
+function renderAssets() {
+  const box = $('asset-list');
+  const sel = $('send-asset');
+  const keep = sel.value;
+  const me = S.addr ? hex(S.addr) : '';
+
+  box.innerHTML = ASSETS.length
+    ? ASSETS.map(a => {
+        // 只有 owner 能销毁。销毁中（status=2）的资产还能「继续销毁」把押金退回来。
+        const mine = !!a.owner && hex(a.owner) === me;
+        const destroying = a.status === 2;
+        return `
+        <div class="arow">
+          <span class="sym">${esc(a.symbol || '—')}</span>
+          <span class="nm">${esc(a.name || '')} <span class="id">#${a.id}${destroying ? ' · 销毁中' : ''}</span></span>
+          <span class="bal">${fmtToken(a.balance, a.decimals)}</span>
+          ${mine ? `<button class="copy" data-destroy="${a.id}">${destroying ? '继续销毁' : '销毁'}</button>` : ''}
+        </div>`;
+      }).join('')
+    : '<p class="hint">链上还没有代币。展开下面「发行新代币」可以创建第一个。</p>';
+
+  sel.innerHTML = '<option value="native">BSLT（原生）</option>' +
+    ASSETS.map(a => `<option value="a${a.id}">${esc(a.symbol || '#' + a.id)} — ${esc(a.name || '')}</option>`).join('');
+  sel.value = ASSETS.some(a => 'a' + a.id === keep) ? keep : 'native';
+
+  // 增发下拉只列「我发行的、且没在销毁中」的代币。销毁中的会被链上拒绝（InUse）。
+  const mid = $('mint-id');
+  const keepMint = mid.value;
+  const mine = ASSETS.filter(a => !!a.owner && hex(a.owner) === me && a.status !== 2);
+  mid.innerHTML = mine.length
+    ? mine.map(a => `<option value="${a.id}">${esc(a.symbol || '#' + a.id)} — 总量 ${fmtToken(a.supply, a.decimals)}</option>`).join('')
+    : '<option value="">还没有可增发的代币</option>';
+  if (mine.some(a => String(a.id) === keepMint)) mid.value = keepMint;
+  $('btn-mint').disabled = mine.length === 0;
+}
+
+/* 销毁按钮用事件委托：列表每次刷新都会重建，逐个绑会漏。 */
+$('asset-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-destroy]');
+  if (!b) return;
+  doDestroyAsset(Number(b.dataset.destroy));
+});
+
+const findAsset = id => ASSETS.find(a => a.id === id) || null;
+
+/* ============================================================
+   派生出来的展示值
+   ============================================================ */
+let CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, pool:0n };
+
+function headroom(){ return CHAIN.claimed >= LIFETIME_CAP ? 0n : LIFETIME_CAP - CHAIN.claimed; }
+
+function clampRange(min, max){
+  const ceiling = max < headroom() ? max : headroom();
+  const poolCeil = CHAIN.pool < ceiling ? CHAIN.pool : ceiling;
+  const lo = min < poolCeil ? min : poolCeil;
+  return [lo, poolCeil];
+}
+
+function cooldownLeft(){
+  if (CHAIN.lastBlock === null) return 0;
+  const ready = CHAIN.lastBlock + COOLDOWN_BLOCKS;
+  return S.block >= ready ? 0 : ready - S.block;
+}
+
+function promoLive(){
+  if (CHAIN.promoGranted === null) return false;
+  return S.block <= CHAIN.promoGranted + PROMO_TTL;
+}
+
+function render(){
+  const [bLo, bHi] = clampRange(BASE_MIN, BASE_MAX);
+  const [pLo, pHi] = clampRange(PROMO_MIN, PROMO_MAX);
+  const left = cooldownLeft();
+  const ready = left === 0 && headroom() > 0n && CHAIN.pool > 0n;
+
+  $('bal').innerHTML = fmt(CHAIN.free) + '<small>BSLT</small>';
+  const exhausted = CHAIN.pool === 0n || headroom() === 0n;
+  $('range-base').textContent = exhausted ? '—' : (ready ? `${fmtShort(bLo)} – ${fmtShort(bHi)}` : '冷却中');
+  $('claimed').textContent = fmtShort(CHAIN.claimed);
+  $('cooldown').textContent = left === 0 ? '可领取'
+    : `${left} 块 · ${Math.ceil(left * BLOCK_SECS / 60)} 分`;
+  $('promo-state').textContent = promoLive() ? '已解锁' : '未解锁';
+
+  const pct = CHAIN.lastBlock === null ? 100
+    : Math.max(0, Math.min(100, (1 - left / COOLDOWN_BLOCKS) * 100));
+  $('coolbar').style.width = pct.toFixed(1) + '%';
+
+  // 池子空了或累计达上限时，不要显示「0 – 0」这种倒挂区间，直接说已领完
+  const rangeHtml = (lo, hi) => exhausted
+    ? '<span style="font-size:13px;color:var(--mute)">已领完</span>'
+    : `${fmtShort(lo)}<em>–</em>${fmtShort(hi)} <span style="font-size:12px;color:var(--mute)">BSLT</span>`;
+  $('claim-range-base').innerHTML = rangeHtml(bLo, bHi);
+  $('claim-range-promo').innerHTML = rangeHtml(pLo, pHi);
+
+  $('btn-claim-quick').disabled = !ready || S.busy;
+  $('btn-claim-base').disabled = !ready || S.busy;
+  $('btn-claim-promo').disabled = !ready || !promoLive() || S.busy;
+  $('btn-send').disabled = S.busy || !S.rt;
+
+  $('promo-hint').textContent = promoLive()
+    ? '推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT'
+    : '推广额度：未解锁。发推后等待验证。';
+
+  $('claim-note').innerHTML = left > 0
+    ? `冷却中，还需要 <b>${left}</b> 个块（约 ${Math.ceil(left * BLOCK_SECS / 60)} 分钟）`
+    : (CHAIN.pool === 0n ? '池子已空' : '可以领取');
+}
+
+/* ============================================================
+   转账：构造 signed extrinsic → Dilithium 签名 → 提交
+
+   编码必须和 runtime 逐字节一致，否则节点直接拒收。这里的常量全部来自
+   chain-src，改链上配置时必须同步改这里：
+
+     Balances              = pallet index 2   (runtime/src/lib.rs)
+     transfer_keep_alive   = call   index 3   (pallets/balances/src/lib.rs)
+     TxExtension 组合      = 见 runtime/src/lib.rs `type TxExtension`
+
+   TxExtension 元组里 12 个扩展，但**只有 4 个会在链上编出字节**，其余
+   （CheckNonZeroSender / CheckSpecVersion / CheckTxVersion / CheckGenesis /
+   CheckWeight / Reversible / Wormhole / WeightReclaim）都是 PhantomData，编 0 字节：
+
+     CheckEra(1B) ‖ CheckNonce(compact) ‖ ChargeTransactionPayment(compact tip) ‖ CheckMetadataHash(1B)
+
+   所以签名载荷 = call ‖ extra ‖ spec_version ‖ tx_version ‖ genesis ‖ genesis ‖ 0x00
+   其中 extra  = era(0x00 永久) ‖ compact(nonce) ‖ compact(tip) ‖ 0x00   （共 4 字节）
+   ============================================================ */
+const PALLET_BALANCES = 2;
+const CALL_TRANSFER_KEEP_ALIVE = 3;
+const XT_SIGNED_V4 = 0x84;
+
+/* pallet_assets（runtime index 17，48.1.0）。序号直接取自
+   pallet-assets-48.1.0/src/lib.rs 的 #[pallet::call_index]：
+     create               = 0   (id, admin: MultiAddress, min_balance: u128 非 compact)
+     start_destroy        = 2   (id)
+     destroy_accounts     = 3   (id, limit: u32)
+     destroy_approvals    = 4   (id, limit: u32)
+     finish_destroy       = 5   (id)
+     mint                 = 6   (id: u32, beneficiary: MultiAddress, compact amount)
+     transfer_keep_alive  = 9   (id: u32, target: MultiAddress, compact amount)
+     set_metadata         = 17  (id: u32, name: Vec<u8>, symbol: Vec<u8>, decimals: u8) */
+const PALLET_ASSETS = 17;
+const ASSET_CREATE = 0;
+const ASSET_START_DESTROY = 2;
+const ASSET_DESTROY_ACCOUNTS = 3;
+const ASSET_DESTROY_APPROVALS = 4;
+const ASSET_FINISH_DESTROY = 5;
+const ASSET_MINT = 6;
+const ASSET_TRANSFER_KEEP_ALIVE = 9;
+const ASSET_SET_METADATA = 17;
+
+/* pallet_agent_account（runtime index 32，自研）。
+   序号见 pallets/agent-account/src/lib.rs：
+     create_session = 0  (key: AccountId, expires_at: u32, per_tx: u128,
+                          window: u128, window_blocks: u32, dests: Vec<AccountId>)
+     revoke_session = 1  (key: AccountId)
+     update_session = 2  (key, expires_at, per_tx, window, dests)
+     execute        = 3  (owner: AccountId, call: Box<RuntimeCall>) */
+const PALLET_AGENT_ACCOUNT = 32;
+const AGENT_CREATE_SESSION = 0;
+const AGENT_REVOKE_SESSION = 1;
+const AGENT_UPDATE_SESSION = 2;
+const AGENT_EXECUTE = 3;
+/* 会话密钥从 index 1000 起派生，避开主账户的 0–19。 */
+const AGENT_KEY_INDEX = 1000;
+
+const hexToBytes = h => { const o = new Uint8Array(h.length / 2);
+  for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
+
+const bytesLE = (n, len) => { const o = new Uint8Array(len); let v = BigInt(n);
+  for (let i = 0; i < len; i++) { o[i] = Number(v & 0xffn); v >>= 8n; } return o; };
+
+/* SCALE compact。金额上限远小于 2^64，只需要前三种模式。 */
+function compactU(n){
+  const v = BigInt(n);
+  if (v < 64n) return new Uint8Array([Number(v) << 2]);
+  if (v < 16384n) { const x = (Number(v) << 2) | 1; return new Uint8Array([x & 0xff, x >> 8]); }
+  if (v < 1073741824n) { const x = (Number(v) << 2) | 2;
+    return new Uint8Array([x & 0xff, (x >> 8) & 0xff, (x >> 16) & 0xff, (x >> 24) & 0xff]); }
+  // 大整数模式：首字节 = (字节数 - 4) << 2 | 0b11，后面跟**最少**字节数的 LE 值。
+  // 写成固定 8 字节是错的：1e12 只需要 5 字节，多写 3 字节会让后面的 call 全部错位。
+  let len = 0; let t = v;
+  while (t > 0n) { len++; t >>= 8n; }
+  if (len < 4) len = 4;
+  const out = new Uint8Array(1 + len);
+  out[0] = ((len - 4) << 2) | 0b11;
+  let x = v;
+  for (let i = 0; i < len; i++) { out[1 + i] = Number(x & 0xffn); x >>= 8n; }
+  return out;
+}
+
+function cat(...arrs){
+  const len = arrs.reduce((s, a) => s + a.length, 0);
+  const out = new Uint8Array(len); let o = 0;
+  for (const a of arrs) { out.set(a, o); o += a.length; }
+  return out;
+}
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58decode(s){
+  let n = 0n;
+  for (const c of s) {
+    const i = B58.indexOf(c);
+    if (i < 0) throw new Error('地址里有非法字符');
+    n = n * 58n + BigInt(i);
+  }
+  let hx = n.toString(16); if (hx.length % 2) hx = '0' + hx;
+  const pad = s.length - s.replace(/^1+/, '').length;
+  return cat(new Uint8Array(pad), hexToBytes(hx));
+}
+
+/* SS58 解码 + 回环校验：解出来再编回去，跟输入不一致就说明校验位不对。
+   只信前缀和长度不做校验是不够的——打错一个字符照样是 34 字节。 */
+function decodeAddress(str){
+  const s = String(str).trim();
+  if (/^0x[0-9a-fA-F]{64}$/.test(s)) return hexToBytes(s.slice(2));
+  const raw = b58decode(s);
+  let prefix, addr;
+  if (raw.length === 36) {
+    // 2 字节前缀。位布局由 wasm 的 ss58::encode 决定：
+    //   first  bit0-5 = prefix bit2-7（bit6 是 0b01 标记位）
+    //   second bit0-3 = prefix bit8-11
+    //   second bit6-7 = prefix bit0-1
+    // 少取 second 的高 4 位会把 1338 解成 58，回环编码得到另一个地址，
+    // 于是每一个合法的 SS58 收款地址都会被误判成「校验失败」。
+    prefix = ((raw[0] & 0b00111111) << 2) | (raw[1] >> 6) | ((raw[1] & 0b1111) << 8);
+    addr = raw.slice(2, 34);
+  } else if (raw.length === 35) {
+    prefix = raw[0];
+    addr = raw.slice(1, 33);
+  } else {
+    throw new Error('地址长度不对');
+  }
+  const p = put(addr);
+  const n = W.ss58_encode(p, prefix);
+  const back = n ? td.decode(result(n)) : '';
+  W.dealloc(p, 32);
+  if (back !== s) throw new Error('地址校验失败（可能打错了）');
+  return addr;
+}
+
+function parseAmount(s){
+  const t = String(s).trim().replace(/,/g, '');
+  if (!/^\d+(\.\d{0,12})?$|^\.\d{1,12}$/.test(t)) throw new Error('金额格式不对');
+  const [i, f = ''] = t.split('.');
+  return BigInt(i || '0') * UNIT + BigInt((f + '0'.repeat(12)).slice(0, 12));
+}
+
+/* 用内存里的助记词签 4627 字节 Dilithium 签名。上下文必须是 QUANTUS_EXTRINSIC，
+   wasm 里已经写死，这里只负责把载荷递进去。 */
+/* index 省略时用当前账户。会话密钥要用自己的派生 index 签，
+   但同一个助记词、同一个 wasm 入口，不需要额外密钥材料。 */
+function signPayload(payload, index){
+  if (!S.mnemonic) throw new Error('已锁定，请重新解锁');
+  const idx = index === undefined ? S.index : index;
+  const m = te.encode(S.mnemonic);
+  const mp = put(m);
+  const pp = put(payload);
+  const n = W.sign_message(mp, m.length, idx, pp, payload.length);
+  W.dealloc(mp, m.length);
+  W.dealloc(pp, payload.length);
+  if (!n) throw new Error('签名失败');
+  return result(n);
+}
+
+/* ============================================================
+   预演：system_dryRun + payment_queryInfo
+   ============================================================
+   两个 RPC 都只吃**带长度前缀**的完整交易（和 author_submitExtrinsic 一样）。
+   预演不消耗 nonce、不上链，但会真实执行一遍，所以能拿到准确的手续费和
+   具体的失败原因——比提交完再猜「怎么没到账」好得多。 */
+
+const DISPATCH_ERROR_NAMES = ['Other', 'CannotLookup', 'BadOrigin', 'Module',
+  'ConsumerRemaining', 'NoProviders', 'TooManyConsumers', 'Token', 'Arithmetic',
+  'Transactional', 'Exhausted', 'Corruption', 'Unavailable', 'RootNotAllowed', 'Trie'];
+const TOKEN_ERROR_NAMES = ['FundsUnavailable', 'OnlyProvider', 'BelowMinimum', 'CannotCreate',
+  'UnknownAsset', 'Frozen', 'Unsupported', 'CannotCreateHold', 'NotExpendable'];
+/* Token 类错误没有 pallet 索引，`PALLET_ERROR_HINTS` 那套查不到，
+   所以单独一张表。mint 低于最小余额走的就是这里的 BelowMinimum。 */
+const TOKEN_ERROR_HINTS = {
+  FundsUnavailable: '余额不足',
+  OnlyProvider: '这个账户是唯一的提供者，不能这么动',
+  BelowMinimum: '低于这个代币的最小余额，要一次转够最小余额',
+  CannotCreate: '创建不了这个账户（提供者引用不够或已达上限）',
+  UnknownAsset: '没有这个资产',
+  Frozen: '这个资产或账户被冻结了',
+  Unsupported: '该操作不支持',
+  CannotCreateHold: '没法创建冻结额度',
+  NotExpendable: '这笔钱被锁定，暂时不能动用',
+};
+const ARITH_ERROR_NAMES = ['Underflow', 'Overflow', 'DivisionByZero'];
+const TXN_ERROR_NAMES = ['LimitReached', 'NoLayer'];
+
+/* pallet 索引 → 错误表。只列钱包会碰到的，序号取自各 pallet 的 Error 枚举顺序。 */
+const PALLET_ERRORS = {
+  2: ['VestingBalance', 'LiquidityRestrictions', 'InsufficientBalance', 'ExistentialDeposit',
+      'Expendability', 'ExistingVestingSchedule', 'DeadAccount', 'TooManyReserves',
+      'TooManyHolds', 'TooManyFreezes'],
+  17: ['BalanceLow', 'NoAccount', 'NoPermission', 'Unknown', 'Frozen', 'InUse', 'BadWitness',
+       'MinBalanceZero', 'UnavailableConsumer', 'BadMetadata', 'Unapproved', 'WouldDie',
+       'AlreadyExists', 'NoDeposit', 'WouldBurn', 'LiveAsset', 'AssetNotLive', 'IncorrectStatus',
+       'NotFrozen', 'CallbackFailed', 'BadAssetId', 'ContainsFreezes', 'ContainsHolds',
+       'TooManyReserves'],
+  29: ['CooldownActive', 'LifetimeCapReached', 'PoolDepleted', 'BlockLimitReached',
+       'NoPromotionCredit', 'PromotionCreditExpired', 'Misconfigured'],
+  32: ['TooManySessions', 'SessionExists', 'NoSuchSession', 'SessionExpired', 'ExpiryTooSoon',
+       'ExpiryTooFar', 'CallNotAllowed', 'DestNotAllowed', 'PerTxLimitExceeded',
+       'WindowLimitExceeded', 'TooManyDests', 'InvalidLimit', 'WindowTooShort',
+       'KeyIsOwner', 'NotOwner'],
+};
+const PALLET_NAMES = { 0: 'System', 2: 'Balances', 17: 'Assets', 29: 'FreeClaim', 32: 'AgentAccount' };
+const PALLET_ERROR_HINTS = {
+  '2:2': '原生币余额不足',
+  '2:3': '转完会低于最小余额（ED），账户会被销户',
+  '17:0': '这个代币的余额不够',
+  '17:1': '对方还没有该代币账户，金额要 ≥ 最小余额',
+  '17:2': '你不是这个代币的发行方/管理员',
+  '17:5': '这个资产 ID 已被占用，换一个',
+  '17:7': '最小余额不能为 0',
+  '17:9': '名称/符号超长或格式不合法',
+  '17:11': '这样转会让对方账户被销毁',
+  '17:20': '资产 ID 不合法',
+  // FreeClaim（pallet 29）。链上错误只有 7 个，全部给人话，
+  // 否则推广档失败时用户只会看到一句 "Other"，完全不知道该怎么办。
+  '29:0': '24 小时内已经领过一次，等冷却结束再来',
+  '29:1': '这个地址的累计领取已达上限（5000 BSLT）',
+  '29:2': '领取池已经空了',
+  '29:3': '这个区块的领取次数已满，等下一个块再试',
+  '29:4': '还没有推广额度。需要官方验证你的推文后才会开通',
+  '29:5': '推广额度已过期，重新发推等待验证',
+  '29:6': '链上领取参数配置有误，这不是你的问题，需要链方修复',
+  // AgentAccount（pallet 32）。会话密钥的约束全部在链上强制，
+  // 失败原因必须说清楚，否则用户以为是钱包坏了。
+  '32:0': '这个账户的会话密钥已达上限（5 个），先撤销一个',
+  '32:1': '这个地址已经有会话密钥了，换个密钥或先撤销',
+  '32:2': '找不到这个会话密钥，可能已被撤销',
+  '32:3': '会话密钥已过期，重新创建一个',
+  '32:4': '有效期太短（最短 1 小时）',
+  '32:5': '有效期太长（最长 30 天）',
+  '32:6': '这个操作不在会话密钥的允许范围内（只能转账）',
+  '32:7': '收款地址不在白名单里',
+  '32:8': '超过单笔上限',
+  '32:9': '超过本周期累计上限，等周期重置',
+  '32:10': '白名单地址太多（最多 32 个）',
+  '32:11': '额度设置不合法：不能为 0，且周期上限不能小于单笔上限',
+  '32:12': '周期长度不能为 0',
+  '32:13': '会话密钥不能和主账户是同一个地址',
+  '32:14': '这不是你的会话密钥',
+};
+
+function decodeDispatchError(b, off) {
+  const i = b[off];
+  if (i === 3) {                                  // Module { index: u8, error: [u8;4] }
+    const p = b[off + 1], code = b[off + 2];
+    const table = PALLET_ERRORS[p];
+    const ename = table && table[code] ? table[code] : ('#' + code);
+    const hint = PALLET_ERROR_HINTS[p + ':' + code];
+    const pn = PALLET_NAMES[p] || ('pallet#' + p);
+    return `${pn}.${ename}` + (hint ? `（${hint}）` : '');
+  }
+  if (i === 7) {
+    const t = TOKEN_ERROR_NAMES[b[off + 1]] || ('#' + b[off + 1]);
+    const h = TOKEN_ERROR_HINTS[t];
+    return 'Token.' + t + (h ? `（${h}）` : '');
+  }
+  if (i === 8) {
+    const t = ARITH_ERROR_NAMES[b[off + 1]] || ('#' + b[off + 1]);
+    return 'Arithmetic.' + t + (t === 'Underflow' ? '（余额不足，减法下溢）' : '');
+  }
+  if (i === 9) return 'Transactional.' + (TXN_ERROR_NAMES[b[off + 1]] || '#' + b[off + 1]);
+  return DISPATCH_ERROR_NAMES[i] || ('#' + i);
+}
+
+/* ApplyExtrinsicResult = Result<Result<(), DispatchError>, DispatchError>
+     0x0000        成功
+     0x0001 <err>  执行失败（外 Ok、内 Err）
+     0x01 <err>    交易本身被拒（签名/nonce/手续费） */
+function decodeApplyResult(hexStr) {
+  const b = fromHex(hexStr);
+  if (b.length >= 2 && b[0] === 0 && b[1] === 0) return null;
+  if (b.length >= 2 && b[0] === 0 && b[1] === 1) return '执行失败：' + decodeDispatchError(b, 2);
+  if (b.length >= 2 && b[0] === 1) return '交易被拒绝：' + decodeDispatchError(b, 1);
+  return '未知结果 0x' + hex(b.slice(0, 8));
+}
+
+/* 组帧（不提交）。nonce 可覆盖，用于连发多笔。
+   signer 省略时用当前账户（S.addr / S.pubkey / S.index）。
+   会话密钥要自己签名发 execute，所以留了这个口子：
+   signer = { addr, pubkey, index }。 */
+function buildExtrinsic(call, nonce, signer) {
+  const who = signer || { addr: S.addr, pubkey: S.pubkey, index: S.index };
+  const n = nonce === undefined ? S.txNonce : nonce;
+  // TxExtension 元组里只有「非 PhantomData」的扩展会在链上编出字节：
+  //   CheckEra(1B) ‖ CheckNonce(compact) ‖ ChargeTransactionPayment(compact tip) ‖ CheckMetadataHash(1B)
+  // Reversible / Wormhole / CheckNonZeroSender / CheckWeight / WeightReclaim 都是 PhantomData，
+  // 编 0 字节。**不要**把它们的 Val 类型写进来，否则整个 extra 会多出 9 字节，
+  // 后面的 call 全部错位 → 节点报 "Codec error"。
+  const extra = cat(
+    new Uint8Array([0x00]),                      // Era: immortal
+    compactU(n),                                 // nonce
+    compactU(0n),                                // tip: 0
+    new Uint8Array([0x00]),                      // MetadataHash: disabled
+  );
+  const genesis = hexToBytes(S.genesis.slice(2));
+  const payload = cat(
+    call, extra,
+    bytesLE(S.rt.specVersion, 4),
+    bytesLE(S.rt.transactionVersion, 4),
+    genesis, genesis,
+    new Uint8Array([0x00]),                      // Option<Hash>: None
+  );
+
+  const sig = signPayload(payload, who.index);
+  // 裸交易 = 0x84(SIGNED|v4) ‖ Address ‖ Signature ‖ Extension ‖ Call
+  // sp-runtime 的 Preamble::Signed 直接解 Address/Signature/Extension，**没有 Option 字节**。
+  const xt = cat(
+    new Uint8Array([XT_SIGNED_V4, 0x00]),        // signed v4 + MultiAddress::Id
+    who.addr,
+    new Uint8Array([0x00]),                      // Dilithium87 变体
+    sig,
+    who.pubkey,                                  // 签名里必须带公钥
+    extra,
+    call,
+  );
+  // author_submitExtrinsic / system_dryRun / payment_queryInfo 内部都是 Decode::decode，
+  // 对这个类型会先读一个 Compact<u32> 长度前缀（为了和 SCALE 的 Vec<u8> 兼容）。
+  return cat(compactU(xt.length), xt);
+}
+
+/* 预演 + 查手续费。失败时抛错，错误文本已经是人话。
+
+   ⚠ `system_dryRun` 属于节点的 **unsafe 方法组**。默认配置的节点
+   （`--rpc-methods safe`）会直接拒绝：
+       {"code":-32601,"message":"RPC call is unsafe to be called externally"}
+   注意 `--unsafe-rpc-external` **只负责监听 0.0.0.0，不放开方法组**，
+   很容易误以为已经开了。
+   钱包不能因此瘫掉：预演降级成「只查手续费」，成败交给 waitTx 用链上状态判定。 */
+let DRYRUN_OK = true;
+
+async function queryFee(framed) {
+  try {
+    const info = await rpc('payment_queryInfo', ['0x' + hex(framed)]);
+    return info && info.partialFee ? BigInt(info.partialFee) : 0n;
+  } catch (e) { return 0n; }          // 查不到手续费不影响发送
+}
+
+async function dryRunExtrinsic(framed) {
+  const h = '0x' + hex(framed);
+  if (DRYRUN_OK) {
+    try {
+      const err = decodeApplyResult(await rpc('system_dryRun', [h]));
+      if (err) throw new Error(err);        // 真正的执行失败，照旧抛
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      if (/unsafe|not found|not supported|-32601|-32600/i.test(m)) {
+        DRYRUN_OK = false;                  // 节点不开放，后面不再白试
+        console.warn('节点未开放 system_dryRun，预演降级为只查手续费');
+        toast('节点未开放预演接口，已降级为提交后核对结果');
+      } else {
+        throw e;
+      }
+    }
+  }
+  return await queryFee(framed);
+}
+
+async function submitFramed(framed) {
+  const hash = await rpc('author_submitExtrinsic', ['0x' + hex(framed)]);
+  S.txNonce += 1;
+  return hash;
+}
+
+/* 等交易真正上链，并用**预期状态变化**判定成败。
+
+   不用「原生币余额下降」：交易被区块包含但 dispatch 失败时手续费照扣、余额照降，
+   那个信号会把失败当成功。
+   不用 events：要精确对应到某条 extrinsic 得完整解码 RuntimeEvent 枚举（几十个
+   pallet，变长编码），不可维护。
+
+   判定：nonce 前进 = 已上链；check() 为真 = 执行成功。
+   返回 'ok' | 'failed' | 'timeout'。check 传 null 表示「上链就算成功」
+   （自转这类没有可观测状态变化的情况）。
+   needNonces：这次一共发了几笔。发币是 create + set_metadata 两笔，
+   只等第一个 nonce 消耗完就判失败会误伤还没上链的第二笔。 */
+/* 原生转账是否真的执行成功：直接扫区块事件里的 Balances.Transfer(from,to,amount)。
+   不能只看收款方余额增量 —— 收款方如果是生态池/出块人这类每块都有流水的账户
+   （主网每块从生态池转约 0.18 BSLT 津贴给出块人），增量会被同块其他转账抵消，
+   成功也会被误判成失败。事件里 from/to/amount 精确匹配，且不受并发流水影响。 */
+const SYS_EVENTS_KEY = '0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7';
+function transferEventPattern(fromHex, toHex, amount) {
+  let amt = '', v = amount;
+  for (let i = 0; i < 16; i++) { amt += (v & 0xffn).toString(16).padStart(2, '0'); v >>= 8n; }
+  return '0202' + fromHex.replace(/^0x/, '') + toHex.replace(/^0x/, '') + amt;
+}
+async function transferEventSeen(fromHex, toHex, amount, fromBlock) {
+  const pattern = transferEventPattern(fromHex, toHex, amount);
+  const cur = parseInt((await rpc('chain_getHeader', [])).number, 16);
+  for (let n = fromBlock; n <= cur; n++) {
+    const bh = await rpc('chain_getBlockHash', [n]);
+    if (!bh) continue;
+    const ev = await rpc('state_getStorage', [SYS_EVENTS_KEY, bh]);
+    if (ev && ev.toLowerCase().includes(pattern)) return true;
+  }
+  return false;
+}
+
+async function waitTx(beforeNonce, check, tries = 30, needNonces = 1) {
+  for (let i = 0; i < tries; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const a = await readAccount(S.addr);
+    S.txNonce = a.nonce;
+    const landed = beforeNonce !== null && a.nonce >= beforeNonce + needNonces;
+    if (check ? await check() : landed) { CHAIN.free = a.free; return 'ok'; }
+    if (landed) return 'failed';
+  }
+  return 'timeout';
+}
+
+/* 发一笔调用并等它上链。check 为 null 时只要求 nonce 前进；
+   给了 check 就用「预期状态变化」判定执行成败。失败抛错。 */
+async function submitCall(call, label, check) {
+  const framed = buildExtrinsic(call);
+  await dryRunExtrinsic(framed);        // 节点开放预演时，真错误在这里就抛出
+  const nonceBefore = S.txNonce;
+  const hash = await submitFramed(framed);
+  console.log(label, hash);
+  const st = await waitTx(nonceBefore, check || null);
+  if (st === 'failed') throw new Error(label + '：链上执行失败');
+  if (st === 'timeout') throw new Error(label + '：90 秒内没上链');
+  return hash;
+}
+
+async function doSend(){
+  if (S.busy) return;
+  const sel = $('send-asset').value;
+  const isNative = sel === 'native';
+  const asset = isNative ? null : findAsset(Number(sel.slice(1)));
+
+  let dest, amount;
+  try {
+    dest = decodeAddress($('send-to').value);
+    amount = isNative
+      ? parseAmount($('send-amt').value)
+      : parseToken($('send-amt').value, asset ? asset.decimals : 12);
+  } catch (e) { return toast(e.message, true); }
+  if (!isNative && !asset) return toast('选中的代币不存在，刷新一下', true);
+  if (amount <= 0n) return toast('金额要大于 0', true);
+  if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
+
+  // 粗筛一下，省掉明显不可能的签名+预演；真正的判定用链上返回的手续费
+  if (isNative && amount >= CHAIN.free) return toast('余额不够', true);
+  if (!isNative && amount > asset.balance) return toast('该代币余额不够', true);
+
+  S.busy = true; render();
+  const btn = $('btn-send');
+  btn.textContent = '签名中…';
+  try {
+    // 原生币：Balances.transfer_keep_alive(dest: MultiAddress, compact amount)
+    // 代币：  Assets.transfer_keep_alive(id: u32, dest: MultiAddress, compact amount)
+    const call = isNative
+      ? cat(new Uint8Array([PALLET_BALANCES, CALL_TRANSFER_KEEP_ALIVE, 0x00]), dest, compactU(amount))
+      : cat(new Uint8Array([PALLET_ASSETS, ASSET_TRANSFER_KEEP_ALIVE]), u32le(asset.id),
+            new Uint8Array([0x00]), dest, compactU(amount));
+
+    // 提交前先记下收款方的基线，用于事后判断「钱到底到没到」。
+    // 原生转账改用区块事件判定（见 transferEventSeen），收款方有并发流水也不会误判。
+    const selfTx = hex(dest) === hex(S.addr);
+    const destFreeBefore = isNative && !selfTx ? (await readAccount(dest)).free : 0n;
+    const destAssetBefore = !isNative ? await readAssetBalance(asset.id, dest) : 0n;
+    const startBlock = isNative ? parseInt((await rpc('chain_getHeader', [])).number, 16) : 0;
+
+    btn.textContent = '预演中…';
+    const framed = buildExtrinsic(call);
+    const fee = await dryRunExtrinsic(framed);     // 真失败在这里就抛人话错误，不提交
+    $('send-fee').textContent = '手续费 ' + fmt(fee, 6);
+
+    // 手续费按链上实际收取的算，不再拍一个 0.01 的估值
+    if (fee > CHAIN.free) throw new Error('原生币不够付手续费（需要 ' + fmt(fee, 6) + ' BSLT）');
+    if (isNative && amount + fee > CHAIN.free) {
+      throw new Error('余额不够：还要留 ' + fmt(fee, 6) + ' BSLT 付手续费');
+    }
+
+    const nonceBefore = S.txNonce;
+    btn.textContent = '提交中…';
+    const hash = await submitFramed(framed);
+    btn.textContent = '等待上链…';
+    console.log('tx hash', hash, 'fee', fee.toString());
+
+    const st = await waitTx(nonceBefore, isNative
+      ? async () => await transferEventSeen(hex(S.addr), hex(dest), amount, startBlock)
+      : (selfTx ? null : async () => (await readAssetBalance(asset.id, dest)) >= destAssetBefore + amount));
+
+    if (st === 'ok') {
+      render();
+      toast(isNative
+        ? `已发送 ${fmt(amount)} BSLT（手续费 ${fmt(fee, 6)}）`
+        : `已发送 ${fmtToken(amount, asset.decimals)} ${asset.symbol || '#' + asset.id}（手续费 ${fmt(fee, 6)}）`);
+      $('send-to').value = ''; $('send-amt').value = '';
+    } else if (st === 'failed') {
+      // 上链了但没到账：手续费已经扣掉，必须说清楚，不能报「已发送」
+      toast('交易已上链但执行失败，手续费已扣。检查收款地址或金额', true);
+    } else {
+      toast('已提交，90 秒内没看到上链，稍后点「刷新」确认', true);
+    }
+    await loadAssets();
+  } catch (e) {
+    toast('发送失败：' + (e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = '发送';
+    render();
+  }
+}
+
+$('btn-send').onclick = doSend;
+$('btn-send-max').onclick = () => {
+  const sel = $('send-asset').value;
+  if (sel === 'native') {
+    // 实测一笔普通转账手续费约 0.000925 BSLT，这里留 0.002 有富余
+    const FEE_RESERVE = UNIT / 500n;
+    const max = CHAIN.free > FEE_RESERVE ? CHAIN.free - FEE_RESERVE : 0n;
+    $('send-amt').value = (Number(max) / 1e12).toFixed(4).replace(/\.?0+$/, '');
+    return;
+  }
+  const a = findAsset(Number(sel.slice(1)));
+  if (!a) return;
+  $('send-amt').value = fmtToken(a.balance, a.decimals);
+};
+
+/* ============================================================
+   发行新代币
+   ============================================================ */
+
+/* 押金和钱包显示必须和 runtime/src/configs/mod.rs 一致：
+     AssetsAssetDeposit        = 10 BSLT
+     AssetsMetadataDepositBase = 0.01 BSLT
+     AssetsMetadataDepositPerByte = 0.0001 BSLT */
+const ASSET_DEPOSIT = 10n * UNIT;
+const META_BASE = UNIT / 100n;          // 0.01
+const META_PER_BYTE = UNIT / 10000n;    // 0.0001
+
+async function doCreateAsset() {
+  if (S.busy) return;
+  if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
+
+  const id = Number($('new-id').value.trim());
+  const name = $('new-name').value.trim();
+  const symbol = $('new-symbol').value.trim();
+  const dec = Number($('new-dec').value.trim());
+  const minStr = $('new-min').value.trim();
+
+  if (!Number.isInteger(id) || id <= 0 || id > 4294967295) return toast('资产 ID 要是正整数', true);
+  if (!name) return toast('名称不能为空', true);
+  if (!symbol) return toast('符号不能为空', true);
+  if (!Number.isInteger(dec) || dec < 0 || dec > 18) return toast('精度要在 0–18 之间', true);
+  const nb = te.encode(name), sb = te.encode(symbol);
+  if (nb.length > 50 || sb.length > 50) return toast('名称/符号最多 50 字节', true);
+
+  // 最小余额按代币自己的精度算，留空 = 0.001 个代币。
+  // 原来用 parseAmount（写死 12 位）+ UNIT/1000，对 6 位精度的代币
+  // 得到 10^9 最小单位 = 1000 个代币，比大多数转账都大，
+  // 于是 mint 500 会被链上 BelowMinimum 拒掉，且提示文案还写着「0.001」。
+  let minBalance;
+  try {
+    minBalance = minStr
+      ? parseToken(minStr, dec)
+      : 10n ** BigInt(Math.max(dec - 3, 0));
+  } catch (e) { return toast('最小余额格式不对（最多 ' + dec + ' 位小数）', true); }
+  if (minBalance <= 0n) return toast('最小余额要大于 0', true);
+
+  const metaDeposit = META_BASE + META_PER_BYTE * BigInt(nb.length + sb.length);
+  const need = ASSET_DEPOSIT + metaDeposit;
+  if (CHAIN.free <= need) {
+    return toast('原生币不够：押金就要 ' + fmt(need) + ' BSLT（不含手续费）', true);
+  }
+
+  S.busy = true; render();
+  const btn = $('btn-create-asset');
+  btn.textContent = '签名中…';
+  try {
+    // create(id, admin: MultiAddress, min_balance: u128，**不是** compact)
+    const callCreate = cat(
+      new Uint8Array([PALLET_ASSETS, ASSET_CREATE]),
+      u32le(id), new Uint8Array([0x00]), S.addr, bytesLE(minBalance, 16),
+    );
+    btn.textContent = '预演 create…';
+    const framedCreate = buildExtrinsic(callCreate);
+    // ID 被占用 / 最小余额为 0 / 余额不足押金，都会在这里直接报出来
+    const feeCreate = await dryRunExtrinsic(framedCreate);
+
+    if (need + feeCreate * 2n > CHAIN.free) {
+      throw new Error('原生币不够：押金 ' + fmt(need) + ' + 两笔手续费 ' +
+        fmt(feeCreate * 2n, 6) + ' BSLT');
+    }
+
+    // set_metadata 没法预演——create 还没上链，资产还不存在。
+    // 所以先把第二笔的帧组好（nonce +1），create 提交成功后紧接着发。
+    const callMeta = cat(
+      new Uint8Array([PALLET_ASSETS, ASSET_SET_METADATA]),
+      u32le(id), compactU(nb.length), nb, compactU(sb.length), sb,
+      new Uint8Array([dec]),
+    );
+    const framedMeta = buildExtrinsic(callMeta, S.txNonce + 1);
+
+    // 两笔连着发：create 用 nonce n，set_metadata 用 nonce n+1
+    const nonceBefore = S.txNonce;
+    btn.textContent = '提交 create…';
+    await submitFramed(framedCreate);
+    btn.textContent = '提交 set_metadata…';
+    await submitFramed(framedMeta);
+
+    btn.textContent = '等待上链…';
+    // 原来固定等 6 秒就刷新，但这条链 12 秒一个块 —— 大概率还没进块就弹
+    // 「已发行」，资产列表里却是空的。改成等 Metadata 真的读得到。
+    const st = await waitTx(nonceBefore, async () => !!(await readAssetMeta(id)), 30, 2);
+    await loadChain();
+    await loadAssets();
+    if (st === 'ok') {
+      $('new-id').value = ''; $('new-name').value = ''; $('new-symbol').value = '';
+      $('new-min').value = '';                     // new-dec 有默认值 12，不动
+      toast(`代币 ${symbol} 已发行（#${id}），押金 ${fmt(need)} BSLT`);
+    } else if (st === 'failed') {
+      toast('交易已上链但发行没成功，押金/手续费已扣。检查 ID 是否被占用、名称是否超长', true);
+    } else {
+      toast('已提交，90 秒内没看到新代币。稍后点「刷新」确认', true);
+    }
+  } catch (e) {
+    toast('发行失败：' + (e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = '发行';
+    render();
+  }
+}
+
+$('btn-create-asset').onclick = doCreateAsset;
+$('btn-next-id').onclick = () => { $('new-id').value = String(NEXT_ASSET_ID); };
+$('btn-assets-refresh').onclick = () => loadAssets();
+
+/* 增发：pallet_assets::mint(id, beneficiary, amount)。
+   只有 asset 的 owner 能调，且 status=Destroying 时链上会拒（InUse）。
+   金额按代币自己的 decimals 解析 —— 用 parseAmount（写死 12 位）会算错。 */
+async function doMintAsset() {
+  if (S.busy) return;
+  const id = Number($('mint-id').value);
+  const a = findAsset(id);
+  if (!a) return toast('先选一个要增发的代币', true);
+  if (a.status === 2) return toast('这个代币正在销毁中，不能再增发', true);
+
+  let amount, to;
+  try {
+    amount = parseToken($('mint-amount').value, a.decimals);
+    if (amount <= 0n) throw new Error('数量要大于 0');
+    const toStr = $('mint-to').value.trim();
+    to = toStr ? decodeAddress(toStr) : S.addr;
+  } catch (e) { return toast(e.message, true); }
+
+  const btn = $('btn-mint');
+  const label = btn.textContent;
+  S.busy = true;
+  btn.textContent = '签名中…';
+  try {
+    const before = (await readAssetDetail(id))?.supply ?? 0n;
+    // mint(id: u32, beneficiary: MultiAddress, compact amount)
+    const call = cat(
+      new Uint8Array([PALLET_ASSETS, ASSET_MINT]),
+      u32le(id), new Uint8Array([0x00]), to, compactU(amount),
+    );
+    const framed = buildExtrinsic(call);
+    btn.textContent = '预演…';
+    await dryRunExtrinsic(framed);
+
+    const nonceBefore = S.txNonce;
+    btn.textContent = '提交中…';
+    await submitFramed(framed);
+    btn.textContent = '等待上链…';
+    // 判定标准是链上总量真的涨了，不看 toast
+    const st = await waitTx(nonceBefore, async () => {
+      const d = await readAssetDetail(id);
+      return !!d && d.supply >= before + amount;
+    });
+    await loadChain();
+    await loadAssets();
+    if (st === 'ok') {
+      $('mint-amount').value = ''; $('mint-to').value = '';
+      toast(`已增发 ${fmtToken(amount, a.decimals)} ${a.symbol || '#' + id}`);
+    } else if (st === 'failed') {
+      toast('交易上链但增发没成功。确认你是这个代币的 owner，且代币没在销毁中', true);
+    } else {
+      toast('已提交，90 秒内没看到总量变化。稍后点「刷新」确认', true);
+    }
+  } catch (e) {
+    toast('增发失败：' + (e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = label;
+  }
+}
+
+$('btn-mint').onclick = doMintAsset;
+$('mint-box').addEventListener('toggle', () => { if ($('mint-box').open) loadAssets(); });
+
+/* ============================================================
+   Agent 会话密钥
+   ============================================================
+   pallet_agent_account（index 32）。主密钥签发一个独立的会话密钥账户，
+   四道约束全部在链上强制：有效期、单笔上限、周期累计上限、收款白名单。
+   撤销立即生效，不需要 agent 配合。
+
+   会话密钥是独立账户（自己签名、自己付 gas），所以创建后要给它转一点
+   BSLT 当手续费，否则 agent 一笔都发不出去 —— UI 上会提示这一点。
+   ============================================================ */
+
+/* 12 秒一块。 */
+const BLOCKS_PER_HOUR = 300;
+const BLOCKS_PER_DAY = 7200;
+
+/* 从当前助记词派生 agent 密钥。index 从 1000 起，避开主账户的 0–19。 */
+function deriveAgentKey(index) {
+  const bytes = te.encode(S.mnemonic);
+  const p = put(bytes);
+  const n = W.mnemonic_derive(p, bytes.length, index);
+  W.dealloc(p, bytes.length);
+  if (!n) throw new Error('派生会话密钥失败');
+  const out = result(n);
+  const addr = out.slice(0, 32);
+  const pubkey = out.slice(32);
+  const ap = put(addr);
+  const sl = W.ss58_encode(ap, 1338);
+  const ss58 = td.decode(result(sl));
+  W.dealloc(ap, 32);
+  return { addr, ss58, pubkey };
+}
+
+/* Session 字段顺序与 pallet 里的结构体一致：
+     key(32) expires_at(u32) per_tx(u128) window_limit(u128)
+     window_blocks(u32) window_start(u32) spent(u128) dests(Vec<AccountId32>)
+   合计 92 字节 + compact 长度前缀，所以最短 93 字节。 */
+async function readAgentSession(owner, agent) {
+  const k1 = mapKeyRaw(PREFIX.agentSessions, owner);
+  const k2 = mapKeyRaw(k1, agent);
+  const raw = await getStorage(k2);
+  if (!raw || raw.length < 93) return null;
+  const dests = readVec(raw, 92);
+  return {
+    expiresAt: leU32(raw.slice(32, 36)),
+    perTx: leU128(raw.slice(36, 52)),
+    windowLimit: leU128(raw.slice(52, 68)),
+    windowBlocks: leU32(raw.slice(68, 72)),
+    windowStart: leU32(raw.slice(72, 76)),
+    spent: leU128(raw.slice(76, 92)),
+    dests: dests.bytes,
+  };
+}
+
+/* Sessions 是 double map，键布局（map_key_raw = prefix ‖ blake2_128(key) ‖ key）：
+     0..32    twox128(AgentAccount ‖ Sessions)
+     32..48   blake2_128(owner)
+     48..80   owner
+     80..96   blake2_128(agent)
+     96..128  agent
+   所以 k1（= mapKeyRaw(前缀, owner)）本身就是 80 字节，正好是全部会话的公共前缀，
+   直接拿去 state_getKeys；agent 地址从第 96 字节开始，不是第 64 字节。 */
+/* 当前 RPC 能不能枚举会话（state_getKeys 是否可用）。false 时面板要给出提示。 */
+let AGENT_ENUM_OK = true;
+
+async function listAgentSessions(owner) {
+  const k1 = mapKeyRaw(PREFIX.agentSessions, owner);
+  let keys = null;
+  try {
+    keys = await rpc('state_getKeys', [k1, null]);
+  } catch (e) {
+    // 公网 RPC 走的是白名单代理，state_getKeys 属于全表扫描、会被拒（-32601）。
+    // 不能因此让整个面板报错：钱包自己只用 AGENT_KEY_INDEX 这一个派生位建会话，
+    // 所以退化成「直接读那一个键」。功能不残，只是看不到在别处用别的密钥建的会话。
+    keys = null;
+  }
+  const agents = [];
+  if (Array.isArray(keys)) {
+    AGENT_ENUM_OK = true;
+    for (const k of keys) {
+      const kb = fromHex(k);
+      if (kb.length !== 128) continue;
+      agents.push(kb.slice(96, 128));
+    }
+  } else {
+    AGENT_ENUM_OK = false;
+    agents.push(deriveAgentKey(AGENT_KEY_INDEX).addr);
+  }
+  const out = [];
+  for (const agent of agents) {
+    const s = await readAgentSession(owner, agent);
+    if (!s) continue;
+    const ap = put(agent);
+    const sl = W.ss58_encode(ap, 1338);
+    const ss58 = td.decode(result(sl));
+    W.dealloc(ap, 32);
+    const bal = await readAccount(agent);
+    out.push({ agent, ss58, gas: bal.free, ...s });
+  }
+  out.sort((a, b) => a.expiresAt - b.expiresAt);
+  return out;
+}
+
+function renderAgentSessions(list) {
+  const box = $('agent-list');
+  $('agent-summary').textContent = list.length ? list.length + ' 个' : '未创建';
+  const note = AGENT_ENUM_OK ? '' : '<p class="hint" style="color:var(--x)">当前 RPC 拒绝会话枚举（state_getKeys 属 unsafe），只显示本机派生位 #' + AGENT_KEY_INDEX + ' 上的会话。</p>';
+  if (!list.length) {
+    box.innerHTML = note + '<p class="hint">还没有会话密钥。创建后 agent 就能在额度内自己花钱。</p>';
+    return;
+  }
+  const now = S.block || 0;
+  box.innerHTML = note + list.map(s => {
+    const expired = now >= s.expiresAt;
+    const hours = Math.round((s.expiresAt - now) / BLOCKS_PER_HOUR);
+    const left = expired
+      ? '已过期'
+      : '剩 ' + (hours >= 24 ? Math.floor(hours / 24) + ' 天' : hours + ' 小时');
+    const quota = s.windowLimit > s.spent ? s.windowLimit - s.spent : 0n;
+    const noGas = s.gas < UNIT / 1000n;
+    // 会话密钥是 execute 的签名者，手续费从它自己账上扣。
+    // gas 不够就一分钱都花不出去，所以这里必须给一个一键补 gas 的入口。
+    const gasTag = noGas
+      ? '<b style="color:var(--danger)">gas 不足，花不出去</b>'
+      : 'gas ' + fmt(s.gas);
+    return `
+      <div class="arow" style="flex-wrap:wrap;gap:6px">
+        <span class="sym">${esc(s.ss58.slice(0, 6))}</span>
+        <span class="nm" style="flex:1 1 100%;font-size:12px;color:var(--mute)">
+          ${esc(left)} · 本周期剩 ${fmt(quota)} BSLT · 单笔 ≤ ${fmt(s.perTx)} · ${gasTag}
+        </span>
+        ${noGas ? `<button class="copy" data-fund="${esc(s.ss58)}">补 1 BSLT gas</button>` : ''}
+        <button class="copy" data-revoke="${esc(s.ss58)}">撤销</button>
+      </div>`;
+  }).join('');
+  box.querySelectorAll('[data-revoke]').forEach(b => {
+    b.onclick = () => doRevokeAgent(b.getAttribute('data-revoke'));
+  });
+  box.querySelectorAll('[data-fund]').forEach(b => {
+    b.onclick = () => doFundAgent(b.getAttribute('data-fund'));
+  });
+}
+
+/* 给会话密钥补 gas。主密钥转 1 BSLT 过去，agent 才有钱付 execute 的手续费。
+   会话额度管的是「花多少」，gas 管的是「付得起手续费」，两件事。 */
+async function doFundAgent(ss58) {
+  if (S.busy) return;
+  let agent;
+  try { agent = decodeAddress(ss58); } catch (e) { return toast('地址解析失败', true); }
+  const amount = UNIT;
+
+  S.busy = true;
+  try {
+    const before = (await readAccount(agent)).free;
+    const call = cat(
+      new Uint8Array([PALLET_BALANCES, CALL_TRANSFER_KEEP_ALIVE, 0x00]),
+      agent, compactU(amount),
+    );
+    const framed = buildExtrinsic(call);
+    await dryRunExtrinsic(framed);
+    const nonceBefore = S.txNonce;
+    await submitFramed(framed);
+    const st = await waitTx(nonceBefore, async () => (await readAccount(agent)).free >= before + amount);
+    if (st === 'ok') { toast('已补 1 BSLT gas'); await loadChain(); await refreshAgent(); }
+    else toast(st === 'failed' ? '链上拒绝了这笔转账' : '提交了但没确认', true);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    S.busy = false;
+  }
+}
+
+async function refreshAgent() {
+  if (!S.addr) return;
+  try { renderAgentSessions(await listAgentSessions(S.addr)); }
+  catch (e) { console.warn('读取会话密钥失败', e); }
+}
+
+async function doCreateAgent() {
+  if (S.busy) return;
+  if (!S.rt && !(await loadChain())) return toast('节点未连接', true);
+  if (!S.rt || (S.rt.specVersion || 0) < 154) {
+    return toast('这条链还没升级到 spec 154，不支持会话密钥', true);
+  }
+
+  let perTx, window, dests;
+  const days = parseInt($('agent-days').value, 10);
+  const windowH = parseInt($('agent-window-h').value, 10);
+  try {
+    perTx = parseAmount($('agent-per-tx').value);
+    window = parseAmount($('agent-window').value);
+    if (!(days >= 1 && days <= 30)) throw new Error('有效期要在 1–30 天之间');
+    if (!(windowH >= 1 && windowH <= 720)) throw new Error('周期要在 1–720 小时之间');
+    if (perTx <= 0n || window <= 0n) throw new Error('额度要大于 0');
+    if (window < perTx) throw new Error('周期上限不能小于单笔上限');
+    dests = $('agent-dests').value.split('\n').map(x => x.trim()).filter(Boolean);
+    if (dests.length > 32) throw new Error('白名单最多 32 个地址');
+    dests = dests.map(decodeAddress);
+  } catch (e) { return toast(e.message, true); }
+
+  const btn = $('btn-agent-create');
+  const label = btn.textContent;
+  S.busy = true;
+  btn.textContent = '签名中…';
+  try {
+    const key = deriveAgentKey(AGENT_KEY_INDEX);
+    const now = S.block || 0;
+
+    const call = cat(
+      new Uint8Array([PALLET_AGENT_ACCOUNT, AGENT_CREATE_SESSION]),
+      key.addr,
+      u32le(now + days * BLOCKS_PER_DAY),
+      bytesLE(perTx, 16),
+      bytesLE(window, 16),
+      u32le(windowH * BLOCKS_PER_HOUR),
+      compactU(dests.length),
+      ...dests,
+    );
+
+    const framed = buildExtrinsic(call);
+    // 余额为 0 时，交易在池子里就因为付不起手续费被拒，链上只会回一个
+    // 说不清原因的 `Other`。这里先查一次手续费，把话说明白。
+    const fee = await queryFee(framed);
+    if (fee > 0n && (CHAIN.free || 0n) < fee) {
+      throw new Error('余额不足：这笔要 ' + fmt(fee) + ' BSLT 手续费，当前 ' + fmt(CHAIN.free || 0n));
+    }
+    await dryRunExtrinsic(framed);
+    const nonceBefore = S.txNonce;
+
+    btn.textContent = '提交中…';
+    await submitFramed(framed);
+    btn.textContent = '等待上链…';
+
+    const st = await waitTx(nonceBefore, async () => !!(await readAgentSession(S.addr, key.addr)));
+    if (st === 'ok') {
+      toast('会话密钥已创建：' + key.ss58.slice(0, 8) + '…');
+      await loadChain();
+      await refreshAgent();
+    } else {
+      toast(st === 'failed' ? '链上拒绝了这个会话，看区块详情' : '提交了但没确认，稍后点刷新', true);
+    }
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.textContent = label;
+    S.busy = false;
+  }
+}
+
+async function doRevokeAgent(ss58) {
+  if (S.busy) return;
+  if (!confirm('撤销后这个会话密钥立刻失效，agent 一分钱都花不出去。确定吗？')) return;
+  let agent;
+  try { agent = decodeAddress(ss58); } catch (e) { return toast('地址解析失败', true); }
+
+  S.busy = true;
+  try {
+    const call = cat(new Uint8Array([PALLET_AGENT_ACCOUNT, AGENT_REVOKE_SESSION]), agent);
+    const framed = buildExtrinsic(call);
+    await dryRunExtrinsic(framed);
+    const nonceBefore = S.txNonce;
+    await submitFramed(framed);
+    const st = await waitTx(nonceBefore, async () => !(await readAgentSession(S.addr, agent)));
+    if (st === 'ok') { toast('已撤销'); await refreshAgent(); }
+    else toast(st === 'failed' ? '链上拒绝了撤销请求' : '提交了但没确认', true);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    S.busy = false;
+  }
+}
+
+$('btn-agent-create').onclick = doCreateAgent;
+$('agent-box').addEventListener('toggle', () => { if ($('agent-box').open) refreshAgent(); });
+
+/* ============================================================
+   销毁代币 · 退还押金
+   ============================================================
+   pallet_assets 的销毁是三步，不是一步：
+     start_destroy(2)         把 status 置为 Destroying，之后不能再转
+     destroy_accounts(3)      每次最多清 RemoveItemsLimit 个账户，可能要跑多次
+     destroy_approvals(4)     同理清授权
+     finish_destroy(5)        要求 accounts==0 且 approvals==0，然后退押金
+   本钱包 create 之后没有 mint 入口，正常情况 supply=0、accounts=0，
+   所以实际只需要 start_destroy + finish_destroy 两笔。
+   但「清账户」那步必须写全 —— 一旦有人持有，finish_destroy 会永远卡在 InUse。 */
+async function doDestroyAsset(id) {
+  if (S.busy) return;
+  const a = findAsset(id);
+  if (!a) return toast('这个代币不在列表里，先点刷新', true);
+  if (!a.owner || hex(a.owner) !== hex(S.addr)) return toast('只有资产的 owner 能销毁', true);
+
+  const refund = a.deposit + (a.metaDeposit || 0n);
+  const name = a.symbol || ('#' + id);
+  if (!confirm(
+    `销毁 ${name} 会永久删除这个代币，链上余额和名称都会消失。\n` +
+    `押金 ${fmt(refund)} BSLT 会退回你的账户。\n\n不可恢复，确定吗？`)) return;
+
+  S.busy = true; render();
+  try {
+    // 1) 标记销毁。重复调用是幂等的（do_start_destroy 不检查当前状态），
+    //    所以「销毁中」的资产也能点「继续销毁」把流程走完。
+    if (a.status !== 2) {
+      await submitCall(
+        cat(new Uint8Array([PALLET_ASSETS, ASSET_START_DESTROY]), u32le(id)),
+        '标记销毁',
+        async () => { const d = await readAssetDetail(id); return !!(d && d.status === 2); },
+      );
+    }
+
+    // 2) 清账户和授权。正常情况 counts 都是 0，直接跳过。
+    for (let round = 0; round < 6; round++) {
+      const d = await readAssetDetail(id);
+      if (!d) break;
+      if (d.accounts === 0 && d.approvals === 0) break;
+      if (d.accounts > 0) {
+        const prev = d.accounts;
+        await submitCall(
+          cat(new Uint8Array([PALLET_ASSETS, ASSET_DESTROY_ACCOUNTS]), u32le(id)),
+          '清理持有账户',
+          async () => { const x = await readAssetDetail(id); return !!x && x.accounts < prev; },
+        );
+      }
+      if (d.approvals > 0) {
+        const prev = d.approvals;
+        await submitCall(
+          cat(new Uint8Array([PALLET_ASSETS, ASSET_DESTROY_APPROVALS]), u32le(id)),
+          '清理授权',
+          async () => { const x = await readAssetDetail(id); return !!x && x.approvals < prev; },
+        );
+      }
+    }
+
+    // 3) 完成销毁并退押金。资产条目消失是唯一的成功判据。
+    await submitCall(
+      cat(new Uint8Array([PALLET_ASSETS, ASSET_FINISH_DESTROY]), u32le(id)),
+      '完成销毁',
+      async () => !(await readAssetDetail(id)),
+    );
+
+    toast(`已销毁 ${name}，押金 ${fmt(refund)} BSLT 已退回`);
+  } catch (e) {
+    toast('销毁失败：' + (e.message || e), true);
+  } finally {
+    S.busy = false;
+    await loadChain();
+    await loadAssets();
+    render();
+  }
+}
+
+/* 展开「发行新代币」时决定 ID 输入框的形态。
+   spec 154 起链上维护 NextAssetId，pallet 的 create 会校验传入的 id 必须等于它，
+   填别的直接报 BadAssetId。所以有链上值时就把输入框锁住、自动填好，
+   不让用户有填错的机会；旧链（storage 为 null）才允许手填。 */
+$('create-box').addEventListener('toggle', async (e) => {
+  if (!e.target.open) return;
+  const inp = $('new-id');
+  try {
+    const nx = await getStorage(PREFIX.nextAsset);
+    const nextFromChain = nx && nx.length >= 4 ? leU32(nx) : null;
+    if (nextFromChain != null) {
+      inp.value = String(nextFromChain);
+      inp.readOnly = true;
+      inp.style.opacity = '.65';
+      $('btn-next-id').style.display = 'none';
+      $('create-note').textContent =
+        '链上会自动分配 ID（下一个是 #' + nextFromChain + '），创建后自增。押金 10 BSLT，销毁资产时退还。';
+    } else {
+      inp.readOnly = false;
+      inp.style.opacity = '';
+      $('btn-next-id').style.display = '';
+      if (!inp.value.trim()) inp.value = String(NEXT_ASSET_ID);
+      $('create-note').textContent =
+        '这条链没有 NextAssetId 自增，ID 要自己填，不能和已有代币重复。押金 10 BSLT。';
+    }
+  } catch (err) { /* 读不到就保持默认可编辑，交给 dryRun 兜底 */ }
+});
+
+/* ============================================================
+   刷新链上状态
+   ============================================================ */
+
+/* Chrome 扩展里访问非默认主机要用户授权（manifest 用的是
+   optional_host_permissions，这样商店审核不会提示"读取所有网站数据"）。
+   网页版没有 chrome.permissions，直接放行。 */
+let hostPermDone = false;
+async function ensureHostPermission() {
+  if (hostPermDone) return true;
+  const perms = (typeof chrome !== 'undefined') && chrome && chrome.permissions;
+  if (!perms || !perms.request) { hostPermDone = true; return true; }
+  let origin;
+  try { origin = new URL(S.rpc).origin + '/*'; } catch (e) { hostPermDone = true; return true; }
+  try {
+    if (await perms.contains({ origins: [origin] })) { hostPermDone = true; return true; }
+    hostPermDone = await perms.request({ origins: [origin] });
+    return hostPermDone;
+  } catch (e) { hostPermDone = true; return true; }
+}
+
+async function loadChain(){
+  try {
+    if (!(await ensureHostPermission())) {
+      $('nettxt').textContent = '未授权';
+      $('chainnote').textContent = '需要允许扩展访问 ' + S.rpc +
+        ' 才能读链上数据。到「详情」页点节点地址，再按保存重新申请（浏览器要求授权必须由点击触发）。';
+      hostPermDone = false;
+      return false;
+    }
+    $('nettxt').textContent = '连接中…';
+    S.rt = await rpc('state_getRuntimeVersion', []);
+    S.chain = await rpc('system_chain', []);
+    S.genesis = await rpc('chain_getBlockHash', [0]);
+    const head = await rpc('chain_getHeader', []);
+    S.block = parseInt(head.number, 16);
+
+    const acct = await readAccount(S.addr);
+    S.txNonce = acct.nonce;
+    const c = await readClaim(S.addr);
+    const pool = await readAccount(POOL_ACCOUNT);
+
+    CHAIN = { free: acct.free, claimed: c.claimed, lastBlock: c.lastBlock,
+              promoGranted: c.promoGranted, pool: pool.free };
+    render();
+
+    $('chainnote').textContent =
+      `${S.chain} · 块 ${S.block} · 池内剩余 ${fmt(pool.free, 0)} BSLT`;
+    $('netdot').classList.add('on');
+    $('nettxt').textContent = S.chain;
+    $('rpc-url').textContent = S.rpc;
+    loadAssets();          // 代币列表异步刷新，不阻塞主流程
+    return true;
+  } catch (e) {
+    $('netdot').classList.remove('on');
+    $('nettxt').textContent = '未连接';
+    $('chainnote').textContent = '连不上节点：' + e.message +
+      '（确认节点已启动，并带 --rpc-cors all）';
+    $('rpc-url').textContent = S.rpc;
+    return false;
+  }
+}
+
+/* 定时刷新。冷却倒计时、池子余额、推广额度都来自链上，不刷就是死的 ——
+   停在「领取」页看倒计时，数字原本永远不动。社区页文案也承诺「验证通过后
+   会自动显示可领取」，没有轮询根本做不到。
+   25 秒一次（约两个块），只在钱包界面可见、页面在前台、且没有交易在途时刷。 */
+let pollTimer = null;
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(() => {
+    if (S.busy || !S.addr || document.hidden) return;
+    const w = $('s-wallet');
+    if (!w || !w.classList.contains('active')) return;
+    loadChain();
+  }, 25000);
+}
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+/* ============================================================
+   领取：构造交易 → 提交 → 轮询
+   ============================================================ */
+async function doClaim(promoted){
+  if (S.busy) return;
+  // 每次都刷新一次链上状态：冷却剩余、池子余额、推广额度都靠它，
+  // 用陈旧数据做前置判断会误报「冷却中」或漏掉「池子已空」。
+  if (!(await loadChain())) return toast('节点未连接', true);
+  if (cooldownLeft() > 0) return toast('冷却中，还不能领', true);
+  if (promoted && !promoLive()) return toast('推广额度未解锁', true);
+  if (CHAIN.pool <= 0n) return toast('领取池已经空了', true);
+
+  S.busy = true;
+  render();
+
+  const btn = promoted ? $('btn-claim-promo') : $('btn-claim-base');
+  const label = btn.textContent;
+  btn.textContent = '签名中…';
+
+  try {
+    // 领取是无签名调用：链上按地址发钱，不需要 nonce、不需要签名、不扣手续费。
+    // 这样一分钱都没有的新账户也能领第一笔。
+    const ap = put(S.addr);
+    const n = W.build_unsigned_claim(ap, promoted ? 1 : 0);
+    const xt = n ? '0x' + hex(result(n)) : null;
+    W.dealloc(ap, 32);
+    if (!xt) throw new Error('构造交易失败');
+
+    // 先预演。节点开放 system_dryRun 时，这里能直接拿到「冷却中 / 池子空 /
+    // 推广额度未解锁 / 本块名额已满」的真实原因 —— 否则用户只能看到一句
+    // 「没到账」，而 FreeClaim 那 7 条人话错误表永远用不上。
+    // 节点不开放时会自动降级（DRYRUN_OK=false），不阻塞提交。
+    btn.textContent = '预演中…';
+    await dryRunExtrinsic(fromHex(xt));
+
+    // 基线必须在**提交之前**读。原来放在提交之后：出块极快时基线已包含本次
+    // 发放额，`now > before` 永不成立，必然误报 120 秒超时。
+    const before = (await readAccount(S.addr)).free;
+
+    btn.textContent = '提交中…';
+    await rpc('author_submitExtrinsic', [xt]);
+
+    btn.textContent = '等待上链…';
+    // 无签名交易不消耗 nonce，所以只能靠余额变化判定（beforeNonce 传 null）。
+    // 12s 一个块，正常两三个块到账；给足 120 秒。
+    const st = await waitTx(null, async () => (await readAccount(S.addr)).free > before, 40);
+    if (st === 'ok') {
+      const got = (await readAccount(S.addr)).free - before;
+      toast(`领取成功 +${fmt(got)} BSLT`);
+    } else {
+      toast('120 秒内没到账。常见原因：24 小时内已领过 / 池子已空 / 推广额度未解锁', true);
+    }
+    await loadChain();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.textContent = label;
+    S.busy = false;
+    render();
+  }
+}
+
+$('btn-claim-quick').onclick = () => doClaim(false);
+$('btn-claim-base').onclick  = () => doClaim(false);
+$('btn-claim-promo').onclick = () => doClaim(true);
+
+/* ============================================================
+   社区：发推
+   ============================================================ */
+function tweetText(){
+  return [
+    '我在领取抗量子 L1 公链 Basalt 的免费代币 BSLT。',
+    '',
+    `地址：${S.ss58}`,
+    '',
+    '#Basalt #抗量子',
+  ].join('\n');
+}
+
+$('btn-tweet').onclick = () => {
+  if (!S.ss58) return;
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(tweetText());
+  window.open(url, '_blank', 'noopener');
+  toast('已打开 X，发完记得保留推文');
+};
+
+$('btn-copy-tweet').onclick = () => copyText(tweetText());
+
+/* 点节点地址可以改 RPC。
+   不用 prompt()：Chrome 扩展环境里 prompt 是被禁用的，点了会毫无反应。 */
+$('rpc-url').onclick = () => {
+  const box = $('rpc-edit');
+  const open = box.style.display === 'none';
+  box.style.display = open ? 'flex' : 'none';
+  if (open) { $('rpc-input').value = S.rpc; $('rpc-input').focus(); }
+};
+
+$('btn-rpc-save').onclick = async () => {
+  const v = $('rpc-input').value.trim();
+  if (!v) return;
+  try { new URL(v); } catch (e) { return toast('地址格式不对，要带 http:// 或 https://', true); }
+  S.rpc = v;
+  localStorage.setItem('basalt.rpc', S.rpc);
+  hostPermDone = false;            // 换了主机，扩展权限要重新申请
+  S.rt = null;
+  $('rpc-edit').style.display = 'none';
+  await loadChain();
+};
+
+/* ============================================================
+   官网深链预填（只填表单，不自动签名、不自动提交）
+   wallet.html?action=create-asset&name=..&symbol=..&decimals=..&min=..
+   用户在钱包里核对参数后自己点「发行」并确认。
+   ============================================================ */
+let deepLinkDone = false;
+function gotoTab(t){
+  const b = document.querySelector('.tabs button[data-tab="'+t+'"]');
+  if (b) b.click();
+}
+function applyDeepLink(){
+  if (deepLinkDone) return;
+  deepLinkDone = true;
+  let q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const act = q.get('action');
+  if (!act) return;
+  if (act === 'create-asset') {
+    gotoTab('asset');
+    const box = $('create-box');
+    if (box) box.open = true;
+    const set = (id, v, max) => { const el = $(id); if (el && v !== null && v !== '') el.value = String(v).slice(0, max || 200); };
+    set('new-id', q.get('id'), 12);
+    set('new-name', q.get('name'), 60);
+    set('new-symbol', q.get('symbol'), 30);
+    set('new-dec', q.get('decimals'), 3);
+    set('new-min', q.get('min'), 30);
+    if (box && box.scrollIntoView) setTimeout(() => { try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 200);
+    toast('已按官网参数预填，核对后点「发行」');
+  } else if (act === 'claim') {
+    gotoTab('claim');
+    toast('已打开领取页');
+  } else if (act === 'asset') {
+    gotoTab('asset');
+  }
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+initWasm().then(()=>{
+  $('pklen').textContent = W.public_key_len() + ' B';
+  if (readVault()) { show('s-unlock'); $('pw-unlock').focus(); }
+}).catch(e=>{
+  document.body.innerHTML = '<pre style="color:#E5533D;padding:20px;font-size:12px">wasm 加载失败\n'+e+'</pre>';
+});
+</script>
+</body>
+</html>

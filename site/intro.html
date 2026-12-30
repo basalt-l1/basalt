@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>项目简介 · Basalt 玄武</title>
+<meta name="description" content="Basalt（玄武）简介：为什么现在必须换抗量子签名，我们和传统 ECC 链、纯 PoW 抗量子链的差别，以及三条同时成立的设计。">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">首页</a><a href="./intro.html" class="on">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>主网 <b data-live="block">—</b></div>
+      <a class="lang-btn" href="./en/index.html">EN</a>
+      <a class="btn sm primary" href="./wallet.html">钱包 <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">首页</a><a href="./intro.html" class="on">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html">浏览器</a><a href="./whitepaper.html">白皮书</a><a href="./wallet.html">钱包</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Introduction</div>
+    <h1>为后量子时代<em>重建账户安全</em></h1>
+    <p class="lede">
+      Basalt（玄武）是一条抗量子的一层公链。它要解决的问题很具体：今天所有主流公链的账户签名都建立在椭圆曲线离散对数上，
+      而量子计算机上的 Shor 算法可以在多项式时间内解掉它。更现实的是"先存后破"——攻击者今天就能把链上所有公钥存档，等机器到位再逐个反推。
+      Basalt 从创世块起就把账户签名换成 <b>ML-DSA-87（Dilithium5）</b>，让这条链上不存在需要被追溯破解的历史签名。
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./wallet.html">打开钱包 <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html">阅读白皮书 <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="facts three">
+    <div class="fact">
+      <div class="k">总量</div>
+      <div class="v">16,800,000<span>BSLT</span></div>
+      <div class="n">创世一次性生成，恒定，无通胀、无增发路径</div>
+    </div>
+    <div class="fact">
+      <div class="k">出块 / 最终确认</div>
+      <div class="v">12<span>秒</span></div>
+      <div class="n">Aura 槽位出块 + GRANDPA 2/3 门限秒级最终确认</div>
+    </div>
+    <div class="fact">
+      <div class="k">椭圆曲线签名历史</div>
+      <div class="v">0<span>笔</span></div>
+      <div class="n">从第 0 块起账户签名就是格签名</div>
+    </div>
+  </div>
+</div>
+
+<section id="why">
+  <div class="wrap">
+    <div class="slabel">Threat Model</div>
+    <h2>量子威胁是两步走的，第一步今天已经能做</h2>
+    <p class="sub">
+      1. 把链上所有公钥抄下来存着。任何一笔花费都会暴露公钥（地址由公钥派生），所以这笔账从第一天就在累积。<br>
+      2. 等机器到位：用 Shor 算法从公钥反推私钥，把余额转走。<br>
+      "等量子计算机出来再迁移"不成立：迁移要换掉所有地址、钱包和合约，而历史签名仍然可被追溯破解。
+      <b style="color:var(--bone)">只有从创世起就是抗量子的链，才没有历史包袱。</b>
+    </p>
+    <div class="grid2">
+      <div class="cell hd">椭圆曲线链（绝大多数现有公链）</div>
+      <div class="cell hd">Basalt</div>
+      <div class="cell bad">
+        <div class="t">签名可被 Shor 算法破解</div>
+        <div class="d">secp256k1 / ed25519 依赖离散对数。量子计算机上多项式时间可解，私钥可从公钥算出。</div>
+      </div>
+      <div class="cell good">
+        <div class="t">签名基于格上难题</div>
+        <div class="d">ML-DSA-87 的安全性归约到 Module-LWE / Module-SIS，目前没有已知的量子算法能在多项式时间内求解。</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">"先存后破"无法防御</div>
+        <div class="d">攻击者今天就能把公钥全部存档。链不换算法，这个风险只会随时间累积，不会自己消失。</div>
+      </div>
+      <div class="cell good">
+        <div class="t">从创世第一天就是抗量子的</div>
+        <div class="d">不是"以后迁移"。创世块里的每一笔交易，签名一开始就是格签名，没有历史包袱。</div>
+      </div>
+      <div class="cell bad">
+        <div class="t">迁移要动所有地址</div>
+        <div class="d">后补抗量子方案意味着全部地址、全部钱包、全部合约都要换一遍，历史签名仍然可被追溯破解。</div>
+      </div>
+      <div class="cell good">
+        <div class="t">代价是体积，我们选择承担</div>
+        <div class="d">签名从 64 字节变成约 4.6 KB，一笔普通交易约 7.3 KB。这是真实成本，靠出块频率和区块容量消化。</div>
+      </div>
+    </div>
+    <div class="note warn mt32">
+      <b>抗量子的边界：</b>它解决的是<b>签名</b>层面的威胁。它不防 51% 攻击、不防私钥被盗、不防设备被入侵，
+      也不防你自己把助记词贴到群里。另外，当前 Aura / GRANDPA 的共识层签名仍是 sr25519 / ed25519，
+      交易与账户签名才是 ML-DSA-87——这条边界我们主动披露，替换列入路线图。
+    </div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <div class="slabel">Design</div>
+    <h2>三条同时成立的设计</h2>
+    <p class="sub">单看每一项都有链做得不错，但"创世即抗量子 + 秒级最终性 + 无 sudo 治理 + Agent 原生账户"同时成立的很少。</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">创世即抗量子，没有历史包袱</div>
+        <div class="d">不是"以后迁"，而是从第 0 块起账户签名就是 ML-DSA-87；链上不存在任何一笔椭圆曲线签名，也就不存在"先存后破"的账。</div>
+      </div>
+      <div class="step">
+        <div class="t">为 AI Agent 原生设计的账户体系</div>
+        <div class="d">主密钥冷存，给 agent 发受限会话密钥：到期块高、单笔上限、窗口累计上限、收款白名单（最多 32 个）。<code>revoke_session</code> 一键失效、不需要 agent 配合；被攻破的最大损失 = 该会话自己的 gas + 额度内转账。这不是外挂合约，是 runtime 原生 pallet。</div>
+      </div>
+      <div class="step">
+        <div class="t">一体化功能层，不靠合约拼装</div>
+        <div class="d">抗量子账户 + 公投治理（无 sudo）+ 无许可资产发行 + 隐私池（Wormhole / ZK）+ 高安全账户，全部内置在同一条链的 runtime 里，经治理可升级，不需要硬分叉。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="slabel">Comparison</div>
+    <h2>和两类现有链的差别</h2>
+    <p class="sub">传统 ECC 公链、纯 PoW 型抗量子链，以及 Basalt。</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>维度</th><th>传统 ECC 公链</th><th>纯 PoW 型抗量子链</th><th>Basalt</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>账户签名</td><td>secp256k1 / ed25519，量子可破</td><td>抗量子（格 / 哈希）</td><td>ML-DSA-87（FIPS 204），创世即如此</td></tr>
+          <tr><td>历史签名</td><td>已积累大量公钥，迁移也救不回来</td><td>取决于上线时间</td><td>创世起无椭圆曲线签名</td></tr>
+          <tr><td>出块 / 最终性</td><td>视共识而定</td><td>出块慢、确认多（分钟到小时）</td><td>12 秒出块，GRANDPA 秒级最终</td></tr>
+          <tr><td>治理</td><td>常有管理员密钥 / 多签</td><td>多靠矿工或核心团队</td><td>技术委员会公投，无 sudo</td></tr>
+          <tr><td>升级</td><td>硬分叉或紧急多签</td><td>硬分叉</td><td>链上公投 + hash-then-apply，无硬分叉</td></tr>
+          <tr><td>验证人扩容</td><td>视设计</td><td>挖矿门槛</td><td>公投加人，下一会话生效</td></tr>
+          <tr><td>功能层</td><td>依赖智能合约，合约漏洞是主要损失来源</td><td>通常只有支付</td><td>资产 / 治理 / Agent 账户 / 隐私池原生内置</td></tr>
+          <tr><td>钱包</td><td>扩展或硬件钱包</td><td>通常 CLI</td><td>单 HTML 文件，离线签名</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <div class="slabel">Key Parameters</div>
+    <h2>核心参数</h2>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>总量</td><td>16,800,000 BSLT，创世一次性生成，恒定，无通胀</td></tr>
+          <tr><td>共识</td><td>Aura 12 秒出块 + GRANDPA 2/3 门限秒级最终确认</td></tr>
+          <tr><td>分配</td><td>75% 领取池（无主链上账户）、12.5% 团队预留、12.5% 生态建设；无预售、无私募</td></tr>
+          <tr><td>治理</td><td>技术委员会公投，无 sudo，Root 只能由公投产生；验证人更换与 runtime 升级都走公投</td></tr>
+          <tr><td>钱包</td><td>单个 HTML 文件，本地生成助记词、离线签名，零安装</td></tr>
+          <tr><td>升级</td><td>Rust + WASM runtime，链上治理的 hash-then-apply 通道，无硬分叉</td></tr>
+          <tr><td>主网</td><td>已上线运行 · RPC <code>https://rpc.basaltpq.com</code> · P2P <code>p2p.basaltpq.com</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt32"><a class="btn" href="./whitepaper.html">完整白皮书 v1.0 <span class="arw">→</span></a></div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          抗量子一层公链。账户签名从创世第一天起就是 ML-DSA-87，总量恒定 16,800,000 BSLT，
+          Aura 12 秒出块 + GRANDPA 最终确认。
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">站点</div>
+        <a class="fl" href="./intro.html">项目简介</a>
+        <a class="fl" href="./features.html">功能全集</a>
+        <a class="fl" href="./assets.html">资产中心 · 发射台</a>
+        <a class="fl" href="./dex.html">市场 · AMM</a>
+        <a class="fl" href="./developers.html">开发者文档</a>
+        <a class="fl" href="./tokenomics.html">代币经济</a>
+        <a class="fl" href="./whitepaper.html">白皮书 v1.0</a>
+      </div>
+      <div>
+        <div class="fh">网络</div>
+        <a class="fl" href="./network.html">网络参数</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+        <a class="fl" href="./wallet.html">抗量子钱包</a>
+        <a class="fl" href="./network.html#rpc">RPC 接入</a>
+      </div>
+      <div>
+        <div class="fh">声明</div>
+        <a class="fl" href="./whitepaper.html#risk">风险与免责</a>
+        <a class="fl" href="./whitepaper.html#security">安全模型</a>
+        <a class="fl" href="./whitepaper.html#roadmap">路线图</a>
+        <a class="fl" href="./whitepaper.html#params">主网参数</a>
+      </div>
+      <div>
+        <div class="fh">社区</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="./en/index.html">English Site</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — 抗量子一层公链 · 主网运行中</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="./assets/site.js" defer></script>
+<script src="./assets/bg.js" defer></script>
+</body>
+</html>

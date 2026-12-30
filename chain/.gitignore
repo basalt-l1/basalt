@@ -1,0 +1,14 @@
+.idea
+target/
+.DS_Store
+/planck-test
+/vendor
+/scripts/apps
+/scripts/js/node_modules
+
+# 密钥/助记词/节点身份，永不入库
+.secrets/
+*.mnemonic
+*.suri
+**/secret_dilithium
+**/keystore/

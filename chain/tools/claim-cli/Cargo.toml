@@ -1,0 +1,18 @@
+[package]
+name = "basalt-claim-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Constructs and prints a signed pallet-freeclaim::claim extrinsic for Basalt"
+
+[dependencies]
+codec = { workspace = true, features = ["std"] }
+frame-metadata-hash-extension = { workspace = true, features = ["std"] }
+frame-system = { workspace = true, features = ["std"] }
+hex.workspace = true
+pallet-freeclaim = { path = "../../pallets/freeclaim", features = ["std"] }
+pallet-transaction-payment = { workspace = true, features = ["std"] }
+qp-dilithium-crypto = { path = "../../primitives/dilithium-crypto", version = "0.7.0" }
+qp-rusty-crystals-hdwallet.workspace = true
+quantus-runtime = { path = "../../runtime", features = ["std"] }
+sp-core = { workspace = true, features = ["std"] }
+sp-runtime = { workspace = true, features = ["std"] }

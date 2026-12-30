@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>区块浏览器 · Basalt 玄武</title>
+<meta name="description" content="Basalt 区块浏览器：按区块高度、区块哈希或 SS58 地址查询主网实时数据。">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html" class="on">浏览器</a><a href="./whitepaper.html">白皮书</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>主网 <b data-live="block">—</b></div>
+      <a class="lang-btn" href="./en/index.html">EN</a>
+      <a class="btn sm primary" href="./wallet.html">钱包 <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">首页</a><a href="./intro.html">简介</a><a href="./features.html">功能</a><a href="./assets.html">资产</a><a href="./dex.html">市场</a><a href="./developers.html">开发者</a><a href="./tokenomics.html">代币经济</a><a href="./network.html">网络</a><a href="./explorer.html" class="on">浏览器</a><a href="./whitepaper.html">白皮书</a><a href="./wallet.html">钱包</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Explorer · Mainnet</div>
+    <h1>区块浏览器：<em>直接读链</em>，不依赖第三方索引</h1>
+    <p class="lede">
+      输入区块高度、<code>0x</code> 开头的 64 位区块哈希，或任意 SS58 地址，即可查询主网实时数据。
+      所有数据通过公开 RPC <code>https://rpc.basaltpq.com</code> 直接读取，页面每 9 秒刷新一次最新区块。
+    </p>
+  </div>
+</div>
+
+<section class="tight" id="explorer">
+  <div class="wrap">
+    <form class="ex-bar" id="ex-form" autocomplete="off">
+      <input id="ex-input" type="text" placeholder="区块高度（如 7500）· 区块哈希（0x…64 位）· SS58 地址" spellcheck="false">
+      <button class="btn primary" type="submit">查询 <span class="arw">→</span></button>
+      <a class="btn" href="./explorer.html">最新区块</a>
+    </form>
+
+    <div class="ex-grid">
+      <div class="panel">
+        <div class="ph"><span>最新区块</span><span>主网 · 12 秒 / 块</span></div>
+        <div id="ex-blocks"><div class="empty" style="padding:14px 18px">连接 rpc.basaltpq.com…</div></div>
+      </div>
+
+      <div>
+        <div class="panel" id="panel-detail" hidden>
+          <div class="ph"><span>区块详情</span><span id="ex-detail-kind">Block</span></div>
+          <div class="pb" id="ex-detail"></div>
+        </div>
+        <div class="panel" id="panel-acct" hidden>
+          <div class="ph"><span>账户详情</span><span>Account</span></div>
+          <div class="pb" id="ex-account"></div>
+        </div>
+        <div class="panel" id="panel-help">
+          <div class="ph"><span>怎么用</span><span>Guide</span></div>
+          <div class="pb small mute" style="line-height:1.9">
+            <b style="color:var(--bone)">查区块</b>：点左侧任意区块，或输入高度 / 哈希。<br>
+            <b style="color:var(--bone)">查账户</b>：输入 SS58 地址（前缀 1338）或 0x 开头的 32 字节账户 ID。<br>
+            <b style="color:var(--bone)">余额怎么算</b>：浏览器用 blake2b-128 推导 <code>System.Account</code> 存储键，
+            读取 <code>AccountInfo</code> 并解码 128 位余额（12 位小数）。<br>
+            <b style="color:var(--bone)">时间戳</b>：从区块第一笔 inherent 交易中解出，UTC 显示。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note mt32">
+      <b>说明：</b>浏览器是纯静态页面 + 公开 RPC，不做任何服务端索引，也不会上传你查询的地址。
+      需要更细的索引（资产转账历史、事件列表）可以自建索引器，链上数据全部开放。
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          抗量子一层公链。账户签名从创世第一天起就是 ML-DSA-87，总量恒定 16,800,000 BSLT，
+          Aura 12 秒出块 + GRANDPA 最终确认。
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">站点</div>
+        <a class="fl" href="./intro.html">项目简介</a>
+        <a class="fl" href="./features.html">功能全集</a>
+        <a class="fl" href="./assets.html">资产中心 · 发射台</a>
+        <a class="fl" href="./dex.html">市场 · AMM</a>
+        <a class="fl" href="./developers.html">开发者文档</a>
+        <a class="fl" href="./tokenomics.html">代币经济</a>
+        <a class="fl" href="./whitepaper.html">白皮书 v1.0</a>
+      </div>
+      <div>
+        <div class="fh">网络</div>
+        <a class="fl" href="./network.html">网络参数</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+        <a class="fl" href="./wallet.html">抗量子钱包</a>
+        <a class="fl" href="./network.html#rpc">RPC 接入</a>
+      </div>
+      <div>
+        <div class="fh">声明</div>
+        <a class="fl" href="./whitepaper.html#risk">风险与免责</a>
+        <a class="fl" href="./whitepaper.html#security">安全模型</a>
+        <a class="fl" href="./whitepaper.html#roadmap">路线图</a>
+        <a class="fl" href="./whitepaper.html#params">主网参数</a>
+      </div>
+      <div>
+        <div class="fh">社区</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="./en/index.html">English Site</a>
+        <a class="fl" href="./explorer.html">区块浏览器</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — 抗量子一层公链 · 主网运行中</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="./assets/site.js" defer></script>
+<script src="./assets/bg.js" defer></script>
+</body>
+</html>

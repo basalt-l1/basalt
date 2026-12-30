@@ -1,0 +1,116 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Market · AssetConversion AMM</div>
+    <h1>A native on-chain AMM — <em>asset-to-asset swaps</em></h1>
+    <p class="lede">
+      The Basalt runtime ships a constant-product AMM (<code>pallet-asset-conversion</code>, index 31): any two issued
+      assets can form a pool, swaps charge a 0.3% fee that goes entirely to liquidity providers, pool creation is free
+      and paths can be up to 3 hops. This page is <b>read-only for now</b>: it reads every on-chain pool and reserve in
+      real time; the trading UI will open once the wallet supports these calls.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./assets.html">View assets <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html#calls">Developers · Call reference <span class="arw">→</span></a>
+      <a class="btn" href="#pools">View pools <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="dex-live">
+  <div class="wrap">
+    <div class="facts">
+      <div class="fact">
+        <div class="k">Pools created</div>
+        <div class="v"><span data-dex="pools">—</span></div>
+        <div class="n">Read from AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">Issued assets</div>
+        <div class="v"><span data-dex="assets">—</span></div>
+        <div class="n">Assets eligible on either side of a pool</div>
+      </div>
+      <div class="fact">
+        <div class="k">Swap fee</div>
+        <div class="v">0.3<span>%</span></div>
+        <div class="n">100% to liquidity providers, no protocol cut</div>
+      </div>
+      <div class="fact">
+        <div class="k">Max path</div>
+        <div class="v">3<span>hops</span></div>
+        <div class="n">Upper bound for multi-pool swaps A → B → C</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pools">
+  <div class="wrap">
+    <div class="slabel">Pools</div>
+    <h2>Pools</h2>
+    <p class="sub">Read directly from <code>AssetConversion.Pools</code> and the pool account's reserves in <code>Assets.Account</code>, refreshed every 20 seconds.</p>
+    <div class="panel">
+      <div class="ph"><span>Pool list</span><span><button class="copy" id="pool-refresh" type="button">Refresh</button></span></div>
+      <div id="pool-list"><div class="empty" style="padding:16px 18px">Connecting to rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="pool-detail-panel" hidden>
+      <div class="ph"><span>Pool details</span><span id="pool-detail-kind">Pool</span></div>
+      <div class="pb" id="pool-detail"></div>
+    </div>
+    <div class="note warn mt32">
+      <b>Trading opens soon:</b> the AMM calls for creating pools, adding/removing liquidity and swapping are already live on chain (see the call table below),
+      but the wallet does not expose them yet, so this page only displays pools and reserves for now.
+      Developers can build these calls directly today — see the <a href="./developers.html#calls">developer docs</a>.
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="slabel">How it works</div>
+    <h2>Constant-product market making</h2>
+    <p class="sub">Each pool holds two issued assets priced along <code>x · y = k</code>; swaps charge 0.3% that stays in the pool for LPs.</p>
+    <div class="cards three">
+      <div class="card">
+        <div class="t">Free pool creation</div>
+        <div class="d">Any two issued assets can form a pool with <code>PoolSetupFee = 0</code>, and withdrawals are free too. A pool is keyed by the ascending asset pair, so <code>(A,B)</code> and <code>(B,A)</code> are the same pool.</div>
+      </div>
+      <div class="card">
+        <div class="t">LP tokens</div>
+        <div class="d">Adding liquidity mints LP tokens managed by the separate <code>PoolAssets</code> pallet (index 30), whose ID space is kept apart from user-issued assets and cannot be created by users.</div>
+      </div>
+      <div class="card">
+        <div class="t">Multi-hop swaps</div>
+        <div class="d">One swap can follow a path of up to 3 hops (e.g. A → B → C); each step follows the constant-product formula and is protected by a slippage bound.</div>
+      </div>
+    </div>
+    <h3 class="mt48">AMM calls (pallet index 31)</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_pool</code></td><td>0x00</td><td><code>asset1, asset2: u32</code></td><td>Create the pool for two assets</td></tr>
+          <tr><td><code>add_liquidity</code></td><td>0x01</td><td><code>asset1, asset2, amount1_desired, amount2_desired, amount1_min, amount2_min, mint_to</code></td><td>Deposit both assets in ratio, mint LP tokens</td></tr>
+          <tr><td><code>remove_liquidity</code></td><td>0x02</td><td><code>asset1, asset2, lp_token_burn, amount1_min_receive, amount2_min_receive, withdraw_to</code></td><td>Burn LP tokens, withdraw both assets</td></tr>
+          <tr><td><code>swap_exact_tokens_for_tokens</code></td><td>0x03</td><td><code>path: Vec&lt;u32&gt;, amount_in, amount_out_min, send_to, keep_alive</code></td><td>Exact input, at least <code>amount_out_min</code> out</td></tr>
+          <tr><td><code>swap_tokens_for_exact_tokens</code></td><td>0x04</td><td><code>path: Vec&lt;u32&gt;, amount_out, amount_in_max, send_to, keep_alive</code></td><td>Exact output, at most <code>amount_in_max</code> in</td></tr>
+          <tr><td><code>touch</code></td><td>0x05</td><td><code>asset1, asset2: u32</code></td><td>Refresh the pool account's existence (anti-reaping)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="bslt">
+  <div class="wrap">
+    <div class="slabel">Note</div>
+    <h2>About BSLT pairs</h2>
+    <div class="note">
+      The AMM's asset kind is a <code>u32</code> asset ID and only accepts assets issued through the <code>Assets</code> pallet (index 17), so <b>native BSLT cannot be pooled directly</b>.
+      Options for BSLT-quoted pairs (a governance upgrade letting the AMM accept the native currency, or a 1:1 reserve-backed wrapped asset) are still under evaluation; until then the market only shows asset-to-asset pools.
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./assets.html">Asset hub · Issue an asset <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html#features">Whitepaper · Feature layer <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Market · On-chain AMM · Basalt</title>
+<meta name="description" content="Basalt native on-chain AMM market: live AssetConversion pools, reserves and prices (read-only for now), 0.3% swap fee, PoolAssets LP tokens and up to 3-hop paths.">
+<meta name="theme-color" content="#03060C">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html" class="on">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html" class="on">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Market · AssetConversion AMM</div>
+    <h1>A native on-chain AMM — <em>asset-to-asset swaps</em></h1>
+    <p class="lede">
+      The Basalt runtime ships a constant-product AMM (<code>pallet-asset-conversion</code>, index 31): any two issued
+      assets can form a pool, swaps charge a 0.3% fee that goes entirely to liquidity providers, pool creation is free
+      and paths can be up to 3 hops. This page is <b>read-only for now</b>: it reads every on-chain pool and reserve in
+      real time; the trading UI will open once the wallet supports these calls.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./assets.html">View assets <span class="arw">→</span></a>
+      <a class="btn" href="./developers.html#calls">Developers · Call reference <span class="arw">→</span></a>
+      <a class="btn" href="#pools">View pools <span class="arw">→</span></a>
+    </div>
+  </div>
+</div>
+
+<section class="tight" id="dex-live">
+  <div class="wrap">
+    <div class="facts">
+      <div class="fact">
+        <div class="k">Pools created</div>
+        <div class="v"><span data-dex="pools">—</span></div>
+        <div class="n">Read from AssetConversion.Pools</div>
+      </div>
+      <div class="fact">
+        <div class="k">Issued assets</div>
+        <div class="v"><span data-dex="assets">—</span></div>
+        <div class="n">Assets eligible on either side of a pool</div>
+      </div>
+      <div class="fact">
+        <div class="k">Swap fee</div>
+        <div class="v">0.3<span>%</span></div>
+        <div class="n">100% to liquidity providers, no protocol cut</div>
+      </div>
+      <div class="fact">
+        <div class="k">Max path</div>
+        <div class="v">3<span>hops</span></div>
+        <div class="n">Upper bound for multi-pool swaps A → B → C</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pools">
+  <div class="wrap">
+    <div class="slabel">Pools</div>
+    <h2>Pools</h2>
+    <p class="sub">Read directly from <code>AssetConversion.Pools</code> and the pool account's reserves in <code>Assets.Account</code>, refreshed every 20 seconds.</p>
+    <div class="panel">
+      <div class="ph"><span>Pool list</span><span><button class="copy" id="pool-refresh" type="button">Refresh</button></span></div>
+      <div id="pool-list"><div class="empty" style="padding:16px 18px">Connecting to rpc.basaltpq.com…</div></div>
+    </div>
+    <div class="panel mt24" id="pool-detail-panel" hidden>
+      <div class="ph"><span>Pool details</span><span id="pool-detail-kind">Pool</span></div>
+      <div class="pb" id="pool-detail"></div>
+    </div>
+    <div class="note warn mt32">
+      <b>Trading opens soon:</b> the AMM calls for creating pools, adding/removing liquidity and swapping are already live on chain (see the call table below),
+      but the wallet does not expose them yet, so this page only displays pools and reserves for now.
+      Developers can build these calls directly today — see the <a href="./developers.html#calls">developer docs</a>.
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="slabel">How it works</div>
+    <h2>Constant-product market making</h2>
+    <p class="sub">Each pool holds two issued assets priced along <code>x · y = k</code>; swaps charge 0.3% that stays in the pool for LPs.</p>
+    <div class="cards three">
+      <div class="card">
+        <div class="t">Free pool creation</div>
+        <div class="d">Any two issued assets can form a pool with <code>PoolSetupFee = 0</code>, and withdrawals are free too. A pool is keyed by the ascending asset pair, so <code>(A,B)</code> and <code>(B,A)</code> are the same pool.</div>
+      </div>
+      <div class="card">
+        <div class="t">LP tokens</div>
+        <div class="d">Adding liquidity mints LP tokens managed by the separate <code>PoolAssets</code> pallet (index 30), whose ID space is kept apart from user-issued assets and cannot be created by users.</div>
+      </div>
+      <div class="card">
+        <div class="t">Multi-hop swaps</div>
+        <div class="d">One swap can follow a path of up to 3 hops (e.g. A → B → C); each step follows the constant-product formula and is protected by a slippage bound.</div>
+      </div>
+    </div>
+    <h3 class="mt48">AMM calls (pallet index 31)</h3>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_pool</code></td><td>0x00</td><td><code>asset1, asset2: u32</code></td><td>Create the pool for two assets</td></tr>
+          <tr><td><code>add_liquidity</code></td><td>0x01</td><td><code>asset1, asset2, amount1_desired, amount2_desired, amount1_min, amount2_min, mint_to</code></td><td>Deposit both assets in ratio, mint LP tokens</td></tr>
+          <tr><td><code>remove_liquidity</code></td><td>0x02</td><td><code>asset1, asset2, lp_token_burn, amount1_min_receive, amount2_min_receive, withdraw_to</code></td><td>Burn LP tokens, withdraw both assets</td></tr>
+          <tr><td><code>swap_exact_tokens_for_tokens</code></td><td>0x03</td><td><code>path: Vec&lt;u32&gt;, amount_in, amount_out_min, send_to, keep_alive</code></td><td>Exact input, at least <code>amount_out_min</code> out</td></tr>
+          <tr><td><code>swap_tokens_for_exact_tokens</code></td><td>0x04</td><td><code>path: Vec&lt;u32&gt;, amount_out, amount_in_max, send_to, keep_alive</code></td><td>Exact output, at most <code>amount_in_max</code> in</td></tr>
+          <tr><td><code>touch</code></td><td>0x05</td><td><code>asset1, asset2: u32</code></td><td>Refresh the pool account's existence (anti-reaping)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="bslt">
+  <div class="wrap">
+    <div class="slabel">Note</div>
+    <h2>About BSLT pairs</h2>
+    <div class="note">
+      The AMM's asset kind is a <code>u32</code> asset ID and only accepts assets issued through the <code>Assets</code> pallet (index 17), so <b>native BSLT cannot be pooled directly</b>.
+      Options for BSLT-quoted pairs (a governance upgrade letting the AMM accept the native currency, or a 1:1 reserve-backed wrapped asset) are still under evaluation; until then the market only shows asset-to-asset pools.
+    </div>
+    <div class="mt32">
+      <a class="btn" href="./assets.html">Asset hub · Issue an asset <span class="arw">→</span></a>
+      <a class="btn" href="./whitepaper.html#features">Whitepaper · Feature layer <span class="arw">→</span></a>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+<script src="../assets/bg.js" defer></script>
+</body>
+</html>

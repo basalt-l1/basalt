@@ -1,0 +1,48 @@
+[package]
+authors.workspace = true
+description = "Basalt agent-account pallet: scoped, revocable session keys for AI agents"
+edition.workspace = true
+homepage.workspace = true
+license = "Apache-2.0"
+name = "pallet-agent-account"
+publish = false
+repository.workspace = true
+version = "0.1.0"
+
+[dependencies]
+codec = { workspace = true, default-features = false, features = ["derive"] }
+frame-benchmarking = { optional = true, workspace = true, default-features = false }
+frame-support.workspace = true
+frame-system.workspace = true
+log.workspace = true
+scale-info = { workspace = true, default-features = false, features = ["derive"] }
+sp-runtime.workspace = true
+
+[features]
+default = ["std"]
+runtime-benchmarks = [
+	"frame-benchmarking",
+	"frame-support/runtime-benchmarks",
+	"frame-system/runtime-benchmarks",
+	"sp-runtime/runtime-benchmarks",
+]
+std = [
+	"codec/std",
+	"frame-benchmarking?/std",
+	"frame-support/std",
+	"frame-system/std",
+	"log/std",
+	"scale-info/std",
+	"sp-runtime/std",
+]
+try-runtime = [
+	"frame-support/try-runtime",
+	"frame-system/try-runtime",
+	"sp-runtime/try-runtime",
+]
+
+[dev-dependencies]
+# 测试要跑在 std 下，而 workspace 里的 pallet-balances 是 default-features = false
+pallet-balances = { workspace = true, features = ["std"] }
+sp-core = { workspace = true, features = ["std"] }
+sp-io = { workspace = true, features = ["std"] }
