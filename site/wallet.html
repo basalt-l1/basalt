@@ -60,6 +60,10 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px
 .btxt{display:flex;flex-direction:column;line-height:1.15}
 .btxt b{font-family:var(--mono);font-size:12px;letter-spacing:.2em;font-weight:500}
 .btxt i{font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--mute);margin-top:2px}
+.hright{display:flex;align-items:center;gap:8px}
+.langbtn{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--mute2);
+  border:1px solid var(--line);background:none;padding:4px 8px;cursor:pointer;line-height:1.2}
+.langbtn:hover{color:var(--amber);border-color:var(--amber-dim)}
 .net{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;
   letter-spacing:.1em;color:var(--mute);border:1px solid var(--line);padding:4px 8px}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--mute);flex:none}
@@ -181,10 +185,11 @@ textarea:focus{outline:none;border-color:var(--amber-dim)}
 
 /* ---------- claim cards ---------- */
 .claimcard{border:1px solid var(--line);background:var(--rock);padding:0;overflow:hidden}
-.claimcard .head{display:flex;align-items:center;justify-content:space-between;
+.claimcard .head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
   padding:12px 14px;border-bottom:1px solid var(--line);background:var(--rock2)}
+.claimcard .head .hint{margin-left:auto;white-space:nowrap}
 .claimcard .tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;padding:3px 7px;
-  border:1px solid var(--line2);color:var(--mute)}
+  border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .claimcard .tag.hot{border-color:var(--amber-dim);color:var(--amber);background:rgba(63,200,255,.08);
   box-shadow:0 0 12px rgba(63,200,255,.10)}
 .claimcard .body{padding:14px}
@@ -331,7 +336,10 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
       <span class="mark"></span>
       <span class="btxt"><b>BASALT</b><i>抗量子 · POST-QUANTUM L1</i></span>
     </div>
-    <div class="net"><span class="dot" id="netdot"></span><span id="nettxt">本地模式</span></div>
+    <div class="hright">
+      <div class="net"><span class="dot" id="netdot"></span><span id="nettxt">本地模式</span></div>
+      <button class="langbtn" id="btn-lang" title="Language / 语言">EN</button>
+    </div>
   </header>
 
   <main>
@@ -588,7 +596,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           </div>
           <div class="body">
             <div class="range" id="claim-range-base">—</div>
-            <div class="note">每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。</div>
+            <div class="note">每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。</div>
             <button class="primary sm" style="margin-top:12px" id="btn-claim-base">领取</button>
           </div>
         </div>
@@ -602,6 +610,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
             <div class="range" id="claim-range-promo">—</div>
             <div class="note">发一条推文并验证通过后解锁，金额在 1 到 5 BSLT 之间随机。两档共用同一个 24 小时冷却，同样免手续费。</div>
             <button class="primary sm" style="margin-top:12px" id="btn-claim-promo" disabled>领取</button>
+            <div class="hint" id="promo-note" style="margin-top:8px">—</div>
           </div>
         </div>
 
@@ -740,10 +749,461 @@ async function initWasm(){
    ============================================================ */
 const $ = id => document.getElementById(id);
 
+/* ============================================================
+   多语言：中 / 英（默认中文，右上角 EN / 中文 切换）
+   字典键 = 中文原文（空白归一化后），值 = 英文。
+   静态 DOM 由 applyI18n() 扫描文本节点与 placeholder/title 翻译；
+   JS 动态文案统一走 tr('中文模板', {占位})。
+   ============================================================ */
+const LANG_KEY = 'basalt.lang';
+let LANG = (() => {
+  try { const v = localStorage.getItem(LANG_KEY); return v === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; }
+})();
+const EN = {
+  "抗量子 · POST-QUANTUM L1": "POST-QUANTUM · L1",
+  "本地模式": "Local mode",
+  "抗量子钱包": "Post-Quantum Wallet",
+  "密钥在这台设备上生成，从不离开。签名算法是 NIST 后量子标准 ML-DSA-87，地址由公钥经 Poseidon2 哈希得到。": "Keys are generated on this device and never leave it. Signatures use the NIST post-quantum standard ML-DSA-87; addresses are derived from the public key via Poseidon2.",
+  "创建新钱包": "Create new wallet",
+  "导入助记词": "Import mnemonic",
+  "签名": "Signature",
+  "公钥长度": "Public key size",
+  "地址派生": "Address derivation",
+  "助记词": "Mnemonic",
+  "备份": "Backup",
+  "抄下这 24 个词": "Write down these 24 words",
+  "这是唯一能恢复钱包的东西。抄在纸上，不要截图、不要存网盘、不要发给任何人。": "This is the only way to recover your wallet. Write it on paper — no screenshots, no cloud storage, and never share it with anyone.",
+  "我已把这 24 个词按顺序抄在纸上。我知道忘记密码时，这 24 个词是唯一能找回资产的东西。": "I have written down these 24 words in order. I understand they are the only way to recover my assets if I forget my password.",
+  "复制助记词": "Copy mnemonic",
+  "我已抄好": "I've written it down",
+  "复制会写进系统剪贴板，其他程序可能读到。抄完记得清空剪贴板。": "Copying writes it to the system clipboard where other apps may read it. Clear the clipboard when you're done.",
+  "恢复": "Restore",
+  "输入助记词": "Enter your mnemonic",
+  "你正在替换本地已有的钱包。导入成功后，": "You are replacing the wallet stored on this device. After importing, ",
+  "旧助记词对应的钱包就只能靠那 24 个词找回": "the old wallet can only be recovered with its 24 words",
+  "， 本地密文会被新钱包覆盖。没备份过旧助记词的话，先返回把它抄下来。": ", and the local ciphertext will be overwritten. If you haven't backed up the old mnemonic, go back and write it down first.",
+  "导入": "Import",
+  "返回": "Back",
+  "加密存储": "Encrypted storage",
+  "设一个解锁密码": "Set an unlock password",
+  "这个密码只存在这台设备上，用来加密助记词。不上链、不联网、不发给任何人。": "This password stays on this device and only encrypts your mnemonic. It is never sent on-chain, online, or to anyone.",
+  "忘了就只能用助记词重新导入。": "If you forget it, you can only restore from the mnemonic.",
+  "加密并进入钱包": "Encrypt and enter wallet",
+  "已加密": "Encrypted",
+  "输入密码解锁": "Enter password to unlock",
+  "助记词以密文保存在这台设备的浏览器里，解密只在本地进行。": "Your mnemonic is stored encrypted in this device's browser; decryption happens locally only.",
+  "解锁": "Unlock",
+  "导入其他助记词": "Import another mnemonic",
+  "清除本地钱包": "Clear local wallet",
+  "总资产": "Total balance",
+  "锁定": "Lock",
+  "复制地址": "Copy address",
+  "账户 #0": "Account #0",
+  "资产": "Assets",
+  "接收": "Receive",
+  "领取": "Claim",
+  "社区": "Community",
+  "详情": "Details",
+  "今日可领": "Available today",
+  "已领累计": "Total claimed",
+  "下次可领": "Next claim",
+  "推广额度": "Promo credit",
+  "领取 0.1 – 1 BSLT": "Claim 0.1 – 1 BSLT",
+  "发送": "Send",
+  "手续费按链上实际收取": "Fee is charged on-chain as incurred",
+  "BSLT（原生）": "BSLT (native)",
+  "全部": "Max",
+  "我的代币": "My tokens",
+  "刷新": "Refresh",
+  "连上节点后显示链上代币。": "On-chain tokens appear once connected to a node.",
+  "发行新代币": "Issue new token",
+  "押金 10 BSLT，销毁退还": "10 BSLT deposit, refunded on destroy",
+  "用下一个": "Use next",
+  "发行": "Issue",
+  "会连发两笔交易：create（押金 10 BSLT）→ set_metadata。": "Sends two transactions in a row: create (10 BSLT deposit) → set_metadata.",
+  "增发代币": "Mint tokens",
+  "只能增发自己发行的": "Only tokens you issued",
+  "还没有可增发的代币": "No mintable tokens yet",
+  "增发": "Mint",
+  "增发会增加总量。已经销毁中的代币不能再增发。": "Minting increases total supply. Tokens being destroyed cannot be minted.",
+  "Agent 会话密钥": "Agent session keys",
+  "未创建": "None",
+  "给 AI agent 用的受限密钥：有期限、有额度、只能付给白名单地址。 主密钥随时可撤销，撤销后立刻失效。": "Restricted keys for AI agents: time-limited, budgeted, and payable only to whitelisted addresses. You can revoke them anytime; revocation takes effect immediately.",
+  "创建会话密钥": "Create session key",
+  "收款地址": "Receiving address",
+  "复制": "Copy",
+  "链尚未启动，余额与领取数据需要连上节点后才有值。": "Chain not started yet; balances and claim data need a node connection.",
+  "接收 BSLT / 链上资产": "Receive BSLT / on-chain assets",
+  "你的收款地址": "Your receiving address",
+  "二维码内容就是上面的 SS58 地址，可用任意支持 SS58 的钱包扫码；只接收 BSLT 与 Basalt 链上资产（Assets 模块发行的代币）。转账上链后不可撤销，请先核对地址。": "The QR code encodes the SS58 address above; any SS58-compatible wallet can scan it. Accepts only BSLT and Basalt on-chain assets (tokens issued by the Assets module). Transfers are irreversible once on-chain — verify the address first.",
+  "基础档 · 无需条件": "Base tier · No conditions",
+  "每 24 小时一次": "Once every 24 hours",
+  "每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。": "Claim once a day right in the wallet: a random 0.1 – 1 BSLT, fee-free, even with an empty wallet. Note: both tiers share the same 24-hour cooldown — claiming the base tier today means no promo claim today.",
+  "推广档 · 需验证": "Promo tier · Verification required",
+  "发一条推文并验证通过后解锁，金额在 1 到 5 BSLT 之间随机。两档共用同一个 24 小时冷却，同样免手续费。": "Unlocks after you post a tweet and it passes verification: a random 1 – 5 BSLT. Both tiers share the same 24-hour cooldown; also fee-free.",
+  "发推领 1 – 5 BSLT": "Post a tweet, claim 1 – 5 BSLT",
+  "每天发一条带地址的推文，验证通过后可以在推广档领取随机 1 – 5 BSLT。顺便帮我们把这条链说出去。": "Post one tweet a day containing your address; once verified, claim a random 1 – 5 BSLT from the promo tier. It also helps get the word out about this chain.",
+  "点下面的按钮，推文会自动带上": "Tap the button below — your tweet will automatically include ",
+  "官网 basaltpq.com": "the official site basaltpq.com",
+  "和你的地址。": " and your address.",
+  "发布后复制推文链接，粘到下面的输入框，点「提交验证」。": "After posting, copy the tweet link, paste it below, and tap \"Submit verification\".",
+  "验证服务": "The verification service",
+  "自动": " automatically",
+  "抓取推文原文，核对地址、官网、发布时间和是否被用过，不需要人工审核。": " fetches the tweet text and checks the address, website, timestamp and reuse — no manual review needed.",
+  "核对通过后服务直接上链开通额度（十几秒），再回「领取」页点推广档领 1 – 5 BSLT。": "Once verified, the service grants the credit on-chain (takes ~15 seconds); then go back to the \"Claim\" tab and claim 1 – 5 BSLT from the promo tier.",
+  "打开 X 发推": "Open X to tweet",
+  "复制推文文案": "Copy tweet text",
+  "我的地址": "My address",
+  "推文链接（发布后粘贴到这里）": "Tweet link (paste after posting)",
+  "提交验证": "Submit verification",
+  "推广额度：—": "Promo credit: —",
+  "官方": "Official",
+  "域名": "Domain",
+  "代币": "Token",
+  "地址前缀": "Address prefix",
+  "节点": "Node",
+  "保存": "Save",
+  "防伪规则：验证服务自动抓取推文原文核对——正文必须同时包含": "Anti-fraud rules: the verifier fetches the tweet text and requires it to contain ",
+  "你的地址": "your address",
+  "与官网": " and the official site ",
+  "、 只出现你一个地址、是原创非转推、7 天内发布；同一条推文只能验证一次，同一个 X 账号 24 小时内只能为一个地址申请， 同一个地址 7 天内只能开通一次。链上不读推文，真正生效的是服务用热钱包为你这个地址开通的那一次推广额度。": ", no other address, an original post (not a retweet), posted within 7 days. Each tweet verifies once; each X account can apply for one address per 24 hours; each address can be granted once every 7 days. The chain does not read tweets — what counts is the promo credit the service grants your address with its hot wallet.",
+  "派生路径": "Derivation path",
+  "公钥": "Public key",
+  "地址原始字节": "Raw address bytes",
+  "显示": "Show",
+  "已加密。点「显示」并输入密码后可见，60 秒后自动隐藏。": "Encrypted. Tap \"Show\" and enter your password to view; hides automatically after 60 seconds.",
+  "确认显示": "Confirm and show",
+  "钱包是单文件网页，密码学部分编译成 WebAssembly 内嵌在页面里，零外部依赖、零网络请求。 断网也能打开，密钥不会离开这个页面。": "The wallet is a single HTML file; the cryptography is compiled to WebAssembly embedded in the page — zero external dependencies, zero network requests. It opens offline and keys never leave this page.",
+  "BASALT · 抗量子钱包": "BASALT · Post-Quantum Wallet",
+  "Language / 语言": "Language",
+  "24 个单词，空格分隔": "24 words, separated by spaces",
+  "密码，至少 8 位": "Password, at least 8 characters",
+  "再输一次": "Repeat password",
+  "解锁密码": "Unlock password",
+  "复制完整地址": "Copy full address",
+  "上一个账户": "Previous account",
+  "下一个账户": "Next account",
+  "收款地址（SS58 或 0x…）": "Recipient address (SS58 or 0x…)",
+  "金额": "Amount",
+  "资产 ID": "Asset ID",
+  "名称，如 Basalt Dollar": "Name, e.g. Basalt Dollar",
+  "符号，如 bUSD": "Symbol, e.g. bUSD",
+  "精度": "Decimals",
+  "最小余额（留空 = 0.001 个代币）": "Minimum balance (blank = 0.001 token)",
+  "数量": "Amount",
+  "收给谁，留空 = 自己": "Recipient (blank = yourself)",
+  "有效期（天）": "Valid for (days)",
+  "单笔上限 BSLT": "Per-tx cap (BSLT)",
+  "周期上限 BSLT": "Period cap (BSLT)",
+  "周期（小时）": "Period (hours)",
+  "收款白名单，每行一个地址（留空 = 不限地址）": "Recipient whitelist, one address per line (blank = any)",
+  "https://x.com/用户名/status/1234567890": "https://x.com/username/status/1234567890",
+  "助记词生成失败": "Failed to generate mnemonic",
+  "请先勾选确认已抄写助记词": "Please confirm you've written down the mnemonic first",
+  "助记词不合法": "Invalid mnemonic",
+  "导入会覆盖本地已有的钱包密文。\n如果旧助记词没有备份，替换后就再也找不回来了。\n\n确定继续？": "Importing will overwrite the wallet stored on this device.\nIf you have not backed up the old mnemonic, it cannot be recovered afterwards.\n\nContinue?",
+  "派生失败": "Key derivation failed",
+  "读取中…": "Loading…",
+  "密码至少 8 位": "Password must be at least 8 characters",
+  "两次输入不一致": "Passwords do not match",
+  "助记词已丢失，请重新创建或导入": "Mnemonic missing — please create or import a wallet",
+  "正在加密…": "Encrypting…",
+  "加密失败：": "Encryption failed: ",
+  "本地没有钱包，请重新创建或导入": "No wallet on this device — please create or import one",
+  "本地没有钱包": "No wallet on this device",
+  "请输入密码": "Please enter your password",
+  "解密中…": "Decrypting…",
+  "密码不对": "Wrong password",
+  "清除后本地密文会被删除，只能靠助记词重新导入。确定吗？": "Clearing deletes the local ciphertext; you can only restore from your mnemonic. Continue?",
+  "60 秒后自动隐藏": "Hides automatically in 60 seconds",
+  "取消": "Cancel",
+  "隐藏": "Hide",
+  "没有可复制的内容": "Nothing to copy",
+  "已复制": "Copied",
+  "复制失败，请手动选中文字复制": "Copy failed — select the text and copy manually",
+  "地址已复制": "Address copied",
+  "金额不能为空": "Amount cannot be empty",
+  "金额格式不对": "Invalid amount",
+  "地址里有非法字符": "Address contains invalid characters",
+  "地址长度不对": "Invalid address length",
+  "地址校验失败（可能打错了）": "Address checksum failed (possible typo)",
+  "已锁定，请重新解锁": "Locked — please unlock again",
+  "签名失败": "Signing failed",
+  "读取代币失败：": "Failed to load tokens: ",
+  " · 销毁中": " · destroying",
+  "继续销毁": "Finish destroy",
+  "销毁": "Destroy",
+  "链上还没有代币。展开下面「发行新代币」可以创建第一个。": "No on-chain tokens yet. Expand \"Issue new token\" below to create the first.",
+  "已领完": "Fully claimed",
+  "冷却中": "Cooling down",
+  "可领取": "Ready",
+  "已解锁": "Unlocked",
+  "未解锁": "Locked",
+  "推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT": "Promo credit: unlocked — claim 1 – 5 BSLT in the \"Claim\" tab",
+  "推广额度：未解锁。发推后等待验证。": "Promo credit: locked. Post a tweet and wait for verification.",
+  "池子已空": "Claim pool is empty",
+  "可以领取": "Ready to claim",
+  "（余额不足，减法下溢）": " (insufficient balance, subtraction underflow)",
+  "执行失败：": "Execution failed: ",
+  "交易被拒绝：": "Transaction rejected: ",
+  "未知结果 0x": "Unknown result 0x",
+  "节点未开放预演接口，已降级为提交后核对结果": "Node does not expose dry-run; falling back to post-submit verification",
+  "选中的代币不存在，刷新一下": "Selected token not found — refresh and try again",
+  "金额要大于 0": "Amount must be greater than 0",
+  "节点未连接": "Not connected to a node",
+  "余额不够": "Insufficient balance",
+  "该代币余额不够": "Insufficient token balance",
+  "签名中…": "Signing…",
+  "预演中…": "Simulating…",
+  "预演…": "Simulating…",
+  "提交中…": "Submitting…",
+  "等待上链…": "Waiting for inclusion…",
+  "交易已上链但执行失败，手续费已扣。检查收款地址或金额": "Transaction included but execution failed; the fee was charged. Check the recipient or amount.",
+  "已提交，90 秒内没看到上链，稍后点「刷新」确认": "Submitted, but not seen on-chain within 90 s. Check again with \"Refresh\" later.",
+  "发送失败：": "Send failed: ",
+  "资产 ID 要是正整数": "Asset ID must be a positive integer",
+  "名称不能为空": "Name cannot be empty",
+  "符号不能为空": "Symbol cannot be empty",
+  "精度要在 0–18 之间": "Decimals must be between 0 and 18",
+  "名称/符号最多 50 字节": "Name/symbol can be at most 50 bytes",
+  "最小余额要大于 0": "Minimum balance must be greater than 0",
+  "预演 create…": "Simulating create…",
+  "提交 create…": "Submitting create…",
+  "提交 set_metadata…": "Submitting set_metadata…",
+  "交易已上链但发行没成功，押金/手续费已扣。检查 ID 是否被占用、名称是否超长": "Transaction included but issuing failed; deposit/fees were charged. Check whether the ID is taken or the name is too long.",
+  "已提交，90 秒内没看到新代币。稍后点「刷新」确认": "Submitted, but the new token is not visible after 90 s. Check again with \"Refresh\" later.",
+  "发行失败：": "Issue failed: ",
+  "先选一个要增发的代币": "Select a token to mint first",
+  "这个代币正在销毁中，不能再增发": "This token is being destroyed and cannot be minted",
+  "数量要大于 0": "Amount must be greater than 0",
+  "交易上链但增发没成功。确认你是这个代币的 owner，且代币没在销毁中": "Transaction included but minting failed. Confirm you own the token and it is not being destroyed.",
+  "已提交，90 秒内没看到总量变化。稍后点「刷新」确认": "Submitted, but supply hasn't changed after 90 s. Check again with \"Refresh\" later.",
+  "增发失败：": "Mint failed: ",
+  "派生会话密钥失败": "Failed to derive session key",
+  "当前 RPC 拒绝会话枚举（state_getKeys 属 unsafe），只显示本机派生位 #{n} 上的会话。": "This RPC refuses session enumeration (state_getKeys is unsafe); only showing the session at local derivation index #{n}.",
+  "还没有会话密钥。创建后 agent 就能在额度内自己花钱。": "No session keys yet. Once created, your agent can spend within its limits.",
+  "已过期": "Expired",
+  "gas 不足，花不出去": "No gas — can't spend",
+  "补 1 BSLT gas": "Add 1 BSLT gas",
+  "撤销": "Revoke",
+  "地址解析失败": "Invalid address",
+  "已补 1 BSLT gas": "Added 1 BSLT gas",
+  "链上拒绝了这笔转账": "The transfer was rejected on-chain",
+  "提交了但没确认": "Submitted but not confirmed",
+  "这条链还没升级到 spec 154，不支持会话密钥": "This chain is not on spec 154 yet; session keys are unsupported",
+  "有效期要在 1–30 天之间": "Validity must be 1–30 days",
+  "周期要在 1–720 小时之间": "Period must be 1–720 hours",
+  "额度要大于 0": "Limits must be greater than 0",
+  "周期上限不能小于单笔上限": "Period cap cannot be less than the per-tx cap",
+  "白名单最多 32 个地址": "Whitelist allows at most 32 addresses",
+  "链上拒绝了这个会话，看区块详情": "The session was rejected on-chain; check the block details",
+  "提交了但没确认，稍后点刷新": "Submitted but not confirmed — refresh later",
+  "撤销后这个会话密钥立刻失效，agent 一分钱都花不出去。确定吗？": "Revoking disables this session key immediately — the agent won't be able to spend anything. Continue?",
+  "已撤销": "Revoked",
+  "链上拒绝了撤销请求": "The revocation was rejected on-chain",
+  "这个代币不在列表里，先点刷新": "This token is not in the list — tap Refresh first",
+  "只有资产的 owner 能销毁": "Only the asset owner can destroy it",
+  "标记销毁": "Mark for destruction",
+  "清理持有账户": "Clear holder accounts",
+  "清理授权": "Clear approvals",
+  "完成销毁": "Finish destruction",
+  "销毁失败：": "Destroy failed: ",
+  "这条链没有 NextAssetId 自增，ID 要自己填，不能和已有代币重复。押金 10 BSLT。": "This chain has no NextAssetId auto-increment; enter an unused ID yourself. 10 BSLT deposit.",
+  "未授权": "Unauthorized",
+  "连接中…": "Connecting…",
+  "未连接": "Disconnected",
+  "冷却中，还不能领": "Cooling down — not claimable yet",
+  "推广额度未解锁": "Promo credit is locked",
+  "领取池已经空了": "The claim pool is empty",
+  "构造交易失败": "Failed to build transaction",
+  "领取成功 +{amt} BSLT": "Claimed +{amt} BSLT",
+  "120 秒内没到账。常见原因：24 小时内已领过 / 池子已空 / 推广额度未解锁": "Not received within 120 s. Common causes: already claimed in the last 24 h / pool empty / promo credit locked",
+  "已打开 X，发完把推文链接粘到下面": "X opened — paste the tweet link below after posting",
+  "推文文案已复制": "Tweet text copied",
+  "已验证过，额度有效": "Already verified — credit is active",
+  "验证通过，额度已开通": "Verified — credit granted",
+  "推文链接格式不对，应形如 https://x.com/用户名/status/1234567890": "Invalid tweet link — expected something like https://x.com/username/status/1234567890",
+  "验证中…": "Verifying…",
+  "正在抓取推文、核对内容并上链开通额度，通常 10 – 30 秒…": "Fetching the tweet, checking it and granting the credit on-chain — usually 10–30 seconds…",
+  "连不上验证服务，请稍后再试": "Cannot reach the verification service — try again later",
+  "地址格式不对，要带 http:// 或 https://": "Invalid URL — must start with http:// or https://",
+  "已按官网参数预填，核对后点「发行」": "Prefilled from the website — review and tap \"Issue\"",
+  "已打开领取页": "Opened the Claim tab",
+  "wasm 加载失败": "Failed to load wasm",
+  "账户 #{n}": "Account #{n}",
+  "账户范围是 #0 – #{max}": "Account range is #0 – #{max}",
+  "（区块 #{n}）": " (block #{n})",
+  "— 总量 {n}": "— supply {n}",
+  "{left} 块 · {min} 分": "{left} blocks · {min} min",
+  "冷却中，还需要 <b>{left}</b> 个块（约 {min} 分钟）": "Cooling down — <b>{left}</b> blocks left (about {min} min)",
+  "推广档：未解锁。发推并通过验证后自动开通。": "Promo tier: locked. It unlocks automatically after you post a tweet and it passes verification.",
+  "推广额度已开通{blk}，但两档共用 24 小时冷却：还需 <b>{left}</b> 个块（约 {min} 分钟）才能领取。": "Promo credit is active{blk}, but both tiers share a 24-hour cooldown: <b>{left}</b> blocks left (about {min} min) before you can claim.",
+  "推广额度已开通，但领取池已空。": "Promo credit is active, but the claim pool is empty.",
+  "推广额度已开通，现在可以在上面领取 1 – 5 BSLT。": "Promo credit is active — claim 1 – 5 BSLT above now.",
+  "已验证通过，推广额度已开通{blk}；但两档共用 24 小时冷却，还需 {left} 个块（约 {min} 分钟）才能领取。": "Verified — promo credit is active{blk}; but both tiers share a 24-hour cooldown, {left} blocks (about {min} min) left before you can claim.",
+  "已验证通过：推广额度已开通{blk}，去「领取」页领取 1 – 5 BSLT。": "Verified: promo credit is active{blk}. Go to the \"Claim\" tab to claim 1 – 5 BSLT.",
+  "服务已通过并上链{blk}；链上额度可能刚写入，稍等几秒或点「刷新」再看。": "The service approved it and wrote it on-chain{blk}; the credit may take a few seconds to appear — wait or tap \"Refresh\".",
+  "已记录这条推文链接，但还没通过验证。点「提交验证」让服务自动核对。": "This tweet link is saved but not verified yet. Tap \"Submit verification\" to let the service check it.",
+  "发完推文后把链接粘到上面并点「提交验证」；服务会自动核对并上链，不需要人工审核。": "After posting, paste the link above and tap \"Submit verification\"; the service checks it and writes the credit on-chain automatically — no manual review.",
+  "（{h}）": " ({h})",
+  "{label}：链上执行失败": "{label}: execution failed on-chain",
+  "{label}：90 秒内没上链": "{label}: not on-chain within 90 seconds",
+  "手续费 {fee}": "Fee {fee}",
+  "原生币不够付手续费（需要 {fee} BSLT）": "Not enough BSLT for the fee (need {fee} BSLT)",
+  "余额不够：还要留 {fee} BSLT 付手续费": "Insufficient balance: keep {fee} BSLT for the fee",
+  "已发送 {amt} BSLT（手续费 {fee}）": "Sent {amt} BSLT (fee {fee})",
+  "已发送 {amt} {sym}（手续费 {fee}）": "Sent {amt} {sym} (fee {fee})",
+  "原生币不够：押金 {need} + 两笔手续费 {fees} BSLT": "Not enough BSLT: {need} deposit + {fees} BSLT for two fees",
+  "代币 {sym} 已发行（#{id}），押金 {need} BSLT": "Token {sym} issued (#{id}), {need} BSLT deposit",
+  "已增发 {amt} {sym}": "Minted {amt} {sym}",
+  "{n} 个": "{n} active",
+  "剩 {n} 天": "{n} days left",
+  "剩 {n} 小时": "{n} h left",
+  "{left} · 本周期剩 {quota} BSLT · 单笔 ≤ {perTx} · {gas}": "{left} · {quota} BSLT left this period · per tx ≤ {perTx} · {gas}",
+  "会话密钥已创建：{key}…": "Session key created: {key}…",
+  "销毁 {name} 会永久删除这个代币，链上余额和名称都会消失。\n押金 {refund} BSLT 会退回你的账户。\n\n不可恢复，确定吗？": "Destroying {name} permanently deletes this token; on-chain balances and metadata will be gone.\nThe {refund} BSLT deposit will be refunded to your account.\n\nThis cannot be undone. Continue?",
+  "已销毁 {name}，押金 {refund} BSLT 已退回": "Destroyed {name}; {refund} BSLT deposit refunded",
+  "链上会自动分配 ID（下一个是 #{id}），创建后自增。押金 10 BSLT，销毁资产时退还。": "The chain assigns the ID automatically (next is #{id}) and increments it after creation. 10 BSLT deposit, refunded when the asset is destroyed.",
+  "需要允许扩展访问 {rpc} 才能读链上数据。到「详情」页点节点地址，再按保存重新申请（浏览器要求授权必须由点击触发）。": "Allow the extension to access {rpc} to read on-chain data. Go to the \"Details\" tab, tap the node URL, then Save to request permission (browsers require a click).",
+  "{chain} · 块 {block} · 池内剩余 {pool} BSLT": "{chain} · block {block} · pool left {pool} BSLT",
+  "连不上节点：{err}（确认节点已启动，并带 --rpc-cors all）": "Cannot reach node: {err} (make sure the node is running with --rpc-cors all)",
+  "金额格式不对（最多 {n} 位小数）": "Invalid amount (up to {n} decimals)",
+  "最小余额格式不对（最多 {n} 位小数）": "Invalid minimum balance (up to {n} decimals)",
+  "原生币不够：押金就要 {need} BSLT（不含手续费）": "Not enough BSLT: the deposit alone is {need} BSLT (excluding fees)",
+  "余额不足：这笔要 {fee} BSLT 手续费，当前 {bal}": "Insufficient balance: this needs {fee} BSLT in fees, current {bal}",
+  "✓ 合法 · {n} 词": "✓ Valid · {n} words",
+  "✗ 校验失败（{n} 词，应为 24 词且校验和正确）": "✗ Invalid ({n} words; expected 24 words with a valid checksum)",
+  "连不上验证服务（{err}），请检查网络后重试。": "Cannot reach the verification service ({err}). Check your connection and retry.",
+  "余额不足": "Insufficient balance",
+  "这个账户是唯一的提供者，不能这么动": "This account is the only provider and cannot be moved like this",
+  "低于这个代币的最小余额，要一次转够最小余额": "Below the token's minimum balance — transfer at least the minimum",
+  "创建不了这个账户（提供者引用不够或已达上限）": "Cannot create this account (not enough provider refs or limit reached)",
+  "没有这个资产": "No such asset",
+  "这个资产或账户被冻结了": "This asset or account is frozen",
+  "该操作不支持": "Operation not supported",
+  "没法创建冻结额度": "Cannot create a hold",
+  "这笔钱被锁定，暂时不能动用": "These funds are locked and cannot be spent yet",
+  "原生币余额不足": "Insufficient BSLT balance",
+  "转完会低于最小余额（ED），账户会被销户": "Would drop below the existential deposit and close the account",
+  "这个代币的余额不够": "Insufficient token balance",
+  "对方还没有该代币账户，金额要 ≥ 最小余额": "Recipient has no account for this token; amount must be ≥ minimum balance",
+  "你不是这个代币的发行方/管理员": "You are not the issuer/admin of this token",
+  "这个资产 ID 已被占用，换一个": "This asset ID is taken — pick another",
+  "最小余额不能为 0": "Minimum balance cannot be 0",
+  "名称/符号超长或格式不合法": "Name/symbol too long or invalid",
+  "这样转会让对方账户被销毁": "This transfer would destroy the recipient's account",
+  "资产 ID 不合法": "Invalid asset ID",
+  "24 小时内已经领过一次，等冷却结束再来": "Already claimed within 24 hours — come back after the cooldown",
+  "这个地址的累计领取已达上限（5000 BSLT）": "This address has reached the lifetime claim cap (5000 BSLT)",
+  "这个区块的领取次数已满，等下一个块再试": "Claim limit for this block reached — try the next block",
+  "还没有推广额度。需要官方验证你的推文后才会开通": "No promo credit yet. It unlocks after the official verification of your tweet",
+  "推广额度已过期，重新发推等待验证": "Promo credit expired — post a new tweet and wait for verification",
+  "链上领取参数配置有误，这不是你的问题，需要链方修复": "On-chain claim config is wrong — not your fault; the chain team must fix it",
+  "这个账户的会话密钥已达上限（5 个），先撤销一个": "Session key limit reached (5) — revoke one first",
+  "这个地址已经有会话密钥了，换个密钥或先撤销": "This address already has a session key — use another key or revoke it first",
+  "找不到这个会话密钥，可能已被撤销": "Session key not found — it may have been revoked",
+  "会话密钥已过期，重新创建一个": "Session key expired — create a new one",
+  "有效期太短（最短 1 小时）": "Validity too short (minimum 1 hour)",
+  "有效期太长（最长 30 天）": "Validity too long (maximum 30 days)",
+  "这个操作不在会话密钥的允许范围内（只能转账）": "This operation is not allowed for session keys (transfers only)",
+  "收款地址不在白名单里": "Recipient is not in the whitelist",
+  "超过单笔上限": "Exceeds the per-transaction cap",
+  "超过本周期累计上限，等周期重置": "Exceeds the period cap — wait for the period to reset",
+  "白名单地址太多（最多 32 个）": "Too many whitelist addresses (max 32)",
+  "额度设置不合法：不能为 0，且周期上限不能小于单笔上限": "Invalid limits: cannot be 0, and the period cap cannot be below the per-tx cap",
+  "周期长度不能为 0": "Period length cannot be 0",
+  "会话密钥不能和主账户是同一个地址": "Session key cannot be the same address as the main account",
+  "这不是你的会话密钥": "This is not your session key",
+  "收款地址二维码": "Receive address QR code",
+  "最小余额格式不对（最多 {dec} 位小数）": "Invalid minimum balance format (at most {dec} decimals)",
+  "原生币不够：押金就要 {need} BSLT（不含手续费）": "Not enough native balance: the deposit alone needs {need} BSLT (fees excluded)"
+};
+const normZh = s => String(s).replace(/\s+/g, ' ').trim();
+function tr(zh, vars){
+  let s = zh;
+  if (LANG === 'en') {
+    if (Object.prototype.hasOwnProperty.call(EN, zh)) s = EN[zh];
+    else {
+      const k = normZh(zh);
+      if (Object.prototype.hasOwnProperty.call(EN, k)) s = EN[k];
+    }
+  }
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null) ? String(vars[k]) : m);
+  return s;
+}
+function applyI18n(root){
+  const scope = root || document.body;
+  if (!scope) return;
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode(n){
+      const p = n.parentNode;
+      if (!p) return NodeFilter.FILTER_REJECT;
+      const tag = p.nodeName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    if (n.__zh === undefined) n.__zh = n.nodeValue;
+    const raw = n.__zh;
+    const key = normZh(raw);
+    if (!key || !/[\u4e00-\u9fff]/.test(key)) continue;
+    if (LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, key)) {
+      const lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0];
+      n.nodeValue = lead + EN[key] + tail;
+    } else {
+      n.nodeValue = raw;
+    }
+  }
+  scope.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el => {
+    if (!el.__zhAttr) el.__zhAttr = {};
+    ['placeholder','title','aria-label'].forEach(a => {
+      const v = el.getAttribute(a);
+      if (v === null) return;
+      if (el.__zhAttr[a] === undefined) el.__zhAttr[a] = v;
+      const orig = el.__zhAttr[a];
+      const key = normZh(orig);
+      if (!key || !/[\u4e00-\u9fff]/.test(key)) return;
+      el.setAttribute(a, (LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, key)) ? EN[key] : orig);
+    });
+  });
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  document.title = LANG === 'en' ? 'Basalt · Post-Quantum Wallet' : 'Basalt 玄武 · 抗量子钱包';
+  const lb = $('btn-lang');
+  if (lb) {
+    lb.textContent = LANG === 'en' ? '中文' : 'EN';
+    lb.title = LANG === 'en' ? '切换到中文' : 'Switch to English';
+  }
+}
+applyI18n();
+(function bindLang(){
+  const b = $('btn-lang');
+  if (!b) return;
+  b.onclick = () => {
+    LANG = LANG === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
+    applyI18n();
+    // 动态区域重新渲染（都走 tr()，会按新语言生成）
+    try {
+      if (S.addr) {
+        render();
+        renderReceive();
+        if (S.rt) loadChain(); else loadAssets();
+        refreshAgent();
+      } else {
+        refreshTweetStatus();
+      }
+    } catch (e) { console.warn('i18n rerender', e); }
+  };
+})();
+
+
 let toastTimer = null;
 function toast(msg, isErr){
   const t = $('toast');
-  t.textContent = msg;
+  t.textContent = tr(msg);
   t.classList.toggle('err', !!isErr);
   t.classList.add('show');
   clearTimeout(toastTimer);
@@ -830,7 +1290,7 @@ function clearSecretDom(){
   $('pw-reveal').value = '';
   $('reveal-status').textContent = '—';
   $('reveal-status').className = 'pwmsg';
-  $('btn-reveal').textContent = '显示';
+  $('btn-reveal').textContent = tr('显示');
   $('import-text').value = '';
   if ($('recv-addr')) $('recv-addr').textContent = '—';
   if ($('recv-qr')) $('recv-qr').innerHTML = '';
@@ -905,8 +1365,8 @@ $('import-text').oninput = (e) => {
   const ok = W.mnemonic_validate(p, enc.length);
   W.dealloc(p, enc.length);
   $('import-status').innerHTML = ok
-    ? `<span class="ok">✓ 合法 · ${words.length} 词</span>`
-    : `✗ 校验失败（${words.length} 词，应为 24 词且校验和正确）`;
+    ? `<span class="ok">${tr('✓ 合法 · {n} 词', { n: words.length })}</span>`
+    : tr('✗ 校验失败（{n} 词，应为 24 词且校验和正确）', { n: words.length });
 };
 
 $('btn-import-go').onclick = () => {
@@ -917,8 +1377,8 @@ $('btn-import-go').onclick = () => {
   const ok = W.mnemonic_validate(p, enc.length);
   W.dealloc(p, enc.length);
   if (!ok) return toast('助记词不合法', true);
-  if (replacingWallet && !confirm(
-    '导入会覆盖本地已有的钱包密文。\n如果旧助记词没有备份，替换后就再也找不回来了。\n\n确定继续？')) return;
+  if (replacingWallet && !confirm(tr(
+    '导入会覆盖本地已有的钱包密文。\n如果旧助记词没有备份，替换后就再也找不回来了。\n\n确定继续？'))) return;
   S.mnemonic = phrase;
   // 换了一个助记词，派生账户要从 #0 重新开始
   S.index = 0;
@@ -1244,7 +1704,7 @@ function qrSvg(text){
     }
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total +
-    '" shape-rendering="crispEdges" role="img" aria-label="收款地址二维码">' +
+    '" shape-rendering="crispEdges" role="img" aria-label="' + tr('收款地址二维码') + '">' +
     '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
     '<path d="' + d + '" fill="#000000"/></svg>';
 }
@@ -1277,7 +1737,7 @@ function unlock(){
 
   $('addr-ss58').textContent = S.ss58;
   $('addr-short').textContent = S.ss58.slice(0,10) + ' ··· ' + S.ss58.slice(-6);
-  $('acct-label').textContent = '账户 #' + S.index;
+  $('acct-label').textContent = tr('账户 #{n}', { n: S.index });
   $('addr-hex').textContent = '0x' + hex(S.addr);
   $('ab-pk').textContent = W.public_key_len() + ' B';
   $('ab-sig').textContent = W.signature_len() + ' B';
@@ -1297,7 +1757,7 @@ function unlock(){
 function switchAccount(idx) {
   if (S.busy) return;
   if (idx < 0 || idx > MAX_ACCOUNT_INDEX) {
-    return toast('账户范围是 #0 – #' + MAX_ACCOUNT_INDEX, true);
+    return toast(tr('账户范围是 #0 – #{max}', { max: MAX_ACCOUNT_INDEX }), true);
   }
   if (idx === S.index && S.addr) return;
   S.index = idx;
@@ -1308,7 +1768,7 @@ function switchAccount(idx) {
   S.txNonce = 0;
   ASSETS = [];
   CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, pool:0n };
-  $('asset-list').innerHTML = '<p class="hint">读取中…</p>';
+  $('asset-list').innerHTML = '<p class="hint">' + tr('读取中…') + '</p>';
 
   unlock();                          // 用内存里的助记词重新派生
 }
@@ -1331,11 +1791,11 @@ $('btn-pw-save').onclick = async () => {
   const a = $('pw1').value, b = $('pw2').value;
   const msg = $('pw-status');
   msg.className = 'pwmsg';
-  if (a.length < 8) { msg.className = 'pwmsg err'; msg.textContent = '密码至少 8 位'; return; }
-  if (a !== b)      { msg.className = 'pwmsg err'; msg.textContent = '两次输入不一致'; return; }
-  if (!S.mnemonic)  { msg.className = 'pwmsg err'; msg.textContent = '助记词已丢失，请重新创建或导入'; return; }
+  if (a.length < 8) { msg.className = 'pwmsg err'; msg.textContent = tr('密码至少 8 位'); return; }
+  if (a !== b)      { msg.className = 'pwmsg err'; msg.textContent = tr('两次输入不一致'); return; }
+  if (!S.mnemonic)  { msg.className = 'pwmsg err'; msg.textContent = tr('助记词已丢失，请重新创建或导入'); return; }
 
-  msg.textContent = '正在加密…';
+  msg.textContent = tr('正在加密…');
   try {
     const blob = await vaultSeal(a, S.mnemonic);
     localStorage.setItem(VAULT_KEY, JSON.stringify(blob));
@@ -1344,7 +1804,7 @@ $('btn-pw-save').onclick = async () => {
     unlock();
   } catch (e) {
     msg.className = 'pwmsg err';
-    msg.textContent = '加密失败：' + (e && e.message ? e.message : e);
+    msg.textContent = tr('加密失败：') + (e && e.message ? tr(e.message) : e);
   }
 };
 
@@ -1352,11 +1812,11 @@ async function doUnlock(){
   const blob = readVault();
   const msg = $('unlock-status');
   msg.className = 'pwmsg';
-  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = '本地没有钱包，请重新创建或导入'; return; }
+  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = tr('本地没有钱包，请重新创建或导入'); return; }
   const pw = $('pw-unlock').value;
-  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = '请输入密码'; return; }
+  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = tr('请输入密码'); return; }
 
-  msg.textContent = '解密中…';
+  msg.textContent = tr('解密中…');
   try {
     S.mnemonic = await vaultOpen(pw, blob);
     $('pw-unlock').value = '';
@@ -1364,7 +1824,7 @@ async function doUnlock(){
     unlock();
   } catch {
     msg.className = 'pwmsg err';
-    msg.textContent = '密码不对';
+    msg.textContent = tr('密码不对');
   }
 }
 
@@ -1372,7 +1832,7 @@ $('btn-unlock').onclick = doUnlock;
 $('pw-unlock').onkeydown = e => { if (e.key === 'Enter') doUnlock(); };
 
 $('btn-forget').onclick = () => {
-  if (!confirm('清除后本地密文会被删除，只能靠助记词重新导入。确定吗？')) return;
+  if (!confirm(tr('清除后本地密文会被删除，只能靠助记词重新导入。确定吗？'))) return;
   stopPolling();
   localStorage.removeItem(VAULT_KEY);
   S.mnemonic = S.addr = S.pubkey = S.ss58 = null;
@@ -1389,7 +1849,7 @@ function hideMnemonic(){
   $('reveal-gate').style.display = 'none';
   $('pw-reveal').value = '';
   $('reveal-status').textContent = '—'; $('reveal-status').className = 'pwmsg';
-  $('btn-reveal').textContent = '显示';
+  $('btn-reveal').textContent = tr('显示');
   if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
 }
 
@@ -1397,7 +1857,7 @@ $('btn-reveal').onclick = () => {
   if ($('words2').style.display !== 'none') { hideMnemonic(); return; }
   $('reveal-hint').style.display = 'none';
   $('reveal-gate').style.display = 'flex';
-  $('btn-reveal').textContent = '取消';
+  $('btn-reveal').textContent = tr('取消');
   $('pw-reveal').focus();
 };
 
@@ -1405,11 +1865,11 @@ async function doReveal(){
   const blob = readVault();
   const msg = $('reveal-status');
   msg.className = 'pwmsg';
-  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = '本地没有钱包'; return; }
+  if (!blob) { msg.className = 'pwmsg err'; msg.textContent = tr('本地没有钱包'); return; }
   const pw = $('pw-reveal').value;
-  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = '请输入密码'; return; }
+  if (!pw) { msg.className = 'pwmsg err'; msg.textContent = tr('请输入密码'); return; }
 
-  msg.textContent = '解密中…';
+  msg.textContent = tr('解密中…');
   try {
     const phrase = await vaultOpen(pw, blob);
     $('pw-reveal').value = '';
@@ -1418,12 +1878,12 @@ async function doReveal(){
     $('words2').style.display = '';
     revealedPhrase = phrase;
     $('btn-copy-mnemonic').style.display = '';
-    $('btn-reveal').textContent = '隐藏';
+    $('btn-reveal').textContent = tr('隐藏');
     toast('60 秒后自动隐藏');
     revealTimer = setTimeout(hideMnemonic, 60000);
   } catch {
     msg.className = 'pwmsg err';
-    msg.textContent = '密码不对';
+    msg.textContent = tr('密码不对');
   }
 }
 
@@ -1455,7 +1915,7 @@ async function copyText(text, okMsg){
     try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
   }
   if (!ok) ok = legacyCopy(text);
-  toast(ok ? (okMsg || '已复制') : '复制失败，请手动选中文字复制', !ok);
+  toast(ok ? (okMsg || tr('已复制')) : tr('复制失败，请手动选中文字复制'), !ok);
 }
 
 $('btn-copy').onclick = () => copyText(S.ss58, '地址已复制');
@@ -1629,7 +2089,7 @@ function parseToken(str, dec) {
   const t = String(str).trim().replace(/,/g, '');
   if (!t) throw new Error('金额不能为空');
   const re = new RegExp('^\\d+(\\.\\d{0,' + dec + '})?$|^\\.\\d{1,' + dec + '}$');
-  if (!re.test(t)) throw new Error('金额格式不对（最多 ' + dec + ' 位小数）');
+  if (!re.test(t)) throw new Error(tr('金额格式不对（最多 {n} 位小数）', { n: dec }));
   const [i, f = ''] = t.split('.');
   return BigInt(i || '0') * (10n ** BigInt(dec)) + BigInt((f + '0'.repeat(dec)).slice(0, dec) || '0');
 }
@@ -1668,7 +2128,7 @@ let NEXT_ASSET_ID = 1;
 async function loadAssets() {
   const box = $('asset-list');
   if (!S.addr || !S.rt) {
-    box.innerHTML = '<p class="hint">连上节点后显示链上代币。</p>';
+    box.innerHTML = '<p class="hint">' + tr('连上节点后显示链上代币。') + '</p>';
     return;
   }
   try {
@@ -1727,7 +2187,7 @@ async function loadAssets() {
       : (out.length ? Math.max(...out.map(a => a.id)) + 1 : 1);
     renderAssets();
   } catch (e) {
-    box.innerHTML = '<p class="hint">读取代币失败：' + esc(e.message || e) + '</p>';
+    box.innerHTML = '<p class="hint">' + esc(tr('读取代币失败：') + tr(e.message || e)) + '</p>';
   }
 }
 
@@ -1745,14 +2205,14 @@ function renderAssets() {
         return `
         <div class="arow">
           <span class="sym">${esc(a.symbol || '—')}</span>
-          <span class="nm">${esc(a.name || '')} <span class="id">#${a.id}${destroying ? ' · 销毁中' : ''}</span></span>
+          <span class="nm">${esc(a.name || '')} <span class="id">#${a.id}${destroying ? tr(' · 销毁中') : ''}</span></span>
           <span class="bal">${fmtToken(a.balance, a.decimals)}</span>
-          ${mine ? `<button class="copy" data-destroy="${a.id}">${destroying ? '继续销毁' : '销毁'}</button>` : ''}
+          ${mine ? `<button class="copy" data-destroy="${a.id}">${destroying ? tr('继续销毁') : tr('销毁')}</button>` : ''}
         </div>`;
       }).join('')
-    : '<p class="hint">链上还没有代币。展开下面「发行新代币」可以创建第一个。</p>';
+    : '<p class="hint">' + tr('链上还没有代币。展开下面「发行新代币」可以创建第一个。') + '</p>';
 
-  sel.innerHTML = '<option value="native">BSLT（原生）</option>' +
+  sel.innerHTML = '<option value="native">' + tr('BSLT（原生）') + '</option>' +
     ASSETS.map(a => `<option value="a${a.id}">${esc(a.symbol || '#' + a.id)} — ${esc(a.name || '')}</option>`).join('');
   sel.value = ASSETS.some(a => 'a' + a.id === keep) ? keep : 'native';
 
@@ -1761,8 +2221,8 @@ function renderAssets() {
   const keepMint = mid.value;
   const mine = ASSETS.filter(a => !!a.owner && hex(a.owner) === me && a.status !== 2);
   mid.innerHTML = mine.length
-    ? mine.map(a => `<option value="${a.id}">${esc(a.symbol || '#' + a.id)} — 总量 ${fmtToken(a.supply, a.decimals)}</option>`).join('')
-    : '<option value="">还没有可增发的代币</option>';
+    ? mine.map(a => `<option value="${a.id}">${esc(a.symbol || '#' + a.id)} ${tr('— 总量 {n}', { n: fmtToken(a.supply, a.decimals) })}</option>`).join('')
+    : '<option value="">' + tr('还没有可增发的代币') + '</option>';
   if (mine.some(a => String(a.id) === keepMint)) mid.value = keepMint;
   $('btn-mint').disabled = mine.length === 0;
 }
@@ -1809,11 +2269,11 @@ function render(){
 
   $('bal').innerHTML = fmt(CHAIN.free) + '<small>BSLT</small>';
   const exhausted = CHAIN.pool === 0n || headroom() === 0n;
-  $('range-base').textContent = exhausted ? '—' : (ready ? `${fmtShort(bLo)} – ${fmtShort(bHi)}` : '冷却中');
+  $('range-base').textContent = exhausted ? '—' : (ready ? `${fmtShort(bLo)} – ${fmtShort(bHi)}` : tr('冷却中'));
   $('claimed').textContent = fmtShort(CHAIN.claimed);
-  $('cooldown').textContent = left === 0 ? '可领取'
-    : `${left} 块 · ${Math.ceil(left * BLOCK_SECS / 60)} 分`;
-  $('promo-state').textContent = promoLive() ? '已解锁' : '未解锁';
+  $('cooldown').textContent = left === 0 ? tr('可领取')
+    : tr('{left} 块 · {min} 分', { left, min: Math.ceil(left * BLOCK_SECS / 60) });
+  $('promo-state').textContent = promoLive() ? tr('已解锁') : tr('未解锁');
 
   const pct = CHAIN.lastBlock === null ? 100
     : Math.max(0, Math.min(100, (1 - left / COOLDOWN_BLOCKS) * 100));
@@ -1821,7 +2281,7 @@ function render(){
 
   // 池子空了或累计达上限时，不要显示「0 – 0」这种倒挂区间，直接说已领完
   const rangeHtml = (lo, hi) => exhausted
-    ? '<span style="font-size:13px;color:var(--mute)">已领完</span>'
+    ? '<span style="font-size:13px;color:var(--mute)">' + tr('已领完') + '</span>'
     : `${fmtShort(lo)}<em>–</em>${fmtShort(hi)} <span style="font-size:12px;color:var(--mute)">BSLT</span>`;
   $('claim-range-base').innerHTML = rangeHtml(bLo, bHi);
   $('claim-range-promo').innerHTML = rangeHtml(pLo, pHi);
@@ -1832,12 +2292,27 @@ function render(){
   $('btn-send').disabled = S.busy || !S.rt;
 
   $('promo-hint').textContent = promoLive()
-    ? '推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT'
-    : '推广额度：未解锁。发推后等待验证。';
+    ? tr('推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT')
+    : tr('推广额度：未解锁。发推后等待验证。');
 
   $('claim-note').innerHTML = left > 0
-    ? `冷却中，还需要 <b>${left}</b> 个块（约 ${Math.ceil(left * BLOCK_SECS / 60)} 分钟）`
-    : (CHAIN.pool === 0n ? '池子已空' : '可以领取');
+    ? tr('冷却中，还需要 <b>{left}</b> 个块（约 {min} 分钟）', { left, min: Math.ceil(left * BLOCK_SECS / 60) })
+    : (CHAIN.pool === 0n ? tr('池子已空') : tr('可以领取'));
+
+  // 推广档提示：额度已开通但冷却未结束时，说清楚是「两档共用 24 小时冷却」而不是验证没生效
+  const pn = $('promo-note');
+  if (pn) {
+    if (!promoLive()) {
+      pn.textContent = tr('推广档：未解锁。发推并通过验证后自动开通。');
+    } else if (left > 0) {
+      pn.innerHTML = tr('推广额度已开通{blk}，但两档共用 24 小时冷却：还需 <b>{left}</b> 个块（约 {min} 分钟）才能领取。',
+        { blk: CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '', left, min: Math.ceil(left * BLOCK_SECS / 60) });
+    } else if (CHAIN.pool <= 0n || headroom() <= 0n) {
+      pn.textContent = tr('推广额度已开通，但领取池已空。');
+    } else {
+      pn.textContent = tr('推广额度已开通，现在可以在上面领取 1 – 5 BSLT。');
+    }
+  }
   refreshTweetStatus();
 }
 
@@ -2091,16 +2566,16 @@ function decodeDispatchError(b, off) {
     const ename = table && table[code] ? table[code] : ('#' + code);
     const hint = PALLET_ERROR_HINTS[p + ':' + code];
     const pn = PALLET_NAMES[p] || ('pallet#' + p);
-    return `${pn}.${ename}` + (hint ? `（${hint}）` : '');
+    return `${pn}.${ename}` + (hint ? tr('（{h}）', { h: tr(hint) }) : '');
   }
   if (i === 7) {
     const t = TOKEN_ERROR_NAMES[b[off + 1]] || ('#' + b[off + 1]);
     const h = TOKEN_ERROR_HINTS[t];
-    return 'Token.' + t + (h ? `（${h}）` : '');
+    return 'Token.' + t + (h ? tr('（{h}）', { h: tr(h) }) : '');
   }
   if (i === 8) {
     const t = ARITH_ERROR_NAMES[b[off + 1]] || ('#' + b[off + 1]);
-    return 'Arithmetic.' + t + (t === 'Underflow' ? '（余额不足，减法下溢）' : '');
+    return 'Arithmetic.' + t + (t === 'Underflow' ? tr('（余额不足，减法下溢）') : '');
   }
   if (i === 9) return 'Transactional.' + (TXN_ERROR_NAMES[b[off + 1]] || '#' + b[off + 1]);
   return DISPATCH_ERROR_NAMES[i] || ('#' + i);
@@ -2113,9 +2588,9 @@ function decodeDispatchError(b, off) {
 function decodeApplyResult(hexStr) {
   const b = fromHex(hexStr);
   if (b.length >= 2 && b[0] === 0 && b[1] === 0) return null;
-  if (b.length >= 2 && b[0] === 0 && b[1] === 1) return '执行失败：' + decodeDispatchError(b, 2);
-  if (b.length >= 2 && b[0] === 1) return '交易被拒绝：' + decodeDispatchError(b, 1);
-  return '未知结果 0x' + hex(b.slice(0, 8));
+  if (b.length >= 2 && b[0] === 0 && b[1] === 1) return tr('执行失败：') + decodeDispatchError(b, 2);
+  if (b.length >= 2 && b[0] === 1) return tr('交易被拒绝：') + decodeDispatchError(b, 1);
+  return tr('未知结果 0x') + hex(b.slice(0, 8));
 }
 
 /* 组帧（不提交）。nonce 可覆盖，用于连发多笔。
@@ -2260,8 +2735,8 @@ async function submitCall(call, label, check) {
   const hash = await submitFramed(framed);
   console.log(label, hash);
   const st = await waitTx(nonceBefore, check || null);
-  if (st === 'failed') throw new Error(label + '：链上执行失败');
-  if (st === 'timeout') throw new Error(label + '：90 秒内没上链');
+  if (st === 'failed') throw new Error(tr('{label}：链上执行失败', { label: tr(label) }));
+  if (st === 'timeout') throw new Error(tr('{label}：90 秒内没上链', { label: tr(label) }));
   return hash;
 }
 
@@ -2288,7 +2763,7 @@ async function doSend(){
 
   S.busy = true; render();
   const btn = $('btn-send');
-  btn.textContent = '签名中…';
+  btn.textContent = tr('签名中…');
   try {
     // 原生币：Balances.transfer_keep_alive(dest: MultiAddress, compact amount)
     // 代币：  Assets.transfer_keep_alive(id: u32, dest: MultiAddress, compact amount)
@@ -2304,21 +2779,21 @@ async function doSend(){
     const destAssetBefore = !isNative ? await readAssetBalance(asset.id, dest) : 0n;
     const startBlock = isNative ? parseInt((await rpc('chain_getHeader', [])).number, 16) : 0;
 
-    btn.textContent = '预演中…';
+    btn.textContent = tr('预演中…');
     const framed = buildExtrinsic(call);
     const fee = await dryRunExtrinsic(framed);     // 真失败在这里就抛人话错误，不提交
-    $('send-fee').textContent = '手续费 ' + fmt(fee, 6);
+    $('send-fee').textContent = tr('手续费 {fee}', { fee: fmt(fee, 6) });
 
     // 手续费按链上实际收取的算，不再拍一个 0.01 的估值
-    if (fee > CHAIN.free) throw new Error('原生币不够付手续费（需要 ' + fmt(fee, 6) + ' BSLT）');
+    if (fee > CHAIN.free) throw new Error(tr('原生币不够付手续费（需要 {fee} BSLT）', { fee: fmt(fee, 6) }));
     if (isNative && amount + fee > CHAIN.free) {
-      throw new Error('余额不够：还要留 ' + fmt(fee, 6) + ' BSLT 付手续费');
+      throw new Error(tr('余额不够：还要留 {fee} BSLT 付手续费', { fee: fmt(fee, 6) }));
     }
 
     const nonceBefore = S.txNonce;
-    btn.textContent = '提交中…';
+    btn.textContent = tr('提交中…');
     const hash = await submitFramed(framed);
-    btn.textContent = '等待上链…';
+    btn.textContent = tr('等待上链…');
     console.log('tx hash', hash, 'fee', fee.toString());
 
     const st = await waitTx(nonceBefore, isNative
@@ -2328,8 +2803,8 @@ async function doSend(){
     if (st === 'ok') {
       render();
       toast(isNative
-        ? `已发送 ${fmt(amount)} BSLT（手续费 ${fmt(fee, 6)}）`
-        : `已发送 ${fmtToken(amount, asset.decimals)} ${asset.symbol || '#' + asset.id}（手续费 ${fmt(fee, 6)}）`);
+        ? tr('已发送 {amt} BSLT（手续费 {fee}）', { amt: fmt(amount), fee: fmt(fee, 6) })
+        : tr('已发送 {amt} {sym}（手续费 {fee}）', { amt: fmtToken(amount, asset.decimals), sym: asset.symbol || '#' + asset.id, fee: fmt(fee, 6) }));
       $('send-to').value = ''; $('send-amt').value = '';
     } else if (st === 'failed') {
       // 上链了但没到账：手续费已经扣掉，必须说清楚，不能报「已发送」
@@ -2339,10 +2814,10 @@ async function doSend(){
     }
     await loadAssets();
   } catch (e) {
-    toast('发送失败：' + (e.message || e), true);
+    toast(tr('发送失败：') + tr(e.message || e), true);
   } finally {
     S.busy = false;
-    btn.textContent = '发送';
+    btn.textContent = tr('发送');
     render();
   }
 }
@@ -2400,32 +2875,32 @@ async function doCreateAsset() {
     minBalance = minStr
       ? parseToken(minStr, dec)
       : 10n ** BigInt(Math.max(dec - 3, 0));
-  } catch (e) { return toast('最小余额格式不对（最多 ' + dec + ' 位小数）', true); }
+  } catch (e) { return toast(tr('最小余额格式不对（最多 {dec} 位小数）', { dec }), true); }
   if (minBalance <= 0n) return toast('最小余额要大于 0', true);
 
   const metaDeposit = META_BASE + META_PER_BYTE * BigInt(nb.length + sb.length);
   const need = ASSET_DEPOSIT + metaDeposit;
   if (CHAIN.free <= need) {
-    return toast('原生币不够：押金就要 ' + fmt(need) + ' BSLT（不含手续费）', true);
+    return toast(tr('原生币不够：押金就要 {need} BSLT（不含手续费）', { need: fmt(need) }), true);
   }
 
   S.busy = true; render();
   const btn = $('btn-create-asset');
-  btn.textContent = '签名中…';
+  btn.textContent = tr('签名中…');
   try {
     // create(id, admin: MultiAddress, min_balance: u128，**不是** compact)
     const callCreate = cat(
       new Uint8Array([PALLET_ASSETS, ASSET_CREATE]),
       u32le(id), new Uint8Array([0x00]), S.addr, bytesLE(minBalance, 16),
     );
-    btn.textContent = '预演 create…';
+    btn.textContent = tr('预演 create…');
     const framedCreate = buildExtrinsic(callCreate);
     // ID 被占用 / 最小余额为 0 / 余额不足押金，都会在这里直接报出来
     const feeCreate = await dryRunExtrinsic(framedCreate);
 
     if (need + feeCreate * 2n > CHAIN.free) {
-      throw new Error('原生币不够：押金 ' + fmt(need) + ' + 两笔手续费 ' +
-        fmt(feeCreate * 2n, 6) + ' BSLT');
+      throw new Error(tr('原生币不够：押金 {need} + 两笔手续费 {fees} BSLT',
+        { need: fmt(need), fees: fmt(feeCreate * 2n, 6) }));
     }
 
     // set_metadata 没法预演——create 还没上链，资产还不存在。
@@ -2439,12 +2914,12 @@ async function doCreateAsset() {
 
     // 两笔连着发：create 用 nonce n，set_metadata 用 nonce n+1
     const nonceBefore = S.txNonce;
-    btn.textContent = '提交 create…';
+    btn.textContent = tr('提交 create…');
     await submitFramed(framedCreate);
-    btn.textContent = '提交 set_metadata…';
+    btn.textContent = tr('提交 set_metadata…');
     await submitFramed(framedMeta);
 
-    btn.textContent = '等待上链…';
+    btn.textContent = tr('等待上链…');
     // 原来固定等 6 秒就刷新，但这条链 12 秒一个块 —— 大概率还没进块就弹
     // 「已发行」，资产列表里却是空的。改成等 Metadata 真的读得到。
     const st = await waitTx(nonceBefore, async () => !!(await readAssetMeta(id)), 30, 2);
@@ -2453,17 +2928,17 @@ async function doCreateAsset() {
     if (st === 'ok') {
       $('new-id').value = ''; $('new-name').value = ''; $('new-symbol').value = '';
       $('new-min').value = '';                     // new-dec 有默认值 12，不动
-      toast(`代币 ${symbol} 已发行（#${id}），押金 ${fmt(need)} BSLT`);
+      toast(tr('代币 {sym} 已发行（#{id}），押金 {need} BSLT', { sym: symbol, id, need: fmt(need) }));
     } else if (st === 'failed') {
       toast('交易已上链但发行没成功，押金/手续费已扣。检查 ID 是否被占用、名称是否超长', true);
     } else {
       toast('已提交，90 秒内没看到新代币。稍后点「刷新」确认', true);
     }
   } catch (e) {
-    toast('发行失败：' + (e.message || e), true);
+    toast(tr('发行失败：') + tr(e.message || e), true);
   } finally {
     S.busy = false;
-    btn.textContent = '发行';
+    btn.textContent = tr('发行');
     render();
   }
 }
@@ -2493,7 +2968,7 @@ async function doMintAsset() {
   const btn = $('btn-mint');
   const label = btn.textContent;
   S.busy = true;
-  btn.textContent = '签名中…';
+  btn.textContent = tr('签名中…');
   try {
     const before = (await readAssetDetail(id))?.supply ?? 0n;
     // mint(id: u32, beneficiary: MultiAddress, compact amount)
@@ -2502,13 +2977,13 @@ async function doMintAsset() {
       u32le(id), new Uint8Array([0x00]), to, compactU(amount),
     );
     const framed = buildExtrinsic(call);
-    btn.textContent = '预演…';
+    btn.textContent = tr('预演…');
     await dryRunExtrinsic(framed);
 
     const nonceBefore = S.txNonce;
-    btn.textContent = '提交中…';
+    btn.textContent = tr('提交中…');
     await submitFramed(framed);
-    btn.textContent = '等待上链…';
+    btn.textContent = tr('等待上链…');
     // 判定标准是链上总量真的涨了，不看 toast
     const st = await waitTx(nonceBefore, async () => {
       const d = await readAssetDetail(id);
@@ -2518,14 +2993,14 @@ async function doMintAsset() {
     await loadAssets();
     if (st === 'ok') {
       $('mint-amount').value = ''; $('mint-to').value = '';
-      toast(`已增发 ${fmtToken(amount, a.decimals)} ${a.symbol || '#' + id}`);
+      toast(tr('已增发 {amt} {sym}', { amt: fmtToken(amount, a.decimals), sym: a.symbol || '#' + id }));
     } else if (st === 'failed') {
       toast('交易上链但增发没成功。确认你是这个代币的 owner，且代币没在销毁中', true);
     } else {
       toast('已提交，90 秒内没看到总量变化。稍后点「刷新」确认', true);
     }
   } catch (e) {
-    toast('增发失败：' + (e.message || e), true);
+    toast(tr('增发失败：') + tr(e.message || e), true);
   } finally {
     S.busy = false;
     btn.textContent = label;
@@ -2639,10 +3114,10 @@ async function listAgentSessions(owner) {
 
 function renderAgentSessions(list) {
   const box = $('agent-list');
-  $('agent-summary').textContent = list.length ? list.length + ' 个' : '未创建';
-  const note = AGENT_ENUM_OK ? '' : '<p class="hint" style="color:var(--x)">当前 RPC 拒绝会话枚举（state_getKeys 属 unsafe），只显示本机派生位 #' + AGENT_KEY_INDEX + ' 上的会话。</p>';
+  $('agent-summary').textContent = list.length ? tr('{n} 个', { n: list.length }) : tr('未创建');
+  const note = AGENT_ENUM_OK ? '' : '<p class="hint" style="color:var(--x)">' + tr('当前 RPC 拒绝会话枚举（state_getKeys 属 unsafe），只显示本机派生位 #{n} 上的会话。', { n: AGENT_KEY_INDEX }) + '</p>';
   if (!list.length) {
-    box.innerHTML = note + '<p class="hint">还没有会话密钥。创建后 agent 就能在额度内自己花钱。</p>';
+    box.innerHTML = note + '<p class="hint">' + tr('还没有会话密钥。创建后 agent 就能在额度内自己花钱。') + '</p>';
     return;
   }
   const now = S.block || 0;
@@ -2650,23 +3125,23 @@ function renderAgentSessions(list) {
     const expired = now >= s.expiresAt;
     const hours = Math.round((s.expiresAt - now) / BLOCKS_PER_HOUR);
     const left = expired
-      ? '已过期'
-      : '剩 ' + (hours >= 24 ? Math.floor(hours / 24) + ' 天' : hours + ' 小时');
+      ? tr('已过期')
+      : (hours >= 24 ? tr('剩 {n} 天', { n: Math.floor(hours / 24) }) : tr('剩 {n} 小时', { n: hours }));
     const quota = s.windowLimit > s.spent ? s.windowLimit - s.spent : 0n;
     const noGas = s.gas < UNIT / 1000n;
     // 会话密钥是 execute 的签名者，手续费从它自己账上扣。
     // gas 不够就一分钱都花不出去，所以这里必须给一个一键补 gas 的入口。
     const gasTag = noGas
-      ? '<b style="color:var(--danger)">gas 不足，花不出去</b>'
+      ? '<b style="color:var(--danger)">' + tr('gas 不足，花不出去') + '</b>'
       : 'gas ' + fmt(s.gas);
     return `
       <div class="arow" style="flex-wrap:wrap;gap:6px">
         <span class="sym">${esc(s.ss58.slice(0, 6))}</span>
         <span class="nm" style="flex:1 1 100%;font-size:12px;color:var(--mute)">
-          ${esc(left)} · 本周期剩 ${fmt(quota)} BSLT · 单笔 ≤ ${fmt(s.perTx)} · ${gasTag}
+          ${tr('{left} · 本周期剩 {quota} BSLT · 单笔 ≤ {perTx} · {gas}', { left: esc(left), quota: fmt(quota), perTx: fmt(s.perTx), gas: gasTag })}
         </span>
-        ${noGas ? `<button class="copy" data-fund="${esc(s.ss58)}">补 1 BSLT gas</button>` : ''}
-        <button class="copy" data-revoke="${esc(s.ss58)}">撤销</button>
+        ${noGas ? `<button class="copy" data-fund="${esc(s.ss58)}">${tr('补 1 BSLT gas')}</button>` : ''}
+        <button class="copy" data-revoke="${esc(s.ss58)}">${tr('撤销')}</button>
       </div>`;
   }).join('');
   box.querySelectorAll('[data-revoke]').forEach(b => {
@@ -2737,7 +3212,7 @@ async function doCreateAgent() {
   const btn = $('btn-agent-create');
   const label = btn.textContent;
   S.busy = true;
-  btn.textContent = '签名中…';
+  btn.textContent = tr('签名中…');
   try {
     const key = deriveAgentKey(AGENT_KEY_INDEX);
     const now = S.block || 0;
@@ -2758,18 +3233,18 @@ async function doCreateAgent() {
     // 说不清原因的 `Other`。这里先查一次手续费，把话说明白。
     const fee = await queryFee(framed);
     if (fee > 0n && (CHAIN.free || 0n) < fee) {
-      throw new Error('余额不足：这笔要 ' + fmt(fee) + ' BSLT 手续费，当前 ' + fmt(CHAIN.free || 0n));
+      throw new Error(tr('余额不足：这笔要 {fee} BSLT 手续费，当前 {bal}', { fee: fmt(fee), bal: fmt(CHAIN.free || 0n) }));
     }
     await dryRunExtrinsic(framed);
     const nonceBefore = S.txNonce;
 
-    btn.textContent = '提交中…';
+    btn.textContent = tr('提交中…');
     await submitFramed(framed);
-    btn.textContent = '等待上链…';
+    btn.textContent = tr('等待上链…');
 
     const st = await waitTx(nonceBefore, async () => !!(await readAgentSession(S.addr, key.addr)));
     if (st === 'ok') {
-      toast('会话密钥已创建：' + key.ss58.slice(0, 8) + '…');
+      toast(tr('会话密钥已创建：{key}…', { key: key.ss58.slice(0, 8) }));
       await loadChain();
       await refreshAgent();
     } else {
@@ -2785,7 +3260,7 @@ async function doCreateAgent() {
 
 async function doRevokeAgent(ss58) {
   if (S.busy) return;
-  if (!confirm('撤销后这个会话密钥立刻失效，agent 一分钱都花不出去。确定吗？')) return;
+  if (!confirm(tr('撤销后这个会话密钥立刻失效，agent 一分钱都花不出去。确定吗？'))) return;
   let agent;
   try { agent = decodeAddress(ss58); } catch (e) { return toast('地址解析失败', true); }
 
@@ -2828,9 +3303,9 @@ async function doDestroyAsset(id) {
 
   const refund = a.deposit + (a.metaDeposit || 0n);
   const name = a.symbol || ('#' + id);
-  if (!confirm(
-    `销毁 ${name} 会永久删除这个代币，链上余额和名称都会消失。\n` +
-    `押金 ${fmt(refund)} BSLT 会退回你的账户。\n\n不可恢复，确定吗？`)) return;
+  if (!confirm(tr(
+    '销毁 {name} 会永久删除这个代币，链上余额和名称都会消失。\n押金 {refund} BSLT 会退回你的账户。\n\n不可恢复，确定吗？',
+    { name, refund: fmt(refund) }))) return;
 
   S.busy = true; render();
   try {
@@ -2874,9 +3349,9 @@ async function doDestroyAsset(id) {
       async () => !(await readAssetDetail(id)),
     );
 
-    toast(`已销毁 ${name}，押金 ${fmt(refund)} BSLT 已退回`);
+    toast(tr('已销毁 {name}，押金 {refund} BSLT 已退回', { name, refund: fmt(refund) }));
   } catch (e) {
-    toast('销毁失败：' + (e.message || e), true);
+    toast(tr('销毁失败：') + tr(e.message || e), true);
   } finally {
     S.busy = false;
     await loadChain();
@@ -2900,15 +3375,13 @@ $('create-box').addEventListener('toggle', async (e) => {
       inp.readOnly = true;
       inp.style.opacity = '.65';
       $('btn-next-id').style.display = 'none';
-      $('create-note').textContent =
-        '链上会自动分配 ID（下一个是 #' + nextFromChain + '），创建后自增。押金 10 BSLT，销毁资产时退还。';
+      $('create-note').textContent = tr('链上会自动分配 ID（下一个是 #{id}），创建后自增。押金 10 BSLT，销毁资产时退还。', { id: nextFromChain });
     } else {
       inp.readOnly = false;
       inp.style.opacity = '';
       $('btn-next-id').style.display = '';
       if (!inp.value.trim()) inp.value = String(NEXT_ASSET_ID);
-      $('create-note').textContent =
-        '这条链没有 NextAssetId 自增，ID 要自己填，不能和已有代币重复。押金 10 BSLT。';
+      $('create-note').textContent = tr('这条链没有 NextAssetId 自增，ID 要自己填，不能和已有代币重复。押金 10 BSLT。');
     }
   } catch (err) { /* 读不到就保持默认可编辑，交给 dryRun 兜底 */ }
 });
@@ -2937,13 +3410,12 @@ async function ensureHostPermission() {
 async function loadChain(){
   try {
     if (!(await ensureHostPermission())) {
-      $('nettxt').textContent = '未授权';
-      $('chainnote').textContent = '需要允许扩展访问 ' + S.rpc +
-        ' 才能读链上数据。到「详情」页点节点地址，再按保存重新申请（浏览器要求授权必须由点击触发）。';
+      $('nettxt').textContent = tr('未授权');
+      $('chainnote').textContent = tr('需要允许扩展访问 {rpc} 才能读链上数据。到「详情」页点节点地址，再按保存重新申请（浏览器要求授权必须由点击触发）。', { rpc: S.rpc });
       hostPermDone = false;
       return false;
     }
-    $('nettxt').textContent = '连接中…';
+    $('nettxt').textContent = tr('连接中…');
     S.rt = await rpc('state_getRuntimeVersion', []);
     S.chain = await rpc('system_chain', []);
     S.genesis = await rpc('chain_getBlockHash', [0]);
@@ -2959,8 +3431,8 @@ async function loadChain(){
               promoGranted: c.promoGranted, pool: pool.free };
     render();
 
-    $('chainnote').textContent =
-      `${S.chain} · 块 ${S.block} · 池内剩余 ${fmt(pool.free, 0)} BSLT`;
+    $('chainnote').textContent = tr('{chain} · 块 {block} · 池内剩余 {pool} BSLT',
+      { chain: S.chain, block: S.block, pool: fmt(pool.free, 0) });
     $('netdot').classList.add('on');
     $('nettxt').textContent = S.chain;
     $('rpc-url').textContent = S.rpc;
@@ -2968,9 +3440,8 @@ async function loadChain(){
     return true;
   } catch (e) {
     $('netdot').classList.remove('on');
-    $('nettxt').textContent = '未连接';
-    $('chainnote').textContent = '连不上节点：' + e.message +
-      '（确认节点已启动，并带 --rpc-cors all）';
+    $('nettxt').textContent = tr('未连接');
+    $('chainnote').textContent = tr('连不上节点：{err}（确认节点已启动，并带 --rpc-cors all）', { err: e.message });
     $('rpc-url').textContent = S.rpc;
     return false;
   }
@@ -3011,7 +3482,7 @@ async function doClaim(promoted){
 
   const btn = promoted ? $('btn-claim-promo') : $('btn-claim-base');
   const label = btn.textContent;
-  btn.textContent = '签名中…';
+  btn.textContent = tr('签名中…');
 
   try {
     // 领取是无签名调用：链上按地址发钱，不需要 nonce、不需要签名、不扣手续费。
@@ -3026,23 +3497,23 @@ async function doClaim(promoted){
     // 推广额度未解锁 / 本块名额已满」的真实原因 —— 否则用户只能看到一句
     // 「没到账」，而 FreeClaim 那 7 条人话错误表永远用不上。
     // 节点不开放时会自动降级（DRYRUN_OK=false），不阻塞提交。
-    btn.textContent = '预演中…';
+    btn.textContent = tr('预演中…');
     await dryRunExtrinsic(fromHex(xt));
 
     // 基线必须在**提交之前**读。原来放在提交之后：出块极快时基线已包含本次
     // 发放额，`now > before` 永不成立，必然误报 120 秒超时。
     const before = (await readAccount(S.addr)).free;
 
-    btn.textContent = '提交中…';
+    btn.textContent = tr('提交中…');
     await rpc('author_submitExtrinsic', [xt]);
 
-    btn.textContent = '等待上链…';
+    btn.textContent = tr('等待上链…');
     // 无签名交易不消耗 nonce，所以只能靠余额变化判定（beforeNonce 传 null）。
     // 12s 一个块，正常两三个块到账；给足 120 秒。
     const st = await waitTx(null, async () => (await readAccount(S.addr)).free > before, 40);
     if (st === 'ok') {
       const got = (await readAccount(S.addr)).free - before;
-      toast(`领取成功 +${fmt(got)} BSLT`);
+      toast(tr('领取成功 +{amt} BSLT', { amt: fmt(got) }));
     } else {
       toast('120 秒内没到账。常见原因：24 小时内已领过 / 池子已空 / 推广额度未解锁', true);
     }
@@ -3064,13 +3535,14 @@ $('btn-claim-promo').onclick = () => doClaim(true);
    社区：发推
    ============================================================ */
 function tweetText(){
+  // 推文固定英文（X 上受众更广）；验证服务只要求正文含地址和 basaltpq.com
   return [
-    '我在领取抗量子 L1 公链 Basalt（玄武）的免费代币 BSLT。',
+    'Claiming free BSLT on Basalt — the post-quantum L1 blockchain.',
     '',
-    '官网：https://basaltpq.com',
-    `地址：${S.ss58}`,
+    'Website: https://basaltpq.com',
+    `Address: ${S.ss58}`,
     '',
-    '#Basalt #抗量子',
+    '#Basalt #PostQuantum',
   ].join('\n');
 }
 
@@ -3102,27 +3574,67 @@ function parseTweetUrl(u){
 function savedTweet(){
   try { return JSON.parse(localStorage.getItem(TWEET_KEY) || 'null'); } catch (e) { return null; }
 }
+/* 验证服务返回的是中文 message/error；英文模式下按 code 映射，避免中英混排 */
+const VERIFY_ERR_EN = {
+  TWEET_NOT_FOUND: 'Tweet not found (deleted, private, or wrong link).',
+  TWEET_FETCH_FAILED: 'Could not fetch the tweet right now — try again later.',
+  TWEET_AUTHOR_MISMATCH: 'The tweet author does not match the link. Paste the link to your own tweet.',
+  TWEET_IS_RETWEET: 'This is a retweet. Post your own original tweet (retweets do not count).',
+  MISSING_ADDRESS: 'No valid Basalt address found in the tweet. Make sure your full address is included.',
+  MULTIPLE_ADDRESSES: 'The tweet contains multiple wallet addresses. Keep only your own.',
+  ADDRESS_MISMATCH: 'The address in the tweet does not match the address you submitted.',
+  MISSING_SITE: 'The tweet does not contain the website basaltpq.com.',
+  TWEET_TOO_OLD: 'The tweet is older than 7 days. Post a new one.',
+  TWEET_TIME_INVALID: 'The tweet timestamp looks invalid — try again later.',
+  INVALID_URL: 'Invalid tweet link — expected something like https://x.com/username/status/1234567890123456789',
+  INVALID_ADDRESS: 'Invalid wallet address.',
+  TWEET_USED: 'This tweet has already been used by another address. Each tweet can only be verified once.',
+  HANDLE_COOLDOWN: 'This X account has already applied for another address within 24 hours. Try again later.',
+  ADDRESS_COOLDOWN: 'This address has already received a promo credit within 7 days. Try again later.',
+  HOT_WALLET_EMPTY: 'The verification service hot wallet is low on funds — contact @basalt_l1.',
+  GRANT_FAILED: 'Failed to grant the credit on-chain. Try again later.',
+  RATE_LIMITED: 'Too many requests — try again in 10 minutes.',
+  NOT_READY: 'The verification service is starting up — try again shortly.',
+  BAD_JSON: 'Bad request.',
+  RPC_ERROR: 'Node RPC error — try again later.',
+  INTERNAL: 'Verification service internal error — try again later.',
+};
+function verifySuccessMsg(j){
+  if (LANG === 'zh') return (j && j.message) || '验证通过，推广额度已开通';
+  const blk = (j && j.block) ? ' (block #' + j.block + ')' : '';
+  return (j && j.already)
+    ? 'Already verified — the promo credit is active' + blk + '.'
+    : 'Verified — the promo credit has been granted on-chain' + blk + '. Go to the Claim tab to claim 1–5 BSLT.';
+}
+function verifyErrorMsg(j, status){
+  if (LANG === 'zh') return (j && (j.error || j.message)) || ('验证失败（HTTP ' + status + '）');
+  const code = j && j.code;
+  if (code && VERIFY_ERR_EN[code]) return VERIFY_ERR_EN[code];
+  return 'Verification failed (HTTP ' + status + ').';
+}
 let verifyingTweet = false;
 function refreshTweetStatus(){
   const st = $('tweet-status');
   if (!st) return;
   if (promoLive()) {
-    st.innerHTML = '<span class="ok">已验证通过：推广额度已开通' +
-      (CHAIN.promoGranted ? '（区块 #' + CHAIN.promoGranted + '）' : '') +
-      '，去「领取」页领取 1 – 5 BSLT。</span>';
+    const left = cooldownLeft();
+    const blk = CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '';
+    const msg = left > 0
+      ? tr('已验证通过，推广额度已开通{blk}；但两档共用 24 小时冷却，还需 {left} 个块（约 {min} 分钟）才能领取。', { blk, left, min: Math.ceil(left * BLOCK_SECS / 60) })
+      : tr('已验证通过：推广额度已开通{blk}，去「领取」页领取 1 – 5 BSLT。', { blk });
+    st.innerHTML = '<span class="ok">' + esc(msg) + '</span>';
     return;
   }
   const sv = savedTweet();
   if (sv && sv.addr === S.ss58) {
     if ($('tweet-url') && !$('tweet-url').value) $('tweet-url').value = sv.url;
     if (sv.granted) {
-      st.textContent = '服务已通过并上链' + (sv.block ? '（区块 #' + sv.block + '）' : '') +
-        '；链上额度可能刚写入，稍等几秒或点「刷新」再看。';
+      st.textContent = tr('服务已通过并上链{blk}；链上额度可能刚写入，稍等几秒或点「刷新」再看。', { blk: sv.block ? tr('（区块 #{n}）', { n: sv.block }) : '' });
     } else {
-      st.textContent = '已记录这条推文链接，但还没通过验证。点「提交验证」让服务自动核对。';
+      st.textContent = tr('已记录这条推文链接，但还没通过验证。点「提交验证」让服务自动核对。');
     }
   } else {
-    st.textContent = '发完推文后把链接粘到上面并点「提交验证」；服务会自动核对并上链，不需要人工审核。';
+    st.textContent = tr('发完推文后把链接粘到上面并点「提交验证」；服务会自动核对并上链，不需要人工审核。');
   }
 }
 $('btn-verify-tweet').onclick = async () => {
@@ -3134,8 +3646,8 @@ $('btn-verify-tweet').onclick = async () => {
   const old = btn.textContent;
   const st = $('tweet-status');
   verifyingTweet = true;
-  btn.disabled = true; btn.textContent = '验证中…';
-  st.textContent = '正在抓取推文、核对内容并上链开通额度，通常 10 – 30 秒…';
+  btn.disabled = true; btn.textContent = tr('验证中…');
+  st.textContent = tr('正在抓取推文、核对内容并上链开通额度，通常 10 – 30 秒…');
   try {
     const res = await fetch(VERIFY_API + '/verify', {
       method: 'POST',
@@ -3151,10 +3663,10 @@ $('btn-verify-tweet').onclick = async () => {
       }));
       if (j.block) CHAIN.promoGranted = j.block;
       toast(j.already ? '已验证过，额度有效' : '验证通过，额度已开通');
-      st.innerHTML = '<span class="ok">' + esc(j.message || '验证通过，推广额度已开通') + '</span>';
+      st.innerHTML = '<span class="ok">' + esc(verifySuccessMsg(j)) + '</span>';
       loadChain();
     } else {
-      const msg = (j && (j.error || j.message)) || ('验证失败（HTTP ' + res.status + '）');
+      const msg = verifyErrorMsg(j, res.status);
       localStorage.setItem(TWEET_KEY, JSON.stringify({
         url: p.url, id: p.id, user: p.user, addr: S.ss58, ts: Date.now(), granted: false,
       }));
@@ -3162,8 +3674,8 @@ $('btn-verify-tweet').onclick = async () => {
       st.innerHTML = '<span class="err">' + esc(msg) + '</span>';
     }
   } catch (e) {
-    toast('连不上验证服务，请稍后再试', true);
-    st.innerHTML = '<span class="err">连不上验证服务（' + esc(String((e && e.message) || e)) + '），请检查网络后重试。</span>';
+    toast(tr('连不上验证服务，请稍后再试'), true);
+    st.innerHTML = '<span class="err">' + esc(tr('连不上验证服务（{err}），请检查网络后重试。', { err: String((e && e.message) || e) })) + '</span>';
   } finally {
     verifyingTweet = false;
     btn.disabled = false; btn.textContent = old;
@@ -3233,9 +3745,10 @@ function applyDeepLink(){
    ============================================================ */
 initWasm().then(()=>{
   $('pklen').textContent = W.public_key_len() + ' B';
+  applyI18n();
   if (readVault()) { show('s-unlock'); $('pw-unlock').focus(); }
 }).catch(e=>{
-  document.body.innerHTML = '<pre style="color:#E5533D;padding:20px;font-size:12px">wasm 加载失败\n'+e+'</pre>';
+  document.body.innerHTML = '<pre style="color:#E5533D;padding:20px;font-size:12px">' + tr('wasm 加载失败') + '\n'+e+'</pre>';
 });
 </script>
 </body>
