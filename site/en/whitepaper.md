@@ -258,30 +258,76 @@ This table is a proactive disclosure, not a list of weaknesses: ✅ is a moat (p
 
 ## 8. Roadmap
 
-**Done (verified on dev chain, mainnet live)**
-- Aura + GRANDPA block production and finality
-- ML-DSA-87 wallet (transfers, claims, token issuance/mint/burn)
-- Technical-collective governance (no sudo)
-- `pallet-validator-set`: validator changes by referendum (end-to-end add-validator referendum test)
-- Agent session-key accounts
-- Privacy pool (Wormhole) and high-security accounts
-- Asset issuance
-- Session-key registration runtime API (`SessionKeys`)
-- Upgrade channel rehearsal (`authorize_upgrade` → `apply_authorized_upgrade`, including a real 154→155 wasm test)
-- Block explorer and indexer (`explorer/`)
-- Mainnet genesis spec regenerated from current source
-- Mainnet validator node deployed and producing blocks steadily (`ubuntu2204`, Aura 12-second slots)
-- Second full node (`muse-server`) synced through `p2p.basaltpq.com`, validating the P2P domain and external node access
-- Public HTTPS RPC `https://rpc.basaltpq.com`, P2P `p2p.basaltpq.com`, website and block explorer `https://basaltpq.com`
-- Single-HTML wallet connected to mainnet RPC, default endpoint `https://rpc.basaltpq.com`
+The roadmap lists **verifiable targets per quarter**: every item states what will be built and how completion is measured. A missed target is never deleted from the roadmap — it is marked as delayed with a public reason.
 
-**After launch (in progress / planned)**
-- Measured weights for `pallet-freeclaim` / `pallet-validator-set` (benchmarks wired; to be replaced by a release-profile benchmark run)
-- Validator set expansion to 4+ (added by referendum, effective next session)
-- Monitoring, alerting and node operations automation
-- Quantum-resistant consensus signatures
-- ZK policy-compliance proofs (phase two)
-- Slashing mechanism evaluation
+### 8.1 Done (as of 2026-12-30)
+
+| Milestone | Delivered | Acceptance |
+|---|---|---|
+| Mainnet launch (2026 Q4) | 1 block-producing validator (`ubuntu2204`) + 1 full node (`muse-server`); public RPC `rpc.basaltpq.com`, P2P `p2p.basaltpq.com`, website and explorer `basaltpq.com`; specVersion 154 | Genesis hash `0x3b121d10…` matches the website; external full node synced through the P2P domain |
+| Core feature layer (2026 Q4) | ML-DSA-87 wallet (transfer, receive QR, claim, issue/mint/burn assets), sudo-free technical-collective governance, `pallet-validator-set` validator changes by referendum, agent session keys, privacy pool, high-security accounts, upgrade channel | End-to-end tests pass on dev chain; upgrade channel rehearsed with a real 154→155 wasm |
+| Automatic verifier (2026 Q4) | Tweet verification service: fetches the tweet, checks address and website, blocks replay, then the `PromotionAuthority` hot wallet calls `grant_promotion` automatically — no manual review | Live at `https://basaltpq.com/api/health`; hot wallet funded with 30 BSLT; one grant confirmed within 90 seconds |
+
+### 8.2 2027 Q1 (Jan–Mar): remove single points, add observability
+
+**Targets**
+- Grow validators from 1 to **≥ 4** (1 official + ≥ 3 external), across ≥ 2 cloud providers / ≥ 2 regions
+- Public status page: block interval, finality latency, node uptime, claim-pool balance, verifier status
+- Explorer indexer deployed publicly: block / transaction / account / asset pages, backfilled to genesis
+- Replace estimated weights of `pallet-freeclaim` / `pallet-validator-set` with measured benchmarks; ship 1 runtime upgrade (specVersion 155)
+- Tweet verifier handles ≥ 1,000 automated grants; alert when the hot wallet drops below 5 BSLT
+
+**Acceptance**
+- With any 1 validator offline, block interval stays 12 s and finality within ≤ 2 rounds (1 drill, logs published)
+- 30-day uptime on the status page ≥ 99.5%
+- Indexing latency ≤ 6 s (one block)
+- Upgrade executed by on-chain referendum; all nodes switch automatically, no hard fork
+
+### 8.3 2027 Q2 (Apr–Jun): post-quantum consensus signatures
+
+**Targets**
+- Replace Aura / GRANDPA consensus signatures (sr25519 / ed25519) with ML-DSA-87, extending quantum resistance to the consensus layer
+
+**Acceptance**
+- Devnet runs ≥ 14 consecutive days with no fork and no stalled block
+- Block time stays 12 s; per-block consensus signature verification ≤ 200 ms
+- Mainnet upgrade by referendum (specVersion ≥ 156); legacy-signature compatibility window ≤ 30 days, then the old path is closed
+
+### 8.4 2027 Q2–Q3: mobile wallet and launchpad
+
+**Targets**
+- Android wallet (mnemonic import, transfer, receive QR, offline signing), package ≤ 15 MB
+- Launchpad opens: asset issuance plus first liquidity pool; zero protocol fee for the first 3 months
+
+**Acceptance**
+- ≥ 20 assets on mainnet
+- Create-asset-to-first-trade flow ≤ 3 minutes including wallet confirmation
+
+### 8.5 2027 Q3 (Jul–Sep): economic security and privacy compliance
+
+**Targets**
+- Slashing goes live for double-signing and missed blocks; new staking module with a minimum validator self-bond of ≥ 10,000 BSLT
+- Privacy pool phase two: ZK policy-compliance proofs
+
+**Acceptance**
+- Devnet drill covers 3 misbehaviours (double-sign, missed block, offline timeout) and slashes each correctly
+- ZK proof verification ≤ 1 second for claims ≤ 1,000 BSLT
+- Mainnet rollout on 10% of the pool, observation period ≥ 30 days
+
+### 8.6 2027 Q4 (Oct–Dec): governance cadence and performance
+
+**Targets**
+- ≥ 4 on-chain referenda per year; 7-seat technical collective publicly elected
+- 6-second block evaluation; EVM-facing bridge (lock/redeem + multisig + 24-hour delay)
+- Mainnet v2 roadmap review
+
+**Acceptance**
+- Turnout ≥ 30% (by staked weight)
+- Devnet stress test ≥ 100 TPS for 1 hour, state growth ≤ 5 GB / month
+- Bridge audit report published
+- Decision on switching to 6-second blocks made publicly from the previous three quarters of data
+
+> Dates are target windows, not promises; any delay is reflected on the website and in this whitepaper.
 
 ---
 

@@ -39,7 +39,7 @@
 </div>
 <div class="wrap">
   <div class="doc">
-    <aside class="toc"><div class="th">目录</div><a class="lv2" href="#abstract">摘要</a><a class="lv2" href="#background">1. 背景：为什么是现在</a><a class="lv3" href="#wp-1-1-量子威胁是两步走的">1.1 量子威胁是两步走的</a><a class="lv3" href="#wp-1-2-抗量子的边界">1.2 抗量子的边界</a><a class="lv3" href="#wp-1-3-定位-和两类现有链的差别">1.3 定位：和两类现有链的差别</a><a class="lv2" href="#crypto">2. 密码学设计</a><a class="lv3" href="#wp-2-1-账户签名-ml-dsa-87">2.1 账户签名：ML-DSA-87</a><a class="lv3" href="#wp-2-2-钱包">2.2 钱包</a><a class="lv3" href="#wp-2-3-诚实说明-共识层签名">2.3 诚实说明：共识层签名</a><a class="lv2" href="#consensus">3. 共识与出块</a><a class="lv3" href="#wp-3-1-aura-grandpa">3.1 Aura + GRANDPA</a><a class="lv3" href="#wp-3-2-验证人集合与治理">3.2 验证人集合与治理</a><a class="lv3" href="#wp-3-3-验证人容错">3.3 验证人容错</a><a class="lv3" href="#wp-3-4-边界与缓解">3.4 边界与缓解</a><a class="lv2" href="#tokenomics">4. 代币经济</a><a class="lv3" href="#wp-4-1-总量与分配">4.1 总量与分配</a><a class="lv3" href="#wp-4-2-领取池规则">4.2 领取池规则</a><a class="lv3" href="#wp-4-3-出块报酬与手续费">4.3 出块报酬与手续费</a><a class="lv2" href="#features">5. 功能层</a><a class="lv3" href="#wp-5-1-抗量子钱包">5.1 抗量子钱包</a><a class="lv3" href="#wp-5-2-资产发行">5.2 资产发行</a><a class="lv3" href="#wp-5-3-治理">5.3 治理</a><a class="lv3" href="#wp-5-4-ai-agent-会话密钥账户">5.4 AI Agent 会话密钥账户</a><a class="lv3" href="#wp-5-5-高安全账户与可逆转账">5.5 高安全账户与可逆转账</a><a class="lv3" href="#wp-5-6-隐私池-wormhole-与-zk">5.6 隐私池（Wormhole）与 ZK</a><a class="lv3" href="#wp-5-7-其他">5.7 其他</a><a class="lv2" href="#security">6. 安全模型</a><a class="lv2" href="#params">7. 网络参数</a><a class="lv2" href="#roadmap">8. 路线图</a><a class="lv2" href="#risk">9. 风险与免责声明</a></aside>
+    <aside class="toc"><div class="th">目录</div><a class="lv2" href="#abstract">摘要</a><a class="lv2" href="#background">1. 背景：为什么是现在</a><a class="lv3" href="#wp-1-1-量子威胁是两步走的">1.1 量子威胁是两步走的</a><a class="lv3" href="#wp-1-2-抗量子的边界">1.2 抗量子的边界</a><a class="lv3" href="#wp-1-3-定位-和两类现有链的差别">1.3 定位：和两类现有链的差别</a><a class="lv2" href="#crypto">2. 密码学设计</a><a class="lv3" href="#wp-2-1-账户签名-ml-dsa-87">2.1 账户签名：ML-DSA-87</a><a class="lv3" href="#wp-2-2-钱包">2.2 钱包</a><a class="lv3" href="#wp-2-3-诚实说明-共识层签名">2.3 诚实说明：共识层签名</a><a class="lv2" href="#consensus">3. 共识与出块</a><a class="lv3" href="#wp-3-1-aura-grandpa">3.1 Aura + GRANDPA</a><a class="lv3" href="#wp-3-2-验证人集合与治理">3.2 验证人集合与治理</a><a class="lv3" href="#wp-3-3-验证人容错">3.3 验证人容错</a><a class="lv3" href="#wp-3-4-边界与缓解">3.4 边界与缓解</a><a class="lv2" href="#tokenomics">4. 代币经济</a><a class="lv3" href="#wp-4-1-总量与分配">4.1 总量与分配</a><a class="lv3" href="#wp-4-2-领取池规则">4.2 领取池规则</a><a class="lv3" href="#wp-4-3-出块报酬与手续费">4.3 出块报酬与手续费</a><a class="lv2" href="#features">5. 功能层</a><a class="lv3" href="#wp-5-1-抗量子钱包">5.1 抗量子钱包</a><a class="lv3" href="#wp-5-2-资产发行">5.2 资产发行</a><a class="lv3" href="#wp-5-3-治理">5.3 治理</a><a class="lv3" href="#wp-5-4-ai-agent-会话密钥账户">5.4 AI Agent 会话密钥账户</a><a class="lv3" href="#wp-5-5-高安全账户与可逆转账">5.5 高安全账户与可逆转账</a><a class="lv3" href="#wp-5-6-隐私池-wormhole-与-zk">5.6 隐私池（Wormhole）与 ZK</a><a class="lv3" href="#wp-5-7-其他">5.7 其他</a><a class="lv2" href="#security">6. 安全模型</a><a class="lv2" href="#params">7. 网络参数</a><a class="lv2" href="#roadmap">8. 路线图</a><a class="lv3" href="#wp-8-1-已完成-截至-2026-12-30">8.1 已完成（截至 2026-12-30）</a><a class="lv3" href="#wp-8-2-2027-q1-1-3-月-去单点与可观测">8.2 2027 Q1（1–3 月）：去单点与可观测</a><a class="lv3" href="#wp-8-3-2027-q2-4-6-月-共识层签名抗量子">8.3 2027 Q2（4–6 月）：共识层签名抗量子</a><a class="lv3" href="#wp-8-4-2027-q2-q3-移动钱包与发射台开放">8.4 2027 Q2–Q3：移动钱包与发射台开放</a><a class="lv3" href="#wp-8-5-2027-q3-7-9-月-经济安全与隐私合规">8.5 2027 Q3（7–9 月）：经济安全与隐私合规</a><a class="lv3" href="#wp-8-6-2027-q4-10-12-月-治理常态化与性能">8.6 2027 Q4（10–12 月）：治理常态化与性能</a><a class="lv2" href="#risk">9. 风险与免责声明</a></aside>
     <article class="body">
 <p class="meta">版本 v1.0 · 2026-12-30（主网上线：公开 RPC、P2P 域名与区块浏览器）</p>
 <hr>
@@ -188,33 +188,74 @@
 <table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody><tr><td>链名称 / Chain ID</td><td>Basalt · <code>basalt</code></td></tr><tr><td>代币符号</td><td>BSLT</td></tr><tr><td>小数位</td><td>12</td></tr><tr><td>地址前缀</td><td>1338（SS58 自定义前缀）</td></tr><tr><td>总供应量</td><td>16,800,000 BSLT（恒定）</td></tr><tr><td>共识</td><td>Aura（12 秒）+ GRANDPA</td></tr><tr><td>账户签名</td><td>ML-DSA-87（Dilithium5）</td></tr><tr><td>会话周期</td><td>600 块（约 2 小时）</td></tr><tr><td>存在性押金</td><td>0.001 BSLT</td></tr><tr><td>资产创建押金</td><td>10 BSLT</td></tr><tr><td>创世哈希</td><td><code>0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f</code>（<code>spec-mainnet-raw.json</code>，2026-12-16 重出）</td></tr><tr><td>RPC 端点</td><td><code>https://rpc.basaltpq.com</code>（HTTPS，已开放只读与交易广播方法）</td></tr><tr><td>P2P 端点</td><td><code>/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT</code></td></tr><tr><td>官方网站</td><td><code>https://basaltpq.com</code></td></tr><tr><td>区块浏览器</td><td><code>https://basaltpq.com/explorer.html</code></td></tr><tr><td>钱包</td><td><code>https://basaltpq.com/wallet.html</code>（单 HTML 文件，可下载离线使用）</td></tr><tr><td>节点软件</td><td><code>basalt-node</code> 1.0.5，链规格 <code>spec-mainnet-raw.json</code></td></tr></tbody></table>
 <hr>
 <h2 id="roadmap">8. 路线图</h2>
-<p><strong>已完成（dev 链已验证，主网已上线）</strong></p>
+<p>路线图按季度列出<strong>可验收的目标</strong>：每一项都写明「做什么」和「怎样算完成」。没达成的目标不会从路线图上消失，只会标成延期并写明原因。</p>
+<h3 id="wp-8-1-已完成-截至-2026-12-30">8.1 已完成（截至 2026-12-30）</h3>
+<table><thead><tr><th>里程碑</th><th>交付内容</th><th>验收</th></tr></thead><tbody><tr><td>主网上线（2026 Q4）</td><td>1 个出块验证人（<code>ubuntu2204</code>）+ 1 个全节点（<code>muse-server</code>）；公开 RPC <code>rpc.basaltpq.com</code>、P2P <code>p2p.basaltpq.com</code>、官网与浏览器 <code>basaltpq.com</code>；specVersion 154</td><td>创世哈希 <code>0x3b121d10…</code> 与官网一致；外部全节点经 P2P 域名同步成功</td></tr><tr><td>核心功能层（2026 Q4）</td><td>ML-DSA-87 钱包（转账、接收二维码、领取、发币/增发/销毁）、无 sudo 技术委员会治理、<code>pallet-validator-set</code> 公投换人、Agent 会话密钥、隐私池、高安全账户、升级通道</td><td>dev 链端到端测试通过；升级通道演练 154→155 真实 wasm 通过</td></tr><tr><td>自动验证服务（2026 Q4）</td><td>推文验证服务：抓取推文原文核对地址与官网、防重放，通过后由 <code>PromotionAuthority</code> 热钱包自动 <code>grant_promotion</code>，无需人工审核</td><td>服务上线 <code>https://basaltpq.com/api/health</code>；热钱包 30 BSLT 手续费；单笔开通 ≤ 90 秒确认</td></tr></tbody></table>
+<h3 id="wp-8-2-2027-q1-1-3-月-去单点与可观测">8.2 2027 Q1（1–3 月）：去单点与可观测</h3>
+<p><strong>目标</strong></p>
 <ul>
-<li>Aura + GRANDPA 出块与最终确认</li>
-<li>ML-DSA-87 钱包（转账、领取、发币/增发/销毁）</li>
-<li>技术委员会治理（无 sudo）</li>
-<li><code>pallet-validator-set</code>：公投更换验证人（含加人公投端到端测试）</li>
-<li>Agent 会话密钥账户</li>
-<li>隐私池（Wormhole）与高安全账户</li>
-<li>资产发行</li>
-<li>会话密钥注册接口（<code>SessionKeys</code> runtime API）</li>
-<li>升级通道演练（<code>authorize_upgrade</code> → <code>apply_authorized_upgrade</code>，含 154→155 真实 wasm 测试）</li>
-<li>区块浏览器与索引器（<code>explorer/</code>）</li>
-<li>按当前源码重出主网创世 spec</li>
-<li>主网验证人节点部署与稳定出块（<code>ubuntu2204</code>，Aura 12 秒槽位）</li>
-<li>第二个全节点（<code>muse-server</code>）通过 <code>p2p.basaltpq.com</code> 完成同步，验证 P2P 域名与外部节点接入</li>
-<li>公开 HTTPS RPC <code>https://rpc.basaltpq.com</code>、P2P <code>p2p.basaltpq.com</code>、官网与区块浏览器 <code>https://basaltpq.com</code></li>
-<li>单 HTML 钱包接入主网 RPC，默认端点 <code>https://rpc.basaltpq.com</code></li>
+<li>验证人从 1 个扩到 <strong>≥ 4 个</strong>（官方 1 + 外部 ≥ 3），分布在 ≥ 2 家云厂商 / ≥ 2 个地区</li>
+<li>监控页上线：出块间隔、最终确认延迟、节点在线率、领取池余额、验证服务状态</li>
+<li>浏览器索引器公网部署：区块 / 交易 / 账户 / 资产 4 类页面，回填到创世</li>
+<li><code>pallet-freeclaim</code> / <code>pallet-validator-set</code> 实测权重替换估算值，完成 1 次 runtime 升级（specVersion 155）</li>
+<li>推文验证服务：自动处理 ≥ 1,000 条；热钱包余额 &lt; 5 BSLT 自动告警</li>
 </ul>
-<p><strong>上线后（进行中 / 计划）</strong></p>
+<p><strong>验收标准</strong></p>
 <ul>
-<li><code>pallet-freeclaim</code> / <code>pallet-validator-set</code> 实测权重（benchmark 已接通，待 release 构建实测后替换估算值）</li>
-<li>验证人扩容到 4 个以上（公投加入，下一会话生效）</li>
-<li>监控告警与节点运维自动化</li>
-<li>共识层签名抗量子替换</li>
-<li>ZK 策略合规证明（二期）</li>
-<li>罚没机制评估</li>
+<li>任意 1 台验证人离线，区块间隔保持 12 秒、最终确认 ≤ 2 轮（演练 1 次并公开日志）</li>
+<li>监控页连续 30 天在线率 ≥ 99.5%</li>
+<li>索引延迟 ≤ 6 秒（1 个块）</li>
+<li>升级通过链上公投执行，所有节点自动切换，无需硬分叉</li>
 </ul>
+<h3 id="wp-8-3-2027-q2-4-6-月-共识层签名抗量子">8.3 2027 Q2（4–6 月）：共识层签名抗量子</h3>
+<p><strong>目标</strong></p>
+<ul>
+<li>Aura / GRANDPA 的共识签名从 sr25519 / ed25519 换为 ML-DSA-87，让「抗量子」覆盖到共识层</li>
+</ul>
+<p><strong>验收标准</strong></p>
+<ul>
+<li>devnet 连续运行 ≥ 14 天无分叉、无卡块</li>
+<li>区块时间保持 12 秒；单块共识签名验证耗时 ≤ 200ms</li>
+<li>公投升级主网（specVersion ≥ 156），旧签名兼容窗口 ≤ 30 天，窗口结束后关闭旧验证路径</li>
+</ul>
+<h3 id="wp-8-4-2027-q2-q3-移动钱包与发射台开放">8.4 2027 Q2–Q3：移动钱包与发射台开放</h3>
+<p><strong>目标</strong></p>
+<ul>
+<li>Android 钱包（导入助记词、转账、接收二维码、离线签名），安装包 ≤ 15 MB</li>
+<li>发射台开放：发行资产 + 创建首个流动性池；前 3 个月协议费为 0</li>
+</ul>
+<p><strong>验收标准</strong></p>
+<ul>
+<li>主网资产 ≥ 20 个</li>
+<li>从创建资产到首笔交易全流程 ≤ 3 分钟（含钱包确认）</li>
+</ul>
+<h3 id="wp-8-5-2027-q3-7-9-月-经济安全与隐私合规">8.5 2027 Q3（7–9 月）：经济安全与隐私合规</h3>
+<p><strong>目标</strong></p>
+<ul>
+<li>罚没（slashing）上线：双签与漏块两类作恶；新增质押模块，验证人最低自质押 ≥ 10,000 BSLT</li>
+<li>隐私池二期：ZK 策略合规证明</li>
+</ul>
+<p><strong>验收标准</strong></p>
+<ul>
+<li>devnet 演练 3 类作恶场景（双签、漏块、离线超时）均被正确罚没</li>
+<li>单笔 ≤ 1,000 BSLT 的合规证明验证耗时 ≤ 1 秒</li>
+<li>主网灰度覆盖 10% 的池子，灰度期 ≥ 30 天</li>
+</ul>
+<h3 id="wp-8-6-2027-q4-10-12-月-治理常态化与性能">8.6 2027 Q4（10–12 月）：治理常态化与性能</h3>
+<p><strong>目标</strong></p>
+<ul>
+<li>链上公投 ≥ 4 次 / 年；技术委员会 7 席公开选举</li>
+<li>6 秒区块评估；EVM 方向跨链桥（锁定/赎回 + 多签 + 24 小时延迟）</li>
+<li>主网 v2 路线评审</li>
+</ul>
+<p><strong>验收标准</strong></p>
+<ul>
+<li>投票率 ≥ 30%（按质押权重）</li>
+<li>devnet 压测 ≥ 100 TPS 持续 1 小时，状态增长 ≤ 5 GB / 月</li>
+<li>跨链桥审计报告公开</li>
+<li>依据前三个季度运行数据，公开决定是否切换到 6 秒区块</li>
+</ul>
+<blockquote>说明：以上日期均为目标窗口，不是承诺；延期会在官网与白皮书中同步更新。</blockquote>
 <hr>
 <h2 id="risk">9. 风险与免责声明</h2>
 <ul>

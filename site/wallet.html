@@ -618,9 +618,9 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <p>每天发一条带地址的推文，验证通过后可以在推广档领取随机 1 – 5 BSLT。顺便帮我们把这条链说出去。</p>
           <div class="steps">
             <div class="step"><span>点下面的按钮，推文会自动带上<b>官网 basaltpq.com</b>和你的地址。</span></div>
-            <div class="step">发布后复制推文链接，粘到下面的输入框并点「提交验证」。</div>
-            <div class="step">验证服务核对推文正文确实包含你的地址与官网，且没有被别人用过。</div>
-            <div class="step">验证通过后，回到「领取」页点推广档领取 1 – 5 BSLT。</div>
+            <div class="step">发布后复制推文链接，粘到下面的输入框，点「提交验证」。</div>
+            <div class="step"><span>验证服务<b>自动</b>抓取推文原文，核对地址、官网、发布时间和是否被用过，不需要人工审核。</span></div>
+            <div class="step">核对通过后服务直接上链开通额度（十几秒），再回「领取」页点推广档领 1 – 5 BSLT。</div>
           </div>
           <button class="xbtn" id="btn-tweet">打开 X 发推</button>
           <button class="ghost sm" style="margin-top:8px" id="btn-copy-tweet">复制推文文案</button>
@@ -634,7 +634,6 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
             <input id="tweet-url" class="fin" placeholder="https://x.com/用户名/status/1234567890" spellcheck="false" autocomplete="off">
             <div class="sendrow">
               <button class="primary sm" id="btn-verify-tweet" style="flex:1">提交验证</button>
-              <button class="copy" id="btn-copy-proof" style="white-space:nowrap;align-self:center">复制验证信息</button>
             </div>
             <div class="hint" style="margin-top:8px" id="tweet-status">—</div>
           </div>
@@ -656,9 +655,9 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
         </div>
 
         <p class="hint">
-          防伪规则：验证服务会抓取推文原文核对——正文必须同时包含<b>你的地址</b>与官网 <b>basaltpq.com</b>，
-          推文公开可见且未被其他地址使用；同一条推文只能验证一次，同一个 X 账号 24 小时内只能为一个地址申请。
-          链上不读推文，真正生效的是官方为你这个地址开通的那一次推广额度。
+          防伪规则：验证服务自动抓取推文原文核对——正文必须同时包含<b>你的地址</b>与官网 <b>basaltpq.com</b>、
+          只出现你一个地址、是原创非转推、7 天内发布；同一条推文只能验证一次，同一个 X 账号 24 小时内只能为一个地址申请，
+          同一个地址 7 天内只能开通一次。链上不读推文，真正生效的是服务用热钱包为你这个地址开通的那一次推广额度。
         </p>
       </div>
 
@@ -700,7 +699,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
     </section>
   </main>
 
-  <footer><span>BASALT · 抗量子钱包</span><span id="foot">v0.3</span></footer>
+  <footer><span>BASALT · 抗量子钱包</span><span id="foot">v0.4</span></footer>
 </div>
 <div id="toast"></div>
 
@@ -1287,7 +1286,7 @@ function unlock(){
   refreshTweetStatus();
 
   show('s-wallet');
-  $('foot').textContent = 'v0.3 · ' + S.ss58.slice(0,6) + '…';
+  $('foot').textContent = 'v0.4 · ' + S.ss58.slice(0,6) + '…';
   loadChain();
   startPolling();
   applyDeepLink();
@@ -3084,9 +3083,10 @@ $('btn-tweet').onclick = () => {
 
 $('btn-copy-tweet').onclick = () => copyText(tweetText(), '推文文案已复制');
 
-/* 推文链接验证：钱包只做格式校验与登记；真正的核对在官方验证端完成
-   （抓取推文原文，确认包含该地址 + 官网，且推文未被复用），
-   通过后由官方热钱包给这个地址发 grant_promotion，钱包这边轮询到额度即可领取。 */
+/* 推文验证：钱包把「推文链接 + 地址」提交到官方验证服务 /api/verify。
+   服务抓取推文原文核对（地址、官网、时间、防重），通过后由 PromotionAuthority 热钱包
+   直接调用链上 grant_promotion 开通额度；钱包这边轮询到链上额度即可领取。全程自动。 */
+const VERIFY_API = 'https://basaltpq.com/api';
 const TWEET_KEY = 'basalt.tweet.v1';
 function parseTweetUrl(u){
   u = String(u || '').trim();
@@ -3095,44 +3095,79 @@ function parseTweetUrl(u){
   try { url = new URL(u); } catch (e) { return null; }
   const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
   if (host !== 'x.com' && host !== 'twitter.com') return null;
-  const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})/);
+  const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})/);
   if (!m) return null;
   return { user: m[1], id: m[2], url: 'https://x.com/' + m[1] + '/status/' + m[2] };
 }
 function savedTweet(){
   try { return JSON.parse(localStorage.getItem(TWEET_KEY) || 'null'); } catch (e) { return null; }
 }
-function proofText(url){
-  return ['Basalt 推广领取验证', '地址：' + S.ss58, '推文：' + url, '官网：https://basaltpq.com'].join('\n');
-}
+let verifyingTweet = false;
 function refreshTweetStatus(){
   const st = $('tweet-status');
   if (!st) return;
   if (promoLive()) {
-    st.innerHTML = '<span class="ok">已验证通过：推广额度已开通，去「领取」页领取 1 – 5 BSLT。</span>';
+    st.innerHTML = '<span class="ok">已验证通过：推广额度已开通' +
+      (CHAIN.promoGranted ? '（区块 #' + CHAIN.promoGranted + '）' : '') +
+      '，去「领取」页领取 1 – 5 BSLT。</span>';
     return;
   }
   const sv = savedTweet();
   if (sv && sv.addr === S.ss58) {
-    $('tweet-url').value = sv.url;
-    st.textContent = '已记录推文链接。点「复制验证信息」发给官方（X / Telegram @basalt_l1）核对；通过后这里会自动变为可领取。';
+    if ($('tweet-url') && !$('tweet-url').value) $('tweet-url').value = sv.url;
+    if (sv.granted) {
+      st.textContent = '服务已通过并上链' + (sv.block ? '（区块 #' + sv.block + '）' : '') +
+        '；链上额度可能刚写入，稍等几秒或点「刷新」再看。';
+    } else {
+      st.textContent = '已记录这条推文链接，但还没通过验证。点「提交验证」让服务自动核对。';
+    }
   } else {
-    st.textContent = '发完推文后把链接粘到上面并提交；同一条推文只能验证一次。';
+    st.textContent = '发完推文后把链接粘到上面并点「提交验证」；服务会自动核对并上链，不需要人工审核。';
   }
 }
-$('btn-verify-tweet').onclick = () => {
-  if (!S.ss58) return;
+$('btn-verify-tweet').onclick = async () => {
+  if (!S.ss58 || verifyingTweet) return;
   const p = parseTweetUrl($('tweet-url').value);
   if (!p) return toast('推文链接格式不对，应形如 https://x.com/用户名/status/1234567890', true);
-  localStorage.setItem(TWEET_KEY, JSON.stringify({ url: p.url, id: p.id, user: p.user, addr: S.ss58, ts: Date.now() }));
   $('tweet-url').value = p.url;
-  toast('已记录推文链接');
-  refreshTweetStatus();
-};
-$('btn-copy-proof').onclick = () => {
-  const p = parseTweetUrl($('tweet-url').value);
-  if (!p) return toast('先粘贴并提交推文链接', true);
-  copyText(proofText(p.url), '验证信息已复制');
+  const btn = $('btn-verify-tweet');
+  const old = btn.textContent;
+  const st = $('tweet-status');
+  verifyingTweet = true;
+  btn.disabled = true; btn.textContent = '验证中…';
+  st.textContent = '正在抓取推文、核对内容并上链开通额度，通常 10 – 30 秒…';
+  try {
+    const res = await fetch(VERIFY_API + '/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tweetUrl: p.url, address: S.ss58 }),
+    });
+    let j = null;
+    try { j = await res.json(); } catch (e) { j = null; }
+    if (res.ok && j && j.ok) {
+      localStorage.setItem(TWEET_KEY, JSON.stringify({
+        url: p.url, id: p.id, user: p.user, addr: S.ss58, ts: Date.now(),
+        granted: true, block: j.block || null,
+      }));
+      if (j.block) CHAIN.promoGranted = j.block;
+      toast(j.already ? '已验证过，额度有效' : '验证通过，额度已开通');
+      st.innerHTML = '<span class="ok">' + esc(j.message || '验证通过，推广额度已开通') + '</span>';
+      loadChain();
+    } else {
+      const msg = (j && (j.error || j.message)) || ('验证失败（HTTP ' + res.status + '）');
+      localStorage.setItem(TWEET_KEY, JSON.stringify({
+        url: p.url, id: p.id, user: p.user, addr: S.ss58, ts: Date.now(), granted: false,
+      }));
+      toast(msg, true);
+      st.innerHTML = '<span class="err">' + esc(msg) + '</span>';
+    }
+  } catch (e) {
+    toast('连不上验证服务，请稍后再试', true);
+    st.innerHTML = '<span class="err">连不上验证服务（' + esc(String((e && e.message) || e)) + '），请检查网络后重试。</span>';
+  } finally {
+    verifyingTweet = false;
+    btn.disabled = false; btn.textContent = old;
+  }
 };
 
 /* 点节点地址可以改 RPC。

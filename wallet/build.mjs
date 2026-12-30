@@ -62,7 +62,7 @@ writeFileSync(new URL('./app.js', EXT), js);
 const manifest = {
   manifest_version: 3,
   name: 'Basalt 玄武 · 抗量子钱包',
-  version: '0.3.2',
+  version: '0.4.0',
   description: 'Basalt 链的抗量子（ML-DSA-87）钱包：转账、发行与管理链上资产、领取空投。',
   // clipboardWrite：扩展弹窗里 navigator.clipboard.writeText 需要该权限，否则「复制地址/验证信息」会被拒。
   permissions: ['clipboardWrite'],
@@ -74,7 +74,7 @@ const manifest = {
   icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
   // 主网 RPC 直接给权限：默认节点就是 https://rpc.basaltpq.com，装上就能用，不需要再点授权。
   // 本地节点也保留，方便自建节点调试；其他自定义节点通过 optional_host_permissions 在用户保存时申请。
-  host_permissions: ['https://rpc.basaltpq.com/*', 'http://127.0.0.1/*', 'http://localhost/*'],
+  host_permissions: ['https://rpc.basaltpq.com/*', 'https://basaltpq.com/*', 'http://127.0.0.1/*', 'http://localhost/*'],
   optional_host_permissions: ['http://*/*', 'https://*/*'],
   content_security_policy: {
     extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",

@@ -19,3 +19,8 @@ wallet/ext/
 Thumbs.db
 .idea/
 .vscode/
+
+# verifier runtime artifacts
+verifier/state.json
+verifier/*.log
+verifier/stdout.log

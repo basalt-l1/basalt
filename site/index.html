@@ -503,24 +503,32 @@
     <h2>路线图</h2>
     <ul class="timeline">
       <li class="done">
-        <div class="tl-t">主网上线 <span class="st done">已完成</span></div>
-        <div class="tl-d">主网验证人节点稳定出块，公开 HTTPS RPC、P2P 域名、官网与区块浏览器；第二个全节点完成同步验证外部接入。</div>
+        <div class="tl-t">主网上线 · 2026 Q4 <span class="st done">已完成</span></div>
+        <div class="tl-d"><b>已交付：</b>1 个出块验证人 + 1 个全节点；公开 RPC、P2P、官网、区块浏览器；specVersion 154。<br><b>验收：</b>创世哈希与官网一致，外部全节点经 P2P 域名同步成功。</div>
       </li>
       <li class="done">
-        <div class="tl-t">核心功能层 <span class="st done">已完成</span></div>
-        <div class="tl-d">ML-DSA-87 钱包、公开领取、资产发行、无 sudo 治理、AI Agent 会话密钥、高安全账户、隐私池、链上治理升级通道。</div>
+        <div class="tl-t">核心功能 + 自动验证服务 · 2026 Q4 <span class="st done">已完成</span></div>
+        <div class="tl-d"><b>已交付：</b>ML-DSA-87 钱包（转账 / 接收二维码 / 领取 / 发行资产）、无 sudo 治理、Agent 会话密钥、隐私池、升级通道；推文验证服务自动核对并上链开通推广额度，无需人工审核。</div>
       </li>
       <li>
-        <div class="tl-t">验证人扩容到 4 个以上 <span class="st">进行中</span></div>
-        <div class="tl-d">GRANDPA 容忍 1 台验证人掉线的最小配置是 4 个验证人。通过公投逐步加入，下一会话边界生效，不需要硬分叉。</div>
+        <div class="tl-t">去单点：验证人 ≥ 4 · 2027 Q1 <span class="st">进行中</span></div>
+        <div class="tl-d"><b>目标：</b>官方 1 + 外部 ≥ 3 个验证人，分布在 ≥ 2 家云 / ≥ 2 个地区。<br><b>验收：</b>任意 1 台离线仍 12 秒出块、最终确认 ≤ 2 轮（演练公开日志）；监控页 30 天在线率 ≥ 99.5%；浏览器索引延迟 ≤ 6 秒并回填到创世；benchmark 权重实测并升级到 specVersion 155。</div>
       </li>
       <li>
-        <div class="tl-t">共识层签名抗量子 <span class="st">计划</span></div>
-        <div class="tl-d">当前交易与账户签名已是 ML-DSA-87；Aura / GRANDPA 的共识签名仍为 sr25519 / ed25519，替换在后续阶段。</div>
+        <div class="tl-t">共识层签名抗量子 · 2027 Q2 <span class="st">计划</span></div>
+        <div class="tl-d"><b>目标：</b>Aura / GRANDPA 签名由 sr25519 / ed25519 换为 ML-DSA-87。<br><b>验收：</b>devnet 连续 14 天无分叉、区块时间保持 12 秒、单块签名验证 ≤ 200ms；公投升级主网（specVersion ≥ 156），旧签名兼容窗口 ≤ 30 天。</div>
       </li>
       <li>
-        <div class="tl-t">ZK 策略合规证明与罚没机制 <span class="st">计划</span></div>
-        <div class="tl-d">隐私池二期：ZK 策略合规证明；罚没（slashing）机制在上线后评估。</div>
+        <div class="tl-t">移动钱包 + 发射台开放 · 2027 Q2–Q3 <span class="st">计划</span></div>
+        <div class="tl-d"><b>目标：</b>Android 钱包（导入助记词、转账、接收二维码、离线签名），安装包 ≤ 15 MB；发射台开放发行与首个流动性池，前 3 个月 0 协议费。<br><b>验收：</b>主网资产 ≥ 20 个，从创建资产到首笔交易全流程 ≤ 3 分钟。</div>
+      </li>
+      <li>
+        <div class="tl-t">罚没与 ZK 合规证明 · 2027 Q3 <span class="st">计划</span></div>
+        <div class="tl-d"><b>目标：</b>slashing 上线（双签 + 漏块），新增质押模块与验证人最低自质押 ≥ 10,000 BSLT；隐私池二期 ZK 策略合规证明主网灰度。<br><b>验收：</b>devnet 3 类作恶场景演练通过；单笔 ≤ 1,000 BSLT 的合规证明验证 ≤ 1 秒，灰度覆盖 10% 池子并观察 ≥ 30 天。</div>
+      </li>
+      <li>
+        <div class="tl-t">治理常态化与性能 · 2027 Q4 <span class="st">计划</span></div>
+        <div class="tl-d"><b>目标：</b>链上公投 ≥ 4 次 / 年、委员会 7 席公开选举；6 秒区块评估；EVM 方向跨链桥（锁定/赎回 + 多签 + 24 小时延迟）。<br><b>验收：</b>投票率 ≥ 30%（按质押权重）；devnet 压测 ≥ 100 TPS 持续 1 小时；压测与审计报告公开，据此前三个季度数据评审主网 v2。</div>
       </li>
     </ul>
     <div class="mt16"><a class="btn sm" href="./whitepaper.html#roadmap">白皮书路线图 <span class="arw">→</span></a></div>
