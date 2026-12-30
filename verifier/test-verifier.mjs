@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   initWasm, deriveAccount, decodeAddress, findBasaltAddresses,
 } from './basalt.mjs';
-import { parseTweetUrl, checkTweetContent, fetchTweet } from './verifier.mjs';
+import { parseTweetUrl, checkTweetContent, fetchTweet, cooldownInfo, waitZh } from './verifier.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 await initWasm(path.join(HERE, 'basalt_wallet_wasm.wasm'));
@@ -50,6 +50,12 @@ check('作者不符被拒', expectErr(() => checkTweetContent(good, ADDR, ADDR_H
 check('转推被拒', expectErr(() => checkTweetContent({ ...good, isRetweet: true }, ADDR, ADDR_HEX, 'alice'), 'TWEET_IS_RETWEET'));
 check('超 7 天被拒', expectErr(() => checkTweetContent({ ...good, createdTs: now - 8 * 86400 }, ADDR, ADDR_HEX, 'alice'), 'TWEET_TOO_OLD'));
 check('地址校验位错误被拒', (() => { try { decodeAddress(ADDR.slice(0, -1) + (ADDR.endsWith('a') ? 'b' : 'a')); return false; } catch { return true; } })());
+
+/* ---------- 冷却 / 等待时间 ---------- */
+check('冷却：未领过 = 0', cooldownInfo(1000, null).left === 0 && cooldownInfo(1000, null).endsAt === null);
+check('冷却：还剩 7100 块', cooldownInfo(1000, 900).left === 7100 && cooldownInfo(1000, 900).endsAt === 8100);
+check('冷却：已过 = 0', cooldownInfo(8200, 900).left === 0);
+check('等待时间：长等待用小时', waitZh(6500) === '21 小时 40 分钟' && waitZh(10) === '2 分钟', waitZh(6500));
 
 /* ---------- 真实推文抓取 ---------- */
 try {

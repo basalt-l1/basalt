@@ -248,7 +248,7 @@ Basalt 不部署通用智能合约：资产发行、治理、Agent 账户、隐�
 | 资产创建押金 | 10 BSLT |
 | 创世哈希 | `0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f`（`spec-mainnet-raw.json`，2026-12-16 重出） |
 | RPC 端点 | `https://rpc.basaltpq.com`（HTTPS，已开放只读与交易广播方法） |
-| P2P 端点 | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT` |
+| P2P 端点 | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmVPBmqVhe2FQUV8teq9ANYy6CVAaEa83zRPGaC6jfvcY3` |
 | 官方网站 | `https://basaltpq.com` |
 | 区块浏览器 | `https://basaltpq.com/explorer.html` |
 | 钱包 | `https://basaltpq.com/wallet.html`（单 HTML 文件，可下载离线使用） |

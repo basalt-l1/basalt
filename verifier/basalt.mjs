@@ -9,6 +9,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const UNIT = 1000000000000n;           // 1 BSLT = 10^12
 export const SS58_PREFIX = 1338;
 export const PROMO_TTL = 7200;                // 推广额度有效期（块）
+export const COOLDOWN = 7200;                 // 两档共用冷却（块，与 runtime Cooldown 一致）
 export const PALLET_BALANCES = 2;
 export const CALL_TRANSFER_KEEP_ALIVE = 3;
 export const PALLET_FREE_CLAIM = 29;
@@ -193,6 +194,11 @@ export async function readPromotion(url, addr) {
 export async function readClaim(url, addr) {
   const raw = await getStorage(url, mapKey(PREFIX.claimedBy, addr));
   return raw ? leU128(raw) : 0n;
+}
+
+export async function readLastClaim(url, addr) {
+  const raw = await getStorage(url, mapKey(PREFIX.lastClaim, addr));
+  return raw && raw.length >= 4 ? leU32(raw) : null;
 }
 
 export async function currentBlock(url) {

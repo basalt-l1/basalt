@@ -24,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   initWasm, deriveAccount, decodeAddress, findBasaltAddresses, readPromotion, readAccount,
-  grantPromotion, currentBlock, rpc, PROMO_TTL, UNIT,
+  grantPromotion, currentBlock, rpc, PROMO_TTL, COOLDOWN, readLastClaim, UNIT,
 } from './basalt.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +40,10 @@ const TWEET_MAX_AGE_MS = Number(process.env.TWEET_MAX_AGE_DAYS || 7) * 86400_000
 const HANDLE_WINDOW_MS = Number(process.env.HANDLE_WINDOW_HOURS || 24) * 3600_000;
 const ADDRESS_WINDOW_MS = Number(process.env.ADDRESS_WINDOW_HOURS || 168) * 3600_000;
 const MIN_HOT_BALANCE = UNIT / 1000n;          // 热钱包至少留 0.001 BSLT 才继续发
+// 额度自动续期：剩余有效期低于阈值就重新 grant_promotion 把 TTL 往后推，
+// 直到用户把额度领掉（链上 PromotionCredit 被消费）或超过保留天数。
+const PROMO_REFRESH_BLOCKS = Number(process.env.PROMO_REFRESH_BLOCKS || 1200);
+const PROMO_KEEP_DAYS = Number(process.env.PROMO_KEEP_DAYS || 14);
 const RATE_LIMIT = { windowMs: 10 * 60_000, max: 20 };
 
 /* ---------- 日志 ---------- */
@@ -68,6 +72,23 @@ function pruneState(now) {
   for (const [h, v] of Object.entries(state.handles)) {
     if (now - v.lastAt > 30 * 86400_000) delete state.handles[h];
   }
+}
+
+/* ---------- 冷却 / 等待时间 ---------- */
+
+/* 两档共用 24h 冷却：返回还需多少块、冷却结束块号（无领取记录则 left=0）。 */
+export function cooldownInfo(block, lastClaim) {
+  if (lastClaim === null || lastClaim === undefined) return { left: 0, endsAt: null };
+  const endsAt = lastClaim + COOLDOWN;
+  return { left: block >= endsAt ? 0 : endsAt - block, endsAt };
+}
+export function waitZh(blocks) {
+  const mins = Math.ceil(blocks * 12 / 60);
+  if (mins >= 90) {
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return m ? h + ' 小时 ' + m + ' 分钟' : h + ' 小时';
+  }
+  return mins + ' 分钟';
 }
 
 /* ---------- 运行时 ---------- */
@@ -224,11 +245,24 @@ async function verifyAndGrant(body, ip) {
 
   const now = nowMs();
 
+  // 链上状态：推广额度 + 上次领取（两档共用冷却）
+  const chainPromo = await readPromotion(RPC_URL, addr);
+  const chainBlock = await currentBlock(RPC_URL);
+  const lastClaim = await readLastClaim(RPC_URL, addr);
+  const cd = cooldownInfo(chainBlock, lastClaim);
+  const waitNote = cd.left > 0
+    ? '你已在区块 #' + lastClaim + ' 领过一次（两档共用 24 小时冷却），还需约 ' + waitZh(cd.left) + '才能领取；额度会自动保留，不用重新发推'
+    : '去「领取」页领取 1–5 BSLT';
+
   // 1) 同一条推文只能验证一次
   const usedTweet = state.tweets[tweet.id];
   if (usedTweet) {
     if (usedTweet.address === ss58) {
-      return { ok: true, already: true, granted: true, block: usedTweet.block, expiresAt: usedTweet.expiresAt, txHash: usedTweet.txHash, message: '这条推文已经验证通过，推广额度已开通' };
+      return {
+        ok: true, already: true, granted: true, block: usedTweet.block, expiresAt: usedTweet.expiresAt,
+        txHash: usedTweet.txHash, cooldownLeft: cd.left, cooldownEndsAt: cd.endsAt,
+        message: '这条推文已经验证通过，推广额度已开通（区块 #' + usedTweet.block + '）。' + waitNote,
+      };
     }
     throw new ApiError(409, 'TWEET_USED', '这条推文已经被其他地址使用过了，同一条推文只能验证一次');
   }
@@ -242,10 +276,12 @@ async function verifyAndGrant(body, ip) {
   }
 
   // 3) 同一地址的冷却 + 链上是否已有有效额度
-  const chainPromo = await readPromotion(RPC_URL, addr);
-  const chainBlock = await currentBlock(RPC_URL);
   if (chainPromo !== null && chainBlock <= chainPromo + PROMO_TTL) {
-    return { ok: true, already: true, granted: true, block: chainPromo, expiresAt: chainPromo + PROMO_TTL, message: '这个地址已经有有效的推广额度，直接去领取页领取即可' };
+    return {
+      ok: true, already: true, granted: true, block: chainPromo, expiresAt: chainPromo + PROMO_TTL,
+      cooldownLeft: cd.left, cooldownEndsAt: cd.endsAt,
+      message: '这个地址已经有有效的推广额度（区块 #' + chainPromo + '）。' + waitNote,
+    };
   }
   const aRec = state.addresses[addrHex];
   if (aRec && now - aRec.lastAt < ADDRESS_WINDOW_MS) {
@@ -300,7 +336,10 @@ async function verifyAndGrant(body, ip) {
     block: g.block,
     expiresAt: g.expiresAt,
     txHash: g.txHash,
-    message: `验证通过，推广额度已开通（区块 #${g.block}），去「领取」页领取 1–5 BSLT`,
+    cooldownLeft: cd.left,
+    cooldownEndsAt: cd.endsAt,
+    lastClaim,
+    message: '验证通过，推广额度已开通（区块 #' + g.block + '）。' + waitNote,
   };
 }
 
@@ -309,6 +348,53 @@ function serial(fn) {
   const p = queue.then(fn, fn);
   queue = p.catch(() => {});
   return p;
+}
+
+/* ---------- 推广额度自动续期 ----------
+   两档共用 24h 冷却，而额度 TTL 也是 7200 块：用户验证通过时如果正好在冷却中，
+   冷却结束前额度可能就到期了（本链上 grant 与冷却等长，窗口可能只剩几十秒）。
+   这里在额度快到期时重新 grant_promotion 把有效期往后推，直到用户领掉额度
+   （链上 PromotionCredit 被消费、读不到）或超过保留天数。 */
+let refreshing = false;
+export async function refreshOnce() {
+  if (!ready || DRY_RUN || refreshing) return;
+  refreshing = true;
+  try {
+    const now = Date.now();
+    const block = await currentBlock(RPC_URL);
+    for (const rec of Object.values(state.addresses)) {
+      if (!rec || !rec.address || rec.claimed) continue;
+      if (now - (rec.lastAt || rec.verifiedAt || 0) > PROMO_KEEP_DAYS * 86400_000) continue;
+      const addr = decodeAddress(rec.address);
+      const promoAt = await readPromotion(RPC_URL, addr);
+      if (promoAt === null) {
+        rec.claimed = true;
+        saveState();
+        log('promo_consumed', { address: rec.address });
+        continue;
+      }
+      if (promoAt + PROMO_TTL - block > PROMO_REFRESH_BLOCKS) continue;
+      await serial(async () => {
+        const again = await readPromotion(RPC_URL, addr);
+        const cur = await currentBlock(RPC_URL);
+        if (again === null) { rec.claimed = true; saveState(); return; }
+        if (again + PROMO_TTL - cur > PROMO_REFRESH_BLOCKS) return;
+        log('refresh_start', { address: rec.address, promoAt: again, left: again + PROMO_TTL - cur });
+        const g = await grantPromotion(RPC_URL, mnemonic, promo, addr, m => log('refresh_note', { note: m }));
+        rec.expiresAt = g.expiresAt;
+        rec.refreshedAt = Date.now();
+        rec.refreshes = (rec.refreshes || 0) + 1;
+        rec.refreshTx = g.txHash;
+        if (rec.tweetId && state.tweets[rec.tweetId]) state.tweets[rec.tweetId].expiresAt = g.expiresAt;
+        saveState();
+        log('refreshed', { address: rec.address, block: g.block, expiresAt: g.expiresAt, txHash: g.txHash });
+      });
+    }
+  } catch (e) {
+    log('refresh_error', { error: String(e && e.message || e) });
+  } finally {
+    refreshing = false;
+  }
 }
 
 /* ---------- 限流 ---------- */
@@ -390,6 +476,9 @@ async function handle(req, res) {
         handleWindowHours: HANDLE_WINDOW_MS / 3600000,
         addressWindowHours: ADDRESS_WINDOW_MS / 3600000,
         promotionTtlBlocks: PROMO_TTL,
+        cooldownBlocks: COOLDOWN,
+        promoRefreshBlocks: PROMO_REFRESH_BLOCKS,
+        promoKeepDays: PROMO_KEEP_DAYS,
       },
     });
   }
@@ -401,14 +490,16 @@ async function handle(req, res) {
     catch (e) { return sendJson(res, 400, { ok: false, code: 'INVALID_ADDRESS', error: e.message }); }
     const addrHex = [...addr].map(x => x.toString(16).padStart(2, '0')).join('');
     const rec = state.addresses[addrHex] || null;
-    let block = null, promoAt = null;
+    let block = null, promoAt = null, lastClaim = null;
     try {
       block = await currentBlock(RPC_URL);
       promoAt = await readPromotion(RPC_URL, addr);
+      lastClaim = await readLastClaim(RPC_URL, addr);
     } catch (e) {
       return sendJson(res, 502, { ok: false, code: 'RPC_ERROR', error: String(e && e.message || e) });
     }
     const live = promoAt !== null && block <= promoAt + PROMO_TTL;
+    const cd = cooldownInfo(block, lastClaim);
     return sendJson(res, 200, {
       ok: true,
       address: ss58,
@@ -416,6 +507,9 @@ async function handle(req, res) {
       live,
       grantedAt: promoAt,
       expiresAt: promoAt === null ? null : promoAt + PROMO_TTL,
+      lastClaim,
+      cooldownLeft: cd.left,
+      cooldownEndsAt: cd.endsAt,
       block,
       record: rec ? { tweetUrl: rec.tweetUrl, verifiedAt: rec.verifiedAt, txHash: rec.txHash } : null,
     });
@@ -473,6 +567,9 @@ async function main() {
     });
   });
   server.listen(PORT, '127.0.0.1', () => log('listening', { port: PORT }));
+  // 额度续期巡检：启动 10 秒后跑一次，之后每分钟一次（内部有 ready/DRY_RUN 守卫）
+  setTimeout(() => { refreshOnce().catch(() => {}); }, 10_000);
+  setInterval(() => { refreshOnce().catch(() => {}); }, 60_000);
   const shutdown = () => { log('shutdown'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500); };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);

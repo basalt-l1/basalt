@@ -1041,6 +1041,14 @@ const EN = {
   "推广额度已开通，但领取池已空。": "Promo credit is active, but the claim pool is empty.",
   "推广额度已开通，现在可以在上面领取 1 – 5 BSLT。": "Promo credit is active — claim 1 – 5 BSLT above now.",
   "已验证通过，推广额度已开通{blk}；但两档共用 24 小时冷却，还需 {left} 个块（约 {min} 分钟）才能领取。": "Verified — promo credit is active{blk}; but both tiers share a 24-hour cooldown, {left} blocks (about {min} min) left before you can claim.",
+  "{left} 块 · {wait}": "{left} blocks · {wait}",
+  "{h} 小时 {m} 分": "{h} h {m} min",
+  "{h} 小时": "{h} h",
+  "{m} 分钟": "{m} min",
+  "推广额度：已解锁，冷却结束后可领 1 – 5 BSLT": "Promo credit: unlocked — claimable once the cooldown ends",
+  "冷却中，还需要 <b>{left}</b> 个块（约 {wait}）": "Cooling down — <b>{left}</b> blocks left (about {wait})",
+  "推广额度已开通{blk}，但两档共用 24 小时冷却：还需 <b>{left}</b> 个块（约 {wait}）才能领取；额度会自动保留，不用重新发推。": "Promo credit is active{blk}, but both tiers share a 24-hour cooldown: <b>{left}</b> blocks (about {wait}) left before you can claim. The credit is kept alive automatically — no need to re-tweet.",
+  "已验证通过，推广额度已开通{blk}；两档共用 24 小时冷却，还需 {left} 个块（约 {wait}）才能领取；额度会自动保留，不用重新发推。": "Verified — promo credit is active{blk}; both tiers share a 24-hour cooldown, {left} blocks (about {wait}) left before you can claim. The credit is kept alive automatically — no need to re-tweet.",
   "已验证通过：推广额度已开通{blk}，去「领取」页领取 1 – 5 BSLT。": "Verified: promo credit is active{blk}. Go to the \"Claim\" tab to claim 1 – 5 BSLT.",
   "服务已通过并上链{blk}；链上额度可能刚写入，稍等几秒或点「刷新」再看。": "The service approved it and wrote it on-chain{blk}; the credit may take a few seconds to appear — wait or tap \"Refresh\".",
   "已记录这条推文链接，但还没通过验证。点「提交验证」让服务自动核对。": "This tweet link is saved but not verified yet. Tap \"Submit verification\" to let the service check it.",
@@ -2255,6 +2263,15 @@ function cooldownLeft(){
   const ready = CHAIN.lastBlock + COOLDOWN_BLOCKS;
   return S.block >= ready ? 0 : ready - S.block;
 }
+/* 把「还要等多少块」写成更好读的时间：>= 90 分钟用「H 小时 M 分」 */
+function waitText(blocks){
+  const mins = Math.ceil(blocks * BLOCK_SECS / 60);
+  if (mins >= 90) {
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return m ? tr('{h} 小时 {m} 分', { h, m }) : tr('{h} 小时', { h });
+  }
+  return tr('{m} 分钟', { m: mins });
+}
 
 function promoLive(){
   if (CHAIN.promoGranted === null) return false;
@@ -2272,7 +2289,7 @@ function render(){
   $('range-base').textContent = exhausted ? '—' : (ready ? `${fmtShort(bLo)} – ${fmtShort(bHi)}` : tr('冷却中'));
   $('claimed').textContent = fmtShort(CHAIN.claimed);
   $('cooldown').textContent = left === 0 ? tr('可领取')
-    : tr('{left} 块 · {min} 分', { left, min: Math.ceil(left * BLOCK_SECS / 60) });
+    : tr('{left} 块 · {wait}', { left, wait: waitText(left) });
   $('promo-state').textContent = promoLive() ? tr('已解锁') : tr('未解锁');
 
   const pct = CHAIN.lastBlock === null ? 100
@@ -2292,11 +2309,11 @@ function render(){
   $('btn-send').disabled = S.busy || !S.rt;
 
   $('promo-hint').textContent = promoLive()
-    ? tr('推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT')
+    ? (left > 0 ? tr('推广额度：已解锁，冷却结束后可领 1 – 5 BSLT') : tr('推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT'))
     : tr('推广额度：未解锁。发推后等待验证。');
 
   $('claim-note').innerHTML = left > 0
-    ? tr('冷却中，还需要 <b>{left}</b> 个块（约 {min} 分钟）', { left, min: Math.ceil(left * BLOCK_SECS / 60) })
+    ? tr('冷却中，还需要 <b>{left}</b> 个块（约 {wait}）', { left, wait: waitText(left) })
     : (CHAIN.pool === 0n ? tr('池子已空') : tr('可以领取'));
 
   // 推广档提示：额度已开通但冷却未结束时，说清楚是「两档共用 24 小时冷却」而不是验证没生效
@@ -2305,8 +2322,8 @@ function render(){
     if (!promoLive()) {
       pn.textContent = tr('推广档：未解锁。发推并通过验证后自动开通。');
     } else if (left > 0) {
-      pn.innerHTML = tr('推广额度已开通{blk}，但两档共用 24 小时冷却：还需 <b>{left}</b> 个块（约 {min} 分钟）才能领取。',
-        { blk: CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '', left, min: Math.ceil(left * BLOCK_SECS / 60) });
+      pn.innerHTML = tr('推广额度已开通{blk}，但两档共用 24 小时冷却：还需 <b>{left}</b> 个块（约 {wait}）才能领取；额度会自动保留，不用重新发推。',
+        { blk: CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '', left, wait: waitText(left) });
     } else if (CHAIN.pool <= 0n || headroom() <= 0n) {
       pn.textContent = tr('推广额度已开通，但领取池已空。');
     } else {
@@ -3600,8 +3617,12 @@ const VERIFY_ERR_EN = {
   INTERNAL: 'Verification service internal error — try again later.',
 };
 function verifySuccessMsg(j){
+  const left = (j && typeof j.cooldownLeft === 'number') ? j.cooldownLeft : 0;
   if (LANG === 'zh') return (j && j.message) || '验证通过，推广额度已开通';
   const blk = (j && j.block) ? ' (block #' + j.block + ')' : '';
+  if (left > 0) {
+    return 'Verified — the promo credit is active' + blk + '. You already claimed within the last 24 h (both tiers share one cooldown), so you can claim 1–5 BSLT in about ' + waitText(left) + '. The credit is kept alive automatically — no need to re-tweet.';
+  }
   return (j && j.already)
     ? 'Already verified — the promo credit is active' + blk + '.'
     : 'Verified — the promo credit has been granted on-chain' + blk + '. Go to the Claim tab to claim 1–5 BSLT.';
@@ -3620,7 +3641,7 @@ function refreshTweetStatus(){
     const left = cooldownLeft();
     const blk = CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '';
     const msg = left > 0
-      ? tr('已验证通过，推广额度已开通{blk}；但两档共用 24 小时冷却，还需 {left} 个块（约 {min} 分钟）才能领取。', { blk, left, min: Math.ceil(left * BLOCK_SECS / 60) })
+      ? tr('已验证通过，推广额度已开通{blk}；两档共用 24 小时冷却，还需 {left} 个块（约 {wait}）才能领取；额度会自动保留，不用重新发推。', { blk, left, wait: waitText(left) })
       : tr('已验证通过：推广额度已开通{blk}，去「领取」页领取 1 – 5 BSLT。', { blk });
     st.innerHTML = '<span class="ok">' + esc(msg) + '</span>';
     return;

@@ -23,7 +23,7 @@
 | 总量 | 16,800,000 BSLT（恒定，无通胀） |
 | 当前验证人 | 1 个（早期主网），另有 1 个全节点 |
 | 公开 RPC | `https://rpc.basaltpq.com` |
-| P2P | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT` |
+| P2P | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmVPBmqVhe2FQUV8teq9ANYy6CVAaEa83zRPGaC6jfvcY3` |
 
 实时数据以链上为准；浏览器、钱包、市场、开发者文档见官网。
 

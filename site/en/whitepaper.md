@@ -248,7 +248,7 @@ This table is a proactive disclosure, not a list of weaknesses: ✅ is a moat (p
 | Asset creation deposit | 10 BSLT |
 | Genesis hash | `0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f` (`spec-mainnet-raw.json`, regenerated 2026-12-16) |
 | RPC endpoint | `https://rpc.basaltpq.com` (HTTPS; read-only and transaction-broadcast methods open) |
-| P2P endpoint | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmWCPNu9Hc1UJTUtskiDs2Brag3g2xqA2t6E6be5PVeAhT` |
+| P2P endpoint | `/dns4/p2p.basaltpq.com/tcp/443/wss/p2p/QmVPBmqVhe2FQUV8teq9ANYy6CVAaEa83zRPGaC6jfvcY3` |
 | Website | `https://basaltpq.com` |
 | Block explorer | `https://basaltpq.com/explorer.html` |
 | Wallet | `https://basaltpq.com/wallet.html` (single HTML file, downloadable for offline use) |
