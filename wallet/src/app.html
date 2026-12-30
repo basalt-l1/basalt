@@ -132,7 +132,7 @@ button.sm{padding:9px 12px;font-size:12px}
 .cell .v.dim{color:var(--mute2)}
 
 /* ---------- tabs ---------- */
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);
   background:var(--rock)}
 .tabs button{border:0;border-right:1px solid var(--line);background:transparent;font-size:11.5px;
   padding:10px 4px;color:var(--mute);letter-spacing:.03em}
@@ -311,6 +311,17 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 @media (prefers-reduced-motion:reduce){
   header::after,.dot.on,button.primary::after,.screen.active{animation:none}
 }
+
+/* ---------- 接收 ---------- */
+.balcard .sub.addrrow{display:flex;align-items:center;justify-content:center;gap:8px}
+.balcard .sub.addrrow .copy{padding:2px 7px;font-size:9px}
+.recvcard{text-align:center}
+.qrbox{display:inline-flex;padding:10px;background:#fff;border:1px solid var(--line2);margin:2px auto 4px}
+.qrbox svg{width:172px;height:172px;display:block}
+.recvcard .addrbox{text-align:left;margin-top:12px}
+.copyaddr{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.copyaddr .mono{font-family:var(--mono);font-size:10px;color:var(--bone);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.verifybox{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -413,7 +424,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <button class="copy" id="btn-lock">锁定</button>
         </div>
         <div class="amt" id="bal">—<small>BSLT</small></div>
-        <div class="sub" id="addr-short">—</div>
+        <div class="sub addrrow"><span id="addr-short">—</span><button class="copy" id="btn-copy-addr" title="复制完整地址">复制地址</button></div>
         <div class="acct">
           <button class="copy" id="btn-acct-prev" title="上一个账户">◀</button>
           <span id="acct-label">账户 #0</span>
@@ -423,6 +434,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 
       <div class="tabs">
         <button class="on" data-tab="asset">资产</button>
+        <button data-tab="receive">接收</button>
         <button data-tab="claim">领取</button>
         <button data-tab="community">社区</button>
         <button data-tab="about">详情</button>
@@ -548,6 +560,25 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
         <p class="hint" id="chainnote">链尚未启动，余额与领取数据需要连上节点后才有值。</p>
       </div>
 
+      <!-- 接收 -->
+      <div id="tab-receive" class="tabpane" style="display:none">
+        <div class="sendcard recvcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">接收 BSLT / 链上资产</span>
+            <span class="hint">SS58 · 1338</span>
+          </div>
+          <div class="qrbox" id="recv-qr"></div>
+          <div class="addrbox">
+            <div class="row" style="margin-bottom:8px">
+              <span class="hint">你的收款地址</span>
+            </div>
+            <div class="addr" id="recv-addr">—</div>
+          </div>
+          <button class="primary" id="btn-recv-copy" style="margin-top:10px">复制地址</button>
+          <p class="hint" style="margin-top:10px">二维码内容就是上面的 SS58 地址，可用任意支持 SS58 的钱包扫码；只接收 BSLT 与 Basalt 链上资产（Assets 模块发行的代币）。转账上链后不可撤销，请先核对地址。</p>
+        </div>
+      </div>
+
       <!-- 领取 -->
       <div id="tab-claim" class="tabpane" style="display:none">
         <div class="claimcard">
@@ -586,13 +617,27 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           </div>
           <p>每天发一条带地址的推文，验证通过后可以在推广档领取随机 1 – 5 BSLT。顺便帮我们把这条链说出去。</p>
           <div class="steps">
-            <div class="step">点下面的按钮，推文会自动带上你的地址。</div>
-            <div class="step">发布后把推文链接保留好，不要删。</div>
-            <div class="step">验证通过后，这个页面会自动显示「可领取」。</div>
-            <div class="step">回到「领取」页，点推广档的领取。</div>
+            <div class="step">点下面的按钮，推文会自动带上<b>官网 basaltpq.com</b>和你的地址。</div>
+            <div class="step">发布后复制推文链接，粘到下面的输入框并点「提交验证」。</div>
+            <div class="step">验证服务核对推文正文确实包含你的地址与官网，且没有被别人用过。</div>
+            <div class="step">验证通过后，回到「领取」页点推广档领取 1 – 5 BSLT。</div>
           </div>
           <button class="xbtn" id="btn-tweet">打开 X 发推</button>
           <button class="ghost sm" style="margin-top:8px" id="btn-copy-tweet">复制推文文案</button>
+          <div class="copyaddr">
+            <span class="hint">我的地址</span>
+            <span class="mono" id="community-addr">—</span>
+            <button class="copy" id="btn-copy-addr-community">复制地址</button>
+          </div>
+          <div class="verifybox">
+            <div class="hint" style="margin-bottom:8px">推文链接（发布后粘贴到这里）</div>
+            <input id="tweet-url" class="fin" placeholder="https://x.com/用户名/status/1234567890" spellcheck="false" autocomplete="off">
+            <div class="sendrow">
+              <button class="primary sm" id="btn-verify-tweet" style="flex:1">提交验证</button>
+              <button class="copy" id="btn-copy-proof" style="white-space:nowrap;align-self:center">复制验证信息</button>
+            </div>
+            <div class="hint" style="margin-top:8px" id="tweet-status">—</div>
+          </div>
           <div class="hint" style="margin-top:12px" id="promo-hint">推广额度：—</div>
         </div>
 
@@ -611,8 +656,9 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
         </div>
 
         <p class="hint">
-          验证由官方账号人工或脚本完成，链上不读推文。也就是说：<b>发推本身不构成链上凭证</b>，
-          真正生效的是官方为你开通的那一次推广额度。
+          防伪规则：验证服务会抓取推文原文核对——正文必须同时包含<b>你的地址</b>与官网 <b>basaltpq.com</b>，
+          推文公开可见且未被其他地址使用；同一条推文只能验证一次，同一个 X 账号 24 小时内只能为一个地址申请。
+          链上不读推文，真正生效的是官方为你这个地址开通的那一次推广额度。
         </p>
       </div>
 
@@ -787,6 +833,9 @@ function clearSecretDom(){
   $('reveal-status').className = 'pwmsg';
   $('btn-reveal').textContent = '显示';
   $('import-text').value = '';
+  if ($('recv-addr')) $('recv-addr').textContent = '—';
+  if ($('recv-qr')) $('recv-qr').innerHTML = '';
+  if ($('community-addr')) $('community-addr').textContent = '—';
   if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
 }
 
@@ -886,6 +935,328 @@ function gotoSetPassword(){
   $('pw1').focus();
 }
 
+
+/* ============================================================
+   收款二维码（纯 JS 生成，离线可用；byte 模式 / ECC M / v1-10）
+   与 python-qrcode 的矩阵逐位比对过，不依赖任何外部服务。
+   ============================================================ */
+// Minimal QR Code encoder (byte mode, ECC level M, versions 1-10), pure JS.
+// Ported logic; verified against python-qrcode matrices.
+var QR = (function () {
+  var ECC_PER_BLOCK_M = {
+    1: [26, 16], 2: [44, 28], 3: [70, 44],
+    4: [50, 32, 50, 32], 5: [67, 43, 67, 43], 6: [43, 27, 43, 27, 43, 27, 43, 27],
+    7: [49, 31, 49, 31, 49, 31, 49, 31],
+    8: [60, 38, 60, 38, 61, 39, 61, 39],
+    9: [58, 36, 58, 36, 58, 36, 59, 37, 59, 37],
+    10: [69, 43, 69, 43, 69, 43, 69, 43, 70, 44]
+  };
+  var ALIGN = {
+    1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30],
+    6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]
+  };
+  var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      EXP[i] = x; LOG[x] = i;
+      x <<= 1; if (x & 0x100) x ^= 0x11d;
+    }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+  })();
+  function gmul(a, b) { if (a === 0 || b === 0) return 0; return EXP[LOG[a] + LOG[b]]; }
+  function rsGen(n) {
+    var g = [1];
+    for (var i = 0; i < n; i++) {
+      var ng = new Array(g.length + 1).fill(0);
+      for (var j = 0; j < g.length; j++) {
+        ng[j] ^= gmul(g[j], 1); // multiply by x (shift)
+        ng[j + 1] ^= gmul(g[j], EXP[i]);
+      }
+      // careful: standard: ng[j] = g[j] (times x^1); ng[j+1] += g[j]*alpha^i
+      g = ng;
+    }
+    return g;
+  }
+  // fix rsGen ordering: easier explicit implementation below
+  function rsGenerator(deg) {
+    var poly = [1];
+    for (var i = 0; i < deg; i++) {
+      var next = new Array(poly.length + 1).fill(0);
+      var root = EXP[i];
+      for (var j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];                 // * x
+        next[j + 1] ^= gmul(poly[j], root); // * root
+      }
+      poly = next;
+    }
+    return poly; // leading coeff first
+  }
+  function rsEncode(data, ecLen) {
+    var gen = rsGenerator(ecLen);
+    var res = new Array(ecLen).fill(0);
+    for (var i = 0; i < data.length; i++) {
+      var factor = data[i] ^ res[0];
+      res.shift(); res.push(0);
+      for (var j = 0; j < ecLen; j++) res[j] ^= gmul(gen[j + 1], factor);
+    }
+    return res;
+  }
+  function utf8Bytes(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+        var c2 = s.charCodeAt(++i);
+        var cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return out;
+  }
+  function dataCapacityBytes(v) {
+    var t = ECC_PER_BLOCK_M[v], sum = 0;
+    for (var i = 0; i < t.length; i += 2) sum += t[i + 1];
+    return sum;
+  }
+  function chooseVersion(nBytes) {
+    for (var v = 1; v <= 10; v++) {
+      var countBits = v < 10 ? 8 : 16;
+      var needBits = 4 + countBits + nBytes * 8;
+      if (needBits <= dataCapacityBytes(v) * 8) return v;
+    }
+    return 10;
+  }
+  function buildCodewords(bytes, v) {
+    var capBytes = dataCapacityBytes(v);
+    var bits = [];
+    function push(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+    push(4, 4);
+    push(bytes.length, v < 10 ? 8 : 16);
+    for (var i = 0; i < bytes.length; i++) push(bytes[i], 8);
+    var maxBits = capBytes * 8;
+    var term = Math.min(4, maxBits - bits.length);
+    for (var t = 0; t < term; t++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    var data = [];
+    for (var b = 0; b < bits.length; b += 8) {
+      var byte = 0;
+      for (var k = 0; k < 8; k++) byte = (byte << 1) | bits[b + k];
+      data.push(byte);
+    }
+    var pad = [0xec, 0x11], pi = 0;
+    while (data.length < capBytes) data.push(pad[pi++ % 2]);
+    // split blocks
+    var table = ECC_PER_BLOCK_M[v], blocks = [], pos = 0;
+    for (var bi = 0; bi < table.length; bi += 2) {
+      var total = table[bi], dlen = table[bi + 1], ec = total - dlen;
+      var d = data.slice(pos, pos + dlen); pos += dlen;
+      blocks.push({ data: d, ec: rsEncode(d, ec) });
+    }
+    // interleave
+    var out = [], maxD = 0, maxE = 0;
+    blocks.forEach(function (bl) { maxD = Math.max(maxD, bl.data.length); maxE = Math.max(maxE, bl.ec.length); });
+    for (var i2 = 0; i2 < maxD; i2++) blocks.forEach(function (bl) { if (i2 < bl.data.length) out.push(bl.data[i2]); });
+    for (var i3 = 0; i3 < maxE; i3++) blocks.forEach(function (bl) { if (i3 < bl.ec.length) out.push(bl.ec[i3]); });
+    return out;
+  }
+  function alignPositions(v) { return ALIGN[v] || []; }
+  function makeMatrix(v, codewords, mask) {
+    var size = 17 + 4 * v;
+    var m = [], fn = [];
+    for (var r = 0; r < size; r++) { m.push(new Array(size).fill(0)); fn.push(new Array(size).fill(false)); }
+    function setFn(r, c, val) { if (r >= 0 && r < size && c >= 0 && c < size) { m[r][c] = val ? 1 : 0; fn[r][c] = true; } }
+    // finder + separator
+    function finder(r0, c0) {
+      for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+        var r = r0 + dr, c = c0 + dc;
+        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+        var inRing = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+          (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+        setFn(r, c, inRing);
+      }
+    }
+    finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+    // timing
+    for (var i = 8; i < size - 8; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+    // alignment
+    var ap = alignPositions(v);
+    for (var ai = 0; ai < ap.length; ai++) for (var aj = 0; aj < ap.length; aj++) {
+      var ar = ap[ai], ac = ap[aj];
+      if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
+      for (var dr2 = -2; dr2 <= 2; dr2++) for (var dc2 = -2; dc2 <= 2; dc2++) {
+        var dist = Math.max(Math.abs(dr2), Math.abs(dc2));
+        setFn(ar + dr2, ac + dc2, dist !== 1);
+      }
+    }
+    // reserve format info + dark module
+    for (var fi = 0; fi <= 8; fi++) {
+      if (!fn[fi][8]) setFn(fi, 8, 0);
+      if (!fn[8][fi]) setFn(8, fi, 0);
+    }
+    for (var fi2 = 0; fi2 < 8; fi2++) {
+      setFn(8, size - 1 - fi2, 0);
+      setFn(size - 1 - fi2, 8, 0);
+    }
+    setFn(size - 8, 8, 1);
+    // version info placeholder (v>=7)
+    if (v >= 7) {
+      for (var vi = 0; vi < 18; vi++) {
+        setFn(Math.floor(vi / 3), size - 11 + (vi % 3), 0);
+        setFn(size - 11 + (vi % 3), Math.floor(vi / 3), 0);
+      }
+    }
+    // place data
+    var bitIdx = 0, totalBits = codewords.length * 8;
+    function bitAt(idx) { return idx < totalBits ? (codewords[idx >> 3] >> (7 - (idx & 7))) & 1 : 0; }
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) {
+        for (var j = 0; j < 2; j++) {
+          var col = right - j;
+          var upward = ((right + 1) & 2) === 0;
+          var row = upward ? size - 1 - vert : vert;
+          if (!fn[row][col]) {
+            m[row][col] = bitAt(bitIdx); bitIdx++;
+          }
+        }
+      }
+    }
+    // mask
+    function maskFn(r, c) {
+      switch (mask) {
+        case 0: return (r + c) % 2 === 0;
+        case 1: return r % 2 === 0;
+        case 2: return c % 3 === 0;
+        case 3: return (r + c) % 3 === 0;
+        case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+        case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+        case 7: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+      }
+      return false;
+    }
+    for (var rr = 0; rr < size; rr++) for (var cc = 0; cc < size; cc++) {
+      if (!fn[rr][cc] && maskFn(rr, cc)) m[rr][cc] ^= 1;
+    }
+    // format bits (EC level M = 0)
+    var data = (0 << 3) | mask;
+    var rem = data;
+    for (var bi2 = 0; bi2 < 10; bi2++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+    var fmt = ((data << 10) | rem) ^ 0x5412;
+    function setFmt(r, c, bit) { m[r][c] = bit ? 1 : 0; }
+    for (var k1 = 0; k1 <= 5; k1++) setFmt(k1, 8, (fmt >> k1) & 1);
+    setFmt(7, 8, (fmt >> 6) & 1);
+    setFmt(8, 8, (fmt >> 7) & 1);
+    setFmt(8, 7, (fmt >> 8) & 1);
+    for (var k2 = 9; k2 < 15; k2++) setFmt(8, 14 - k2, (fmt >> k2) & 1);
+    for (var k3 = 0; k3 < 8; k3++) setFmt(8, size - 1 - k3, (fmt >> k3) & 1);
+    for (var k4 = 8; k4 < 15; k4++) setFmt(size - 15 + k4, 8, (fmt >> k4) & 1);
+    setFmt(size - 8, 8, 1);
+    // version info
+    if (v >= 7) {
+      var vrem = v;
+      for (var vi2 = 0; vi2 < 12; vi2++) vrem = (vrem << 1) ^ ((vrem >> 11) * 0x1f25);
+      var vbits = (v << 12) | vrem;
+      for (var vb = 0; vb < 18; vb++) {
+        var bit = (vbits >> vb) & 1;
+        var r1 = Math.floor(vb / 3), c1 = size - 11 + (vb % 3);
+        m[r1][c1] = bit;
+        m[c1][r1] = bit;
+      }
+    }
+    return m;
+  }
+  function penalty(m) {
+    var size = m.length, score = 0, r, c, run, color;
+    // rule 1: rows & cols runs
+    for (r = 0; r < size; r++) {
+      run = 1; color = m[r][0];
+      for (c = 1; c < size; c++) {
+        if (m[r][c] === color) { run++; if (run === 5) score += 3; else if (run > 5) score += 1; }
+        else { color = m[r][c]; run = 1; }
+      }
+    }
+    for (c = 0; c < size; c++) {
+      run = 1; color = m[0][c];
+      for (r = 1; r < size; r++) {
+        if (m[r][c] === color) { run++; if (run === 5) score += 3; else if (run > 5) score += 1; }
+        else { color = m[r][c]; run = 1; }
+      }
+    }
+    // rule 2: 2x2
+    for (r = 0; r < size - 1; r++) for (c = 0; c < size - 1; c++) {
+      var v = m[r][c];
+      if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) score += 3;
+    }
+    // rule 3: finder-like patterns
+    function checkRow(arr) {
+      var s = 0;
+      for (var i = 0; i + 10 < arr.length; i++) {
+        var p1 = arr[i] === 1 && arr[i + 1] === 0 && arr[i + 2] === 1 && arr[i + 3] === 1 && arr[i + 4] === 1 && arr[i + 5] === 0 && arr[i + 6] === 1 && arr[i + 7] === 0 && arr[i + 8] === 0 && arr[i + 9] === 0 && arr[i + 10] === 0;
+        var p2 = arr[i] === 0 && arr[i + 1] === 0 && arr[i + 2] === 0 && arr[i + 3] === 0 && arr[i + 4] === 1 && arr[i + 5] === 0 && arr[i + 6] === 1 && arr[i + 7] === 1 && arr[i + 8] === 1 && arr[i + 9] === 0 && arr[i + 10] === 1;
+        if (p1) s += 40;
+        if (p2) s += 40;
+      }
+      return s;
+    }
+    for (r = 0; r < size; r++) score += checkRow(m[r]);
+    for (c = 0; c < size; c++) {
+      var col = []; for (r = 0; r < size; r++) col.push(m[r][c]);
+      score += checkRow(col);
+    }
+    // rule 4: balance
+    var dark = 0;
+    for (r = 0; r < size; r++) for (c = 0; c < size; c++) dark += m[r][c];
+    var total = size * size;
+    var k = Math.floor(Math.abs(dark * 100 / total - 50) / 5);
+    score += k * 10;
+    return score;
+  }
+  function encode(text) {
+    var bytes = utf8Bytes(text);
+    var v = chooseVersion(bytes.length);
+    var cw = buildCodewords(bytes, v);
+    var best = null, bestScore = Infinity, bestMask = 0;
+    for (var mask = 0; mask < 8; mask++) {
+      var mat = makeMatrix(v, cw, mask);
+      var s = penalty(mat);
+      if (s < bestScore) { bestScore = s; best = mat; bestMask = mask; }
+    }
+    return { size: best.length, matrix: best, version: v, mask: bestMask, penalty: bestScore };
+  }
+  return { encode: encode };
+})();
+
+function qrSvg(text){
+  const r = QR.encode(text);
+  const n = r.size, q = 4, total = n + q * 2;
+  let d = '';
+  for (let y = 0; y < n; y++) {
+    let x = 0;
+    while (x < n) {
+      if (!r.matrix[y][x]) { x++; continue; }
+      let x2 = x;
+      while (x2 < n && r.matrix[y][x2]) x2++;
+      d += 'M' + (x + q) + ' ' + (y + q) + 'h' + (x2 - x) + 'v1h-' + (x2 - x) + 'z';
+      x = x2;
+    }
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total +
+    '" shape-rendering="crispEdges" role="img" aria-label="收款地址二维码">' +
+    '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+    '<path d="' + d + '" fill="#000000"/></svg>';
+}
+
+function renderReceive(){
+  if (!S.ss58) return;
+  if ($('recv-addr')) $('recv-addr').textContent = S.ss58;
+  if ($('recv-qr')) $('recv-qr').innerHTML = qrSvg(S.ss58);
+  if ($('community-addr')) $('community-addr').textContent = S.ss58;
+}
+
 /* ============================================================
    解锁：派生地址
    ============================================================ */
@@ -912,6 +1283,8 @@ function unlock(){
   $('ab-pk').textContent = W.public_key_len() + ' B';
   $('ab-sig').textContent = W.signature_len() + ' B';
   $('ab-abi').textContent = 'v' + W.abi_version();
+  renderReceive();
+  refreshTweetStatus();
 
   show('s-wallet');
   $('foot').textContent = 'v0.3 · ' + S.ss58.slice(0,6) + '…';
@@ -1061,30 +1434,35 @@ $('pw-reveal').onkeydown = e => { if (e.key === 'Enter') doReveal(); };
 /* 剪贴板写入。钱包是单文件网页，很多人直接双击用 file:// 打开，
    而 navigator.clipboard 在非安全上下文（file://）里是 undefined，
    所以必须保留 execCommand 这条退路，否则「复制助记词」会直接失败。 */
-async function copyText(text){
+function legacyCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+  (document.body || document.documentElement).appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch {}
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+async function copyText(text, okMsg){
   if (!text) { toast('没有可复制的内容', true); return; }
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
-      document.body.appendChild(ta);
-      ta.select();
-      ta.setSelectionRange(0, text.length);
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      if (!ok) throw new Error('execCommand 返回 false');
-    }
-    toast('已复制');
-  } catch {
-    toast('复制失败，请手动选中文字复制', true);
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    // 扩展弹窗 / https 页面：优先 Clipboard API；被拒（无焦点、缺权限）时继续走下面的回退
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
   }
+  if (!ok) ok = legacyCopy(text);
+  toast(ok ? (okMsg || '已复制') : '复制失败，请手动选中文字复制', !ok);
 }
 
-$('btn-copy').onclick = () => copyText(S.ss58);
+$('btn-copy').onclick = () => copyText(S.ss58, '地址已复制');
+$('btn-copy-addr').onclick = () => copyText(S.ss58, '地址已复制');
+$('btn-copy-addr-community').onclick = () => copyText(S.ss58, '地址已复制');
+$('btn-recv-copy').onclick = () => copyText(S.ss58, '地址已复制');
 $('btn-mnemonic-copy').onclick = () => copyText(S.mnemonic);
 $('btn-copy-mnemonic').onclick = () => copyText(revealedPhrase);
 
@@ -1095,7 +1473,7 @@ document.querySelectorAll('.tabs button').forEach(b=>{
   b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['asset','claim','community','about'].forEach(t=>{
+    ['asset','receive','claim','community','about'].forEach(t=>{
       $('tab-'+t).style.display = (t===b.dataset.tab) ? '' : 'none';
     });
     if (S.addr && b.dataset.tab !== 'about') loadChain();
@@ -1461,6 +1839,7 @@ function render(){
   $('claim-note').innerHTML = left > 0
     ? `冷却中，还需要 <b>${left}</b> 个块（约 ${Math.ceil(left * BLOCK_SECS / 60)} 分钟）`
     : (CHAIN.pool === 0n ? '池子已空' : '可以领取');
+  refreshTweetStatus();
 }
 
 /* ============================================================
@@ -2687,8 +3066,9 @@ $('btn-claim-promo').onclick = () => doClaim(true);
    ============================================================ */
 function tweetText(){
   return [
-    '我在领取抗量子 L1 公链 Basalt 的免费代币 BSLT。',
+    '我在领取抗量子 L1 公链 Basalt（玄武）的免费代币 BSLT。',
     '',
+    '官网：https://basaltpq.com',
     `地址：${S.ss58}`,
     '',
     '#Basalt #抗量子',
@@ -2699,10 +3079,61 @@ $('btn-tweet').onclick = () => {
   if (!S.ss58) return;
   const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(tweetText());
   window.open(url, '_blank', 'noopener');
-  toast('已打开 X，发完记得保留推文');
+  toast('已打开 X，发完把推文链接粘到下面');
 };
 
-$('btn-copy-tweet').onclick = () => copyText(tweetText());
+$('btn-copy-tweet').onclick = () => copyText(tweetText(), '推文文案已复制');
+
+/* 推文链接验证：钱包只做格式校验与登记；真正的核对在官方验证端完成
+   （抓取推文原文，确认包含该地址 + 官网，且推文未被复用），
+   通过后由官方热钱包给这个地址发 grant_promotion，钱包这边轮询到额度即可领取。 */
+const TWEET_KEY = 'basalt.tweet.v1';
+function parseTweetUrl(u){
+  u = String(u || '').trim();
+  if (!u) return null;
+  let url;
+  try { url = new URL(u); } catch (e) { return null; }
+  const host = url.hostname.toLowerCase().replace(/^(www|mobile)\./, '');
+  if (host !== 'x.com' && host !== 'twitter.com') return null;
+  const m = url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})/);
+  if (!m) return null;
+  return { user: m[1], id: m[2], url: 'https://x.com/' + m[1] + '/status/' + m[2] };
+}
+function savedTweet(){
+  try { return JSON.parse(localStorage.getItem(TWEET_KEY) || 'null'); } catch (e) { return null; }
+}
+function proofText(url){
+  return ['Basalt 推广领取验证', '地址：' + S.ss58, '推文：' + url, '官网：https://basaltpq.com'].join('\n');
+}
+function refreshTweetStatus(){
+  const st = $('tweet-status');
+  if (!st) return;
+  if (promoLive()) {
+    st.innerHTML = '<span class="ok">已验证通过：推广额度已开通，去「领取」页领取 1 – 5 BSLT。</span>';
+    return;
+  }
+  const sv = savedTweet();
+  if (sv && sv.addr === S.ss58) {
+    $('tweet-url').value = sv.url;
+    st.textContent = '已记录推文链接。点「复制验证信息」发给官方（X / Telegram @basalt_l1）核对；通过后这里会自动变为可领取。';
+  } else {
+    st.textContent = '发完推文后把链接粘到上面并提交；同一条推文只能验证一次。';
+  }
+}
+$('btn-verify-tweet').onclick = () => {
+  if (!S.ss58) return;
+  const p = parseTweetUrl($('tweet-url').value);
+  if (!p) return toast('推文链接格式不对，应形如 https://x.com/用户名/status/1234567890', true);
+  localStorage.setItem(TWEET_KEY, JSON.stringify({ url: p.url, id: p.id, user: p.user, addr: S.ss58, ts: Date.now() }));
+  $('tweet-url').value = p.url;
+  toast('已记录推文链接');
+  refreshTweetStatus();
+};
+$('btn-copy-proof').onclick = () => {
+  const p = parseTweetUrl($('tweet-url').value);
+  if (!p) return toast('先粘贴并提交推文链接', true);
+  copyText(proofText(p.url), '验证信息已复制');
+};
 
 /* 点节点地址可以改 RPC。
    不用 prompt()：Chrome 扩展环境里 prompt 是被禁用的，点了会毫无反应。 */

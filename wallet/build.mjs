@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { deflateSync, deflateRawSync } from 'node:zlib';
 
-const WASM = (process.env.BASALT_WASM || 'wasm-src/target/wasm32-unknown-unknown/release/basalt_wallet_wasm.wasm');
+const WASM = 'C:/Users/bo/pqif/target/wasm32-unknown-unknown/release/basalt_wallet_wasm.wasm';
 const TPL = new URL('./src/app.html', import.meta.url);
 const OUT = new URL('./index.html', import.meta.url);
 const EXT = new URL('./ext/', import.meta.url);
@@ -62,8 +62,10 @@ writeFileSync(new URL('./app.js', EXT), js);
 const manifest = {
   manifest_version: 3,
   name: 'Basalt 玄武 · 抗量子钱包',
-  version: '0.3.1',
+  version: '0.3.2',
   description: 'Basalt 链的抗量子（ML-DSA-87）钱包：转账、发行与管理链上资产、领取空投。',
+  // clipboardWrite：扩展弹窗里 navigator.clipboard.writeText 需要该权限，否则「复制地址/验证信息」会被拒。
+  permissions: ['clipboardWrite'],
   action: {
     default_popup: 'popup.html',
     default_title: 'Basalt 钱包',
