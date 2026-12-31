@@ -60,6 +60,7 @@
           <div class="lp-actions">
             <button class="btn primary" type="submit">去钱包签名发行 <span class="arw">→</span></button>
             <button class="btn" type="button" id="lp-copy">复制发行链接</button>
+            <a class="btn" href="./wallet.html?action=swap">发行后去建池 →</a>
           </div>
           <p class="lp-msg" id="lp-msg">填写名称与符号后生成发行链接；发行需要 10 BSLT 押金（销毁时退还）+ 元数据押金 + 4 笔手续费，创建后总量 10 亿全部给你且增发权永久锁死。</p>
         </form>
@@ -68,7 +69,7 @@
     <div class="steps four mt32">
       <div class="step">
         <div class="t">1 · 准备押金</div>
-        <div class="d">账户里需要 <code>10 BSLT</code> 资产押金 + 元数据押金（<code>0.01 + 0.0001 × 字节数</code> BSLT）+ 两笔手续费。销毁资产时资产押金与元数据押金会退还。</div>
+        <div class="d">账户里需要 <code>10 BSLT</code> 资产押金 + 元数据押金（<code>0.01 + 0.0001 × 字节数</code> BSLT）+ 4 笔手续费。销毁资产时资产押金与元数据押金会退还。</div>
       </div>
       <div class="step">
         <div class="t">2 · 钱包签名（4 笔连发）</div>
@@ -80,7 +81,7 @@
       </div>
       <div class="step">
         <div class="t">4 · 出现在这里</div>
-        <div class="d">发行成功后本页每 20 秒自动刷新，新币出现在链上资产列表中并带 🔒 增发已锁定标记；任何人都可以用公开 RPC 查到它的元数据、供应量与持有人数。</div>
+        <div class="d">发行成功后本页每 20 秒自动刷新，新币出现在链上资产列表中并带 🔒 增发已锁定标记；任何人都可以用公开 RPC 查到它的元数据、供应量与持有人数。发行后可在钱包「交易」页选两个发行资产建池并加流动性（建池免费；原生 BSLT 不能入池，首次加流动性会永久锁死 1000 单位 LP）。</div>
       </div>
     </div>
     <div class="note warn mt32">

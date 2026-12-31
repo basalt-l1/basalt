@@ -10,6 +10,8 @@ EN_DIR = os.path.join(HERE, 'en')
 
 X_URL = 'https://x.com/basalt_l1'
 TG_URL = 'https://t.me/basalt_l1'
+SITE_URL = 'https://basaltpq.com'
+OG_IMAGE = SITE_URL + '/og-image.png'
 
 NAV_ZH = [
     ('index.html', '首页'),
@@ -189,6 +191,10 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
     v_bg = _asset_ver('assets/bg.js')
     v_fx = _asset_ver('assets/fx.js')
     v_ico = _asset_ver('favicon.svg')
+    canonical = SITE_URL + ('/' if lang == 'zh' else '/en/') + active
+    q_title = html.escape(title, quote=True)
+    q_desc = html.escape(desc, quote=True)
+    locale = 'zh_CN' if lang == 'zh' else 'en_US'
     return f'''<!DOCTYPE html>
 <html lang="{'zh-CN' if lang == 'zh' else 'en'}">
 <head>
@@ -197,6 +203,21 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#03060C">
+<link rel="canonical" href="{canonical}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="{locale}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:title" content="{q_title}">
+<meta property="og:description" content="{q_desc}">
+<meta property="og:image" content="{OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{q_title}">
+<meta name="twitter:description" content="{q_desc}">
+<meta name="twitter:image" content="{OG_IMAGE}">
 <link rel="icon" href="{prefix}favicon.ico" sizes="any">
 <link rel="icon" href="{prefix}favicon.svg?v={v_ico}" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="{prefix}favicon-32.png?v={v_ico}">
@@ -469,6 +490,43 @@ def build_pages():
         frag = io.open(os.path.join(src, 'en', out_name), encoding='utf-8').read()
         io.open(os.path.join(EN_DIR, out_name), 'w', encoding='utf-8').write(layout(title, desc, frag, active, 'en'))
 
+def build_seo():
+    """生成 sitemap.xml、robots.txt 与 404.html。"""
+    import datetime
+    today = datetime.date.today().isoformat()
+    urls = []
+    for name in list(PAGES_ZH) + ['wallet.html', 'whitepaper.html']:
+        prio = '1.0' if name == 'index.html' else '0.8'
+        urls.append((SITE_URL + '/' + name, prio))
+    for name in list(PAGES_EN) + ['whitepaper.html']:
+        prio = '0.9' if name == 'index.html' else '0.7'
+        urls.append((SITE_URL + '/en/' + name, prio))
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, prio in urls:
+        sm.append('  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>weekly</changefreq><priority>%s</priority></url>'
+                  % (loc, today, prio))
+    sm.append('</urlset>')
+    io.open(os.path.join(HERE, 'sitemap.xml'), 'w', encoding='utf-8').write('\n'.join(sm) + '\n')
+    io.open(os.path.join(HERE, 'robots.txt'), 'w', encoding='utf-8').write(
+        'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' % SITE_URL)
+
+    body = '''<section class="tight" style="padding:90px 0 110px">
+  <div class="wrap" style="text-align:center;max-width:640px">
+    <div class="kicker" style="font-size:72px;font-weight:800;line-height:1;color:#3FC8FF;letter-spacing:.06em">404</div>
+    <h1 style="margin:18px 0 10px">页面不存在 · Page not found</h1>
+    <p class="sub" style="margin:0 0 26px">你要找的地址不在 Basalt 官网上。可以回到首页，或用区块浏览器查询链上数据。</p>
+    <div class="cta" style="justify-content:center">
+      <a class="btn primary" href="./index.html">返回首页 <span class="arw">→</span></a>
+      <a class="btn" href="./explorer.html">区块浏览器</a>
+      <a class="btn" href="./en/index.html">English</a>
+    </div>
+  </div>
+</section>'''
+    io.open(os.path.join(HERE, '404.html'), 'w', encoding='utf-8').write(
+        layout('404 · 页面不存在 · Basalt 玄武', '访问的页面不存在。', body, '404.html', 'zh'))
+
+
 if __name__ == '__main__':
     build_pages()
     io.open(os.path.join(HERE, 'whitepaper.html'), 'w', encoding='utf-8').write(build_whitepaper('zh'))
@@ -477,4 +535,5 @@ if __name__ == '__main__':
         io.open(os.path.join(ROOT, 'docs', 'whitepaper-zh.md'), encoding='utf-8').read())
     io.open(os.path.join(EN_DIR, 'whitepaper.md'), 'w', encoding='utf-8').write(
         io.open(os.path.join(ROOT, 'docs', 'whitepaper-en.md'), encoding='utf-8').read())
-    print('built zh + en')
+    build_seo()
+    print('built zh + en + seo')

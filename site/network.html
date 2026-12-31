@@ -6,6 +6,21 @@
 <title>网络与接入 · Basalt 玄武</title>
 <meta name="description" content="Basalt 主网参数与接入方式：RPC https://rpc.basaltpq.com、P2P p2p.basaltpq.com、节点角色、链规格与实时网络状态。">
 <meta name="theme-color" content="#03060C">
+<link rel="canonical" href="https://basaltpq.com/network.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://basaltpq.com/network.html">
+<meta property="og:title" content="网络与接入 · Basalt 玄武">
+<meta property="og:description" content="Basalt 主网参数与接入方式：RPC https://rpc.basaltpq.com、P2P p2p.basaltpq.com、节点角色、链规格与实时网络状态。">
+<meta property="og:image" content="https://basaltpq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="网络与接入 · Basalt 玄武">
+<meta name="twitter:description" content="Basalt 主网参数与接入方式：RPC https://rpc.basaltpq.com、P2P p2p.basaltpq.com、节点角色、链规格与实时网络状态。">
+<meta name="twitter:image" content="https://basaltpq.com/og-image.png">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" href="./favicon.svg?v=fec8c1bbbb" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=fec8c1bbbb">
@@ -82,7 +97,7 @@
           <tr><td>代币符号</td><td>BSLT</td></tr>
           <tr><td>小数位</td><td>12</td></tr>
           <tr><td>地址前缀</td><td>1338（SS58 自定义前缀）<span class="tag">未注册到公共 registry，第三方钱包可能显示为裸地址</span></td></tr>
-          <tr><td>总供应量</td><td>16,800,000.001 BSLT（恒定）</td></tr>
+          <tr><td>总供应量</td><td>16,800,000.001 BSLT（恒定，含 0.001 BSLT 存在性押金发行；设计总量 16,800,000）</td></tr>
           <tr><td>共识</td><td>Aura（12 秒出块）+ GRANDPA（最终确认）</td></tr>
           <tr><td>账户签名</td><td>ML-DSA-87（Dilithium5）</td></tr>
           <tr><td>会话周期</td><td>600 块（约 2 小时）</td></tr>
@@ -259,7 +274,7 @@ exec "$DIR/basalt-node" \
     </div>
   </div>
 </footer>
-<script src="./assets/site.js?v=871713c5ad" defer></script>
+<script src="./assets/site.js?v=f0df492dab" defer></script>
 <script src="./assets/bg.js?v=c314d1f13b" defer></script>
 <script src="./assets/fx.js?v=fcfe7bb1bc" defer></script>
 </body>

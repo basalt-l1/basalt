@@ -6,6 +6,21 @@
 <title>资产中心 · 发射台 · Basalt 玄武</title>
 <meta name="description" content="Basalt 链上资产总览与发行发射台：实时读取 Assets 存储项，填名称/符号/精度生成发行链接，跳转钱包签名发行；说明资产押金、元数据押金与参数规则。">
 <meta name="theme-color" content="#03060C">
+<link rel="canonical" href="https://basaltpq.com/assets.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://basaltpq.com/assets.html">
+<meta property="og:title" content="资产中心 · 发射台 · Basalt 玄武">
+<meta property="og:description" content="Basalt 链上资产总览与发行发射台：实时读取 Assets 存储项，填名称/符号/精度生成发行链接，跳转钱包签名发行；说明资产押金、元数据押金与参数规则。">
+<meta property="og:image" content="https://basaltpq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="资产中心 · 发射台 · Basalt 玄武">
+<meta name="twitter:description" content="Basalt 链上资产总览与发行发射台：实时读取 Assets 存储项，填名称/符号/精度生成发行链接，跳转钱包签名发行；说明资产押金、元数据押金与参数规则。">
+<meta name="twitter:image" content="https://basaltpq.com/og-image.png">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" href="./favicon.svg?v=fec8c1bbbb" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=fec8c1bbbb">
@@ -91,6 +106,7 @@
           <div class="lp-actions">
             <button class="btn primary" type="submit">去钱包签名发行 <span class="arw">→</span></button>
             <button class="btn" type="button" id="lp-copy">复制发行链接</button>
+            <a class="btn" href="./wallet.html?action=swap">发行后去建池 →</a>
           </div>
           <p class="lp-msg" id="lp-msg">填写名称与符号后生成发行链接；发行需要 10 BSLT 押金（销毁时退还）+ 元数据押金 + 4 笔手续费，创建后总量 10 亿全部给你且增发权永久锁死。</p>
         </form>
@@ -99,7 +115,7 @@
     <div class="steps four mt32">
       <div class="step">
         <div class="t">1 · 准备押金</div>
-        <div class="d">账户里需要 <code>10 BSLT</code> 资产押金 + 元数据押金（<code>0.01 + 0.0001 × 字节数</code> BSLT）+ 两笔手续费。销毁资产时资产押金与元数据押金会退还。</div>
+        <div class="d">账户里需要 <code>10 BSLT</code> 资产押金 + 元数据押金（<code>0.01 + 0.0001 × 字节数</code> BSLT）+ 4 笔手续费。销毁资产时资产押金与元数据押金会退还。</div>
       </div>
       <div class="step">
         <div class="t">2 · 钱包签名（4 笔连发）</div>
@@ -111,7 +127,7 @@
       </div>
       <div class="step">
         <div class="t">4 · 出现在这里</div>
-        <div class="d">发行成功后本页每 20 秒自动刷新，新币出现在链上资产列表中并带 🔒 增发已锁定标记；任何人都可以用公开 RPC 查到它的元数据、供应量与持有人数。</div>
+        <div class="d">发行成功后本页每 20 秒自动刷新，新币出现在链上资产列表中并带 🔒 增发已锁定标记；任何人都可以用公开 RPC 查到它的元数据、供应量与持有人数。发行后可在钱包「交易」页选两个发行资产建池并加流动性（建池免费；原生 BSLT 不能入池，首次加流动性会永久锁死 1000 单位 LP）。</div>
       </div>
     </div>
     <div class="note warn mt32">
@@ -223,7 +239,7 @@
     </div>
   </div>
 </footer>
-<script src="./assets/site.js?v=871713c5ad" defer></script>
+<script src="./assets/site.js?v=f0df492dab" defer></script>
 <script src="./assets/bg.js?v=c314d1f13b" defer></script>
 <script src="./assets/fx.js?v=fcfe7bb1bc" defer></script>
 </body>

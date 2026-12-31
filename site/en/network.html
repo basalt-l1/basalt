@@ -6,6 +6,21 @@
 <title>Network · Basalt</title>
 <meta name="description" content="Basalt mainnet parameters and access: RPC https://rpc.basaltpq.com, P2P p2p.basaltpq.com, node roles, chain spec and live network status.">
 <meta name="theme-color" content="#03060C">
+<link rel="canonical" href="https://basaltpq.com/en/network.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://basaltpq.com/en/network.html">
+<meta property="og:title" content="Network · Basalt">
+<meta property="og:description" content="Basalt mainnet parameters and access: RPC https://rpc.basaltpq.com, P2P p2p.basaltpq.com, node roles, chain spec and live network status.">
+<meta property="og:image" content="https://basaltpq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Network · Basalt">
+<meta name="twitter:description" content="Basalt mainnet parameters and access: RPC https://rpc.basaltpq.com, P2P p2p.basaltpq.com, node roles, chain spec and live network status.">
+<meta name="twitter:image" content="https://basaltpq.com/og-image.png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" href="../favicon.svg?v=fec8c1bbbb" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=fec8c1bbbb">
@@ -83,7 +98,7 @@
           <tr><td>Token symbol</td><td>BSLT</td></tr>
           <tr><td>Decimals</td><td>12</td></tr>
           <tr><td>Address prefix</td><td>1338 (custom SS58 prefix) <span class="tag">Not registered in the public registry; third-party wallets may show a raw address</span></td></tr>
-          <tr><td>Total supply</td><td>16,800,000.001 BSLT (fixed)</td></tr>
+          <tr><td>Total supply</td><td>16,800,000.001 BSLT (fixed; includes a 0.001 BSLT existential-deposit issuance on top of the 16,800,000 design supply)</td></tr>
           <tr><td>Consensus</td><td>Aura (12-second blocks) + GRANDPA (finality)</td></tr>
           <tr><td>Account signature</td><td>ML-DSA-87 (Dilithium5)</td></tr>
           <tr><td>Session period</td><td>600 blocks (~2 hours)</td></tr>
@@ -261,7 +276,7 @@ exec "$DIR/basalt-node" \
     </div>
   </div>
 </footer>
-<script src="../assets/site.js?v=871713c5ad" defer></script>
+<script src="../assets/site.js?v=f0df492dab" defer></script>
 <script src="../assets/bg.js?v=c314d1f13b" defer></script>
 <script src="../assets/fx.js?v=fcfe7bb1bc" defer></script>
 </body>

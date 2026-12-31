@@ -7,17 +7,50 @@
   function T(zh, en) { return EN ? en : zh; }
 
   /* ---------------- 基础 ---------------- */
+  /* RPC 超时 + 失败指数退避：公共节点短暂不可用时避免每几秒打一次，
+     恢复后立即清零；页面切到后台时暂停轮询，回到前台再补一次。 */
+  var RPC_TIMEOUT = 8000;
+  var rpcSeq = 1;
+  var rpcFailures = 0;
+  var rpcCooldownUntil = 0;
+  var polls = [];
+  function allowRpcNow() { rpcCooldownUntil = 0; }
+  function poll(fn, ms) {
+    polls.push(fn);
+    setInterval(function () { if (!document.hidden) fn(); }, ms);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      allowRpcNow();
+      polls.forEach(function (fn) { try { fn(); } catch (e) {} });
+    }
+  });
   function rpc(method, params, timeout) {
-    return fetch(RPC, {
+    if (Date.now() < rpcCooldownUntil) {
+      return Promise.reject(new Error('RPC cooling down'));
+    }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeout || RPC_TIMEOUT) : null;
+    var init = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: Date.now() % 100000, jsonrpc: '2.0', method: method, params: params || [] })
-    }).then(function (r) {
+      body: JSON.stringify({ id: rpcSeq++, jsonrpc: '2.0', method: method, params: params || [] })
+    };
+    if (ctrl) init.signal = ctrl.signal;
+    return fetch(RPC, init).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
       if (j.error) throw new Error(j.error.message || JSON.stringify(j.error));
+      rpcFailures = 0;
+      rpcCooldownUntil = 0;
       return j.result;
+    }).catch(function (e) {
+      rpcFailures++;
+      rpcCooldownUntil = Date.now() + Math.min(60000, 1000 * Math.pow(2, Math.min(rpcFailures - 1, 6)));
+      throw e;
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
     });
   }
   function hexToBytes(h) {
@@ -248,7 +281,7 @@
       });
     }
     tick();
-    setInterval(tick, 6000);
+    poll(tick, 6000);
   }
 
   /* ---------------- 首页：最新区块预览 ---------------- */
@@ -285,7 +318,57 @@
       });
     }
     load();
-    setInterval(load, 12000);
+    poll(load, 12000);
+  }
+
+  /* ---------------- 交易帧解析（Basalt v4 ML-DSA-87 签名） ----------------
+     0x84 0x00 ‖ addr32 ‖ 0x00 ‖ sig(4627) ‖ pubkey(2592) ‖ extra ‖ call
+     extra = era(1~2) ‖ compact(nonce) ‖ compact(tip) ‖ check(1) */
+  var PALLET_NAMES = { 0:'System', 2:'Balances', 3:'TransactionPayment', 5:'ValidatorSet', 6:'MiningRewards',
+    7:'Preimage', 8:'Scheduler', 9:'Utility', 11:'ReversibleTransfers', 13:'TechCollective', 14:'TechReferenda',
+    15:'Treasury', 17:'Assets', 19:'Multisig', 20:'Wormhole', 21:'ZkTree', 22:'Vesting', 25:'Aura', 26:'Grandpa',
+    27:'Authorship', 28:'Session', 29:'FreeClaim', 30:'PoolAssets', 31:'AssetConversion', 32:'AgentAccount' };
+  var CALL_NAMES = {
+    2:{ 3:'transfer_keep_alive' },
+    17:{ 0:'create', 2:'start_destroy', 3:'destroy_accounts', 4:'destroy_approvals', 5:'finish_destroy',
+         6:'mint', 7:'burn', 8:'transfer', 9:'transfer_keep_alive', 16:'set_team', 17:'set_metadata' },
+    29:{ 0:'claim', 1:'claim_promoted', 2:'grant_promotion', 3:'claim_to', 4:'claim_promoted_to' },
+    31:{ 0:'create_pool', 1:'add_liquidity', 2:'remove_liquidity',
+         3:'swap_exact_tokens_for_tokens', 4:'swap_tokens_for_exact_tokens', 5:'touch' },
+    32:{ 0:'create_session', 1:'revoke_session', 2:'update_session', 3:'execute' }
+  };
+  function compactLen(b, off) {
+    var m = b[off] & 3;
+    if (m === 0) return 1;
+    if (m === 1) return 2;
+    if (m === 2) return 4;
+    return 1 + ((b[off] >> 2) + 4);
+  }
+  function compactVal(b, off) {
+    var h = b[off], m = h & 3;
+    if (m === 0) return String(h >> 2);
+    if (m === 1) return String((h | (b[off + 1] << 8)) >>> 2);
+    if (m === 2) return String(((h | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) >>> 0) >>> 2);
+    var n = (h >> 2) + 4, res = 0n;
+    for (var i = n - 1; i >= 0; i--) res = (res << 8n) | BigInt(b[off + 1 + i]);
+    return res.toString();
+  }
+  function decodeExtrinsic(hexStr) {
+    var b = hexToBytes(hexStr);
+    var p = compactLen(b, 0);
+    if (b[p] !== 0x84) return { inherent: true };
+    var signer = bytesToHex(b.slice(p + 2, p + 34));
+    var q = p + 2 + 32 + 1 + 4627 + 2592;
+    var eraLen = b[q] === 0 ? 1 : 2;
+    var nonceAt = q + eraLen;
+    var nonce = compactVal(b, nonceAt);
+    var tipAt = nonceAt + compactLen(b, nonceAt);
+    var metaAt = tipAt + compactLen(b, tipAt);
+    var callAt = metaAt + 1;
+    var pallet = b[callAt], call = b[callAt + 1];
+    var pn = PALLET_NAMES[pallet] || ('pallet#' + pallet);
+    var cn = (CALL_NAMES[pallet] && CALL_NAMES[pallet][call]) || ('call#' + call);
+    return { inherent: false, signer: signer, nonce: nonce, method: pn + '.' + cn };
   }
 
   /* ---------------- 浏览器页面 ---------------- */
@@ -342,9 +425,19 @@
         var h = o.res.block.header, blk = o.res.block;
         var ts = blockTimestampMs(blk);
         var exts = blk.extrinsics.map(function (e, i) {
-          return '<div class="kvlist" style="margin-top:10px"><div class="k">#' + i + '</div><div class="v">' +
-            (i === 0 ? '<span class="pill amber">' + T('时间戳 inherent', 'Timestamp inherent') + '</span><br>' : '<span class="pill">' + T('交易', 'Extrinsic') + '</span><br>') +
-            '<span style="color:var(--mute2)">' + e.slice(0, 180) + (e.length > 180 ? '…' : '') + '</span></div></div>';
+          var d = decodeExtrinsic(e);
+          var head = '<div class="kvlist" style="margin-top:10px"><div class="k">#' + i + '</div><div class="v">';
+          if (d.inherent) {
+            head += '<span class="pill amber">' + T('时间戳 inherent', 'Timestamp inherent') + '</span>';
+          } else {
+            var ss = hexToSs58(d.signer);
+            head += '<span class="pill">' + esc(d.method) + '</span> ' +
+              T('签名者', 'Signer') + ': <a href="./explorer.html?account=' + encodeURIComponent(ss) + '"><span class="mono-sm">' + esc(ss) + '</span></a>' +
+              ' · nonce ' + esc(d.nonce);
+          }
+          head += '<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--mute2)">' + T('原始 hex', 'Raw hex') + '</summary>' +
+            '<div class="mono-sm" style="word-break:break-all;color:var(--mute2);margin-top:6px">' + esc(e.slice(0, 1800)) + (e.length > 1800 ? '…' : '') + '</div></details>';
+          return head + '</div></div>';
         }).join('');
         showDetail(
           '<div class="big">#' + parseInt(h.number, 16).toLocaleString('en-US') + '<small>' + T('区块', 'block') + '</small></div>' +
@@ -365,21 +458,55 @@
       showAcct('<div class="empty">' + T('查询中…', 'Querying…') + '</div>');
       var norm;
       try { norm = normAccount(q); } catch (e) { showAcct('<div class="empty">' + e.message + '</div>'); return; }
-      rpc('state_getStorage', [accountKey(norm.hex)]).then(function (raw) {
-        var info = decodeAccountInfo(raw);
+      Promise.all([
+        rpc('state_getStorage', [accountKey(norm.hex)]).catch(function () { return null; }),
+        readAssetList().catch(function () { return []; }),
+        readPools().catch(function () { return []; })
+      ]).then(function (r) {
+        var info = decodeAccountInfo(r[0]), assets = r[1], pools = r[2];
         var head = '<div class="big">' + (info ? fmt(info.free) : '0') + '<small>' + T('BSLT 可用', 'BSLT free') + '</small></div>';
-        if (!info) {
-          showAcct(head + '<div class="mt16">' + kv([[T('账户', 'Account'), '0x' + norm.hex], [T('状态', 'Status'), T('链上不存在（余额为 0，未激活）', 'Not on chain (zero balance, inactive)')]]) + '</div>');
-          return;
-        }
-        showAcct(head + '<div class="mt16">' + kv([
+        var rows = [
           [T('账户', 'Account'), '0x' + norm.hex],
-          [T('可用余额', 'Free balance'), fmt(info.free) + ' BSLT', 'amber'],
-          [T('预留', 'Reserved'), fmt(info.reserved) + ' BSLT'],
-          [T('冻结', 'Frozen'), fmt(info.frozen) + ' BSLT'],
-          ['Nonce', String(info.nonce)],
-          ['Consumers / Providers', info.consumers + ' / ' + info.providers]
-        ]) + '</div>');
+          [T('账户 SS58', 'Account SS58'), '<span class="mono-sm">' + hexToSs58(norm.hex) + '</span>'],
+          [T('可用余额', 'Free balance'), fmt(info ? info.free : 0n) + ' BSLT', 'amber'],
+          [T('预留', 'Reserved'), fmt(info ? info.reserved : 0n) + ' BSLT'],
+          [T('冻结', 'Frozen'), fmt(info ? info.frozen : 0n) + ' BSLT'],
+          ['Nonce', String(info ? info.nonce : 0)],
+          ['Consumers / Providers', info ? (info.consumers + ' / ' + info.providers) : '0 / 0']
+        ];
+        var actx = hexToBytes(norm.hex), reqs = [], items = [];
+        assets.forEach(function (it) {
+          items.push({ kind: 'asset', id: it.id, meta: it.meta });
+          reqs.push(rpc('state_getStorage', ['0x' + mapKeyRaw(mapKeyRaw(K_ASSET_ACCT, u32le(it.id)), actx)]).catch(function () { return null; }));
+        });
+        pools.forEach(function (p) {
+          if (p.lpToken === null) return;
+          items.push({ kind: 'lp', id: p.lpToken,
+            meta: { symbol: (p.metaA ? p.metaA.symbol : ('#' + p.a)) + '/' + (p.metaB ? p.metaB.symbol : ('#' + p.b)) + ' LP', decimals: 0 } });
+          reqs.push(rpc('state_getStorage', ['0x' + mapKeyRaw(mapKeyRaw(K_POOLASSET_ACCT, u32le(p.lpToken)), actx)]).catch(function () { return null; }));
+        });
+        return Promise.all(reqs).then(function (vals) {
+          var holdings = [];
+          items.forEach(function (it, i) {
+            var bal = vals[i] ? u128le(hexToBytes(vals[i]), 0) : 0n;
+            if (bal > 0n) holdings.push({ it: it, bal: bal });
+          });
+          var hhtml;
+          if (holdings.length) {
+            var hrows = holdings.map(function (h) {
+              var m = h.it.meta || {};
+              return '<tr><td>' + (h.it.kind === 'lp' ? '<span class="pill">' + T('LP', 'LP') + '</span> ' : '') + esc(m.symbol || ('#' + h.it.id)) + '</td>' +
+                '<td>' + esc(m.name || '') + '</td>' +
+                '<td>' + esc(fmtToken(h.bal, m.decimals || 0)) + '</td></tr>';
+            }).join('');
+            hhtml = '<div class="table-wrap"><table class="data"><thead><tr><th>' + T('符号', 'Symbol') + '</th><th>' +
+              T('名称', 'Name') + '</th><th>' + T('余额', 'Balance') + '</th></tr></thead><tbody>' + hrows + '</tbody></table></div>';
+          } else {
+            hhtml = '<div class="empty" style="padding:14px 18px">' + T('该地址暂无链上资产或 LP 持仓。', 'No token or LP holdings for this address.') + '</div>';
+          }
+          showAcct(head + '<div class="mt16">' + kv(rows) + '</div>' +
+            '<div class="mt24"><div class="slabel">' + T('代币与 LP 持仓', 'Token & LP holdings') + '</div>' + hhtml + '</div>');
+        });
       }).catch(function (e) { showAcct('<div class="empty">' + e.message + '</div>'); });
     }
 
@@ -412,7 +539,7 @@
     }
 
     loadLatest();
-    setInterval(loadLatest, 9000);
+    poll(loadLatest, 9000);
     route();
   }
 
@@ -447,7 +574,7 @@
       });
     }
     tick();
-    setInterval(tick, 8000);
+    poll(tick, 8000);
   }
 
   /* ---------------- 经济模型页面（实时） ---------------- */
@@ -471,7 +598,7 @@
       }).catch(function () {});
     }
     tick();
-    setInterval(tick, 15000);
+    poll(tick, 15000);
   }
 
 
@@ -482,6 +609,7 @@
   var K_NEXT_ASSET     = '682a59d51ab9e48a8c8cc418ff9708d2641315ccb80c166ca75d4dea3e9be88c';
   var K_POOLS          = 'b52606da80d02ab374428369a5f246f14c72016d74b63ae83d79b02efdb5528e';
   var K_POOLASSET_ACCT = '4db06ba1ca6f18b1edb06ff082d24409b99d880ec681799c0cf30e8886371da9';
+  var K_POOLASSET_ASSET = '4db06ba1ca6f18b1edb06ff082d24409a6830f7cddcabf9e0211ced8f151bde5';
   var K_TOTAL_SUPPLY   = 'c2261276cc9d1f8598ea4b6a74b15c2f57c875e4cff74148e4628f264b974c80';
 
   function u32le(n) { var o = new Uint8Array(4); n = n >>> 0; for (var i = 0; i < 4; i++) { o[i] = n & 255; n >>>= 8; } return o; }
@@ -589,7 +717,7 @@
       var pairs = keys.map(function (k) {
         var b = hexToBytes(k);
         var a = leU32(b, b.length - 8), c = leU32(b, b.length - 4);
-        return { a: Math.min(a, c), b: Math.max(a, c) };
+        return { a: Math.min(a, c), b: Math.max(a, c), key: k };
       });
       return Promise.all(pairs.map(function (p) {
         var acct = poolAccount(p.a, p.b);
@@ -599,7 +727,8 @@
           rpc('state_getStorage', [assetMetaKey(p.a)]),
           rpc('state_getStorage', [assetMetaKey(p.b)]),
           rpc('state_getStorage', [assetDetailKey(p.a)]),
-          rpc('state_getStorage', [assetDetailKey(p.b)])
+          rpc('state_getStorage', [assetDetailKey(p.b)]),
+          rpc('state_getStorage', [p.key])
         ]).then(function (r) {
           var resA = r[0] ? u128le(hexToBytes(r[0]), 0) : 0n;
           var resB = r[1] ? u128le(hexToBytes(r[1]), 0) : 0n;
@@ -609,6 +738,7 @@
           if (!detA || !detB || detA.status === 2 || detB.status === 2 || resA === 0n || resB === 0n) return null;
           return {
             a: p.a, b: p.b, account: bytesToHex(acct),
+            lpToken: r[6] ? leU32(hexToBytes(r[6]), 0) : null,
             resA: resA, resB: resB,
             metaA: decodeAssetMeta(r[2]), metaB: decodeAssetMeta(r[3]),
             detA: detA, detB: detB
@@ -697,9 +827,9 @@
       });
     }
     var refresh = $('asset-refresh');
-    if (refresh) refresh.addEventListener('click', load);
+    if (refresh) refresh.addEventListener('click', function () { allowRpcNow(); load(); });
     load();
-    setInterval(load, 20000);
+    poll(load, 20000);
 
     /* 发射台表单 */
     var form = $('launch-form');
@@ -808,9 +938,9 @@
       });
     }
     var refresh = $('pool-refresh');
-    if (refresh) refresh.addEventListener('click', load);
+    if (refresh) refresh.addEventListener('click', function () { allowRpcNow(); load(); });
     load();
-    setInterval(load, 20000);
+    poll(load, 20000);
   }
 
   /* ---------------- 滚动揭示 ---------------- */
@@ -865,5 +995,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.__basalt = { rpc: rpc, blake2b: blake2b, ss58Decode: ss58Decode, accountKey: accountKey, decodeAccountInfo: decodeAccountInfo, blockTimestampMs: blockTimestampMs };
+  window.__basalt = { rpc: rpc, allowRpcNow: allowRpcNow, blake2b: blake2b, ss58Decode: ss58Decode, accountKey: accountKey, decodeAccountInfo: decodeAccountInfo, blockTimestampMs: blockTimestampMs, decodeExtrinsic: decodeExtrinsic };
 })();

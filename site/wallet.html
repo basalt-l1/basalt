@@ -505,6 +505,11 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
             <input id="new-min" class="fin" placeholder="最小余额（留空 = 0.001 个代币）" inputmode="decimal" style="margin-top:8px" autocomplete="off">
             <button class="primary" id="btn-create-asset" style="margin-top:10px">发行并锁定增发权</button>
             <p class="hint" id="create-note">会连发 4 笔交易：create（押金 10 BSLT）→ set_metadata → mint 全部总量给你 → set_team 把增发权锁死。</p>
+            <div id="after-issue" style="display:none;margin-top:12px;padding:12px;border:1px solid rgba(63,200,255,.35);border-radius:10px;background:rgba(63,200,255,.07)">
+              <div style="font-weight:600;margin-bottom:6px">发行成功！下一步：建池开盘</div>
+              <p class="hint" style="margin:0 0 10px">池子需要两个发行资产（原生 BSLT 不能直接入池）。到「交易」页选两个币建池并加流动性，建池免费；首次加流动性会永久锁死 1000 单位 LP。</p>
+              <button class="primary" id="btn-go-swap" style="width:auto;padding:0 16px">去交易页建池 →</button>
+            </div>
             <p class="hint">发行入口在官网「资产 · 发射台」：<a href="https://basaltpq.com/assets.html" target="_blank" rel="noopener">basaltpq.com/assets.html</a></p>
           </div>
         </div>
@@ -1235,6 +1240,9 @@ const EN = {
   "流动池": "Pools",
   "已提交，稍后点刷新确认": "Submitted — refresh shortly to confirm",
   "已打开交易页": "Trade tab opened",
+  "发行成功！下一步：建池开盘": "Issued! Next: open a pool",
+  "池子需要两个发行资产（原生 BSLT 不能直接入池）。到「交易」页选两个币建池并加流动性，建池免费；首次加流动性会永久锁死 1000 单位 LP。": "A pool needs two issued assets (native BSLT cannot be pooled). Open the Trade tab, pick two tokens to create the pool and add liquidity. Pool creation is free; the first add permanently locks 1000 LP units.",
+  "去交易页建池 →": "Open Trade tab to create pool →",
   "按比例 · 留底仓": "Pro-rata · leaves a floor",
   "撤池（赎回流动性）": "Remove liquidity",
   "撤 25%": "Withdraw 25%",
@@ -3052,6 +3060,7 @@ async function doCreateAsset() {
     return toast(tr('原生币不够：押金就要 {need} BSLT（不含手续费）', { need: fmt(need) }), true);
   }
 
+  const after = $('after-issue'); if (after) after.style.display = 'none';
   S.busy = true; render();
   const btn = $('btn-create-asset');
   btn.textContent = tr('签名中…');
@@ -3111,6 +3120,7 @@ async function doCreateAsset() {
     if (st === 'ok') {
       toast(tr('代币 {sym} 已发行（#{id}）：总量 {sup} 已全部给你，增发权已锁死',
         { sym: symbol, id, sup: fmtToken(supply, dec) }));
+      if (after) { after.style.display = 'block'; try { after.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
     } else if (st === 'failed') {
       toast('交易已上链但发行没成功，押金/手续费已扣。检查 ID 是否被占用、名称是否超长', true);
     } else {
@@ -3126,6 +3136,7 @@ async function doCreateAsset() {
 }
 
 $('btn-create-asset').onclick = doCreateAsset;
+$('btn-go-swap').onclick = () => { gotoTab('swap'); toast(tr('已打开交易页')); };
 $('btn-next-id').onclick = () => { $('new-id').value = String(NEXT_ASSET_ID); };
 $('btn-assets-refresh').onclick = () => loadAssets();
 

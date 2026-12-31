@@ -6,6 +6,21 @@
 <title>Assets · Launchpad · Basalt</title>
 <meta name="description" content="Basalt on-chain assets and launchpad: live Assets storage, fill in name/symbol/decimals to generate a wallet issuance link, plus deposits, metadata rules and parameters.">
 <meta name="theme-color" content="#03060C">
+<link rel="canonical" href="https://basaltpq.com/en/assets.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://basaltpq.com/en/assets.html">
+<meta property="og:title" content="Assets · Launchpad · Basalt">
+<meta property="og:description" content="Basalt on-chain assets and launchpad: live Assets storage, fill in name/symbol/decimals to generate a wallet issuance link, plus deposits, metadata rules and parameters.">
+<meta property="og:image" content="https://basaltpq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Assets · Launchpad · Basalt">
+<meta name="twitter:description" content="Basalt on-chain assets and launchpad: live Assets storage, fill in name/symbol/decimals to generate a wallet issuance link, plus deposits, metadata rules and parameters.">
+<meta name="twitter:image" content="https://basaltpq.com/og-image.png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" href="../favicon.svg?v=fec8c1bbbb" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=fec8c1bbbb">
@@ -93,6 +108,7 @@
           <div class="lp-actions">
             <button class="btn primary" type="submit">Open wallet to sign <span class="arw">→</span></button>
             <button class="btn" type="button" id="lp-copy">Copy issue link</button>
+            <a class="btn" href="../wallet.html?action=swap">Create a pool after issuing →</a>
           </div>
           <p class="lp-msg" id="lp-msg">Fill in name and symbol to generate the issue link. Issuing needs a 10 BSLT deposit (refunded on destroy) + metadata deposit + four fees; you receive the full 1,000,000,000 supply and minting is permanently locked.</p>
         </form>
@@ -101,7 +117,7 @@
     <div class="steps four mt32">
       <div class="step">
         <div class="t">1 · Prepare the deposit</div>
-        <div class="d">The account needs a <code>10 BSLT</code> asset deposit + metadata deposit (<code>0.01 + 0.0001 × bytes</code> BSLT) + two transaction fees. The asset and metadata deposits are refunded when the asset is destroyed.</div>
+        <div class="d">The account needs a <code>10 BSLT</code> asset deposit + metadata deposit (<code>0.01 + 0.0001 × bytes</code> BSLT) + four transaction fees. The asset and metadata deposits are refunded when the asset is destroyed.</div>
       </div>
       <div class="step">
         <div class="t">2 · Sign in the wallet (4 transactions)</div>
@@ -113,7 +129,7 @@
       </div>
       <div class="step">
         <div class="t">4 · Show up here</div>
-        <div class="d">The page refreshes every 20 seconds; the new token appears in the on-chain list with a 🔒 mint-locked badge. Anyone can read its metadata, supply and holder count through the public RPC.</div>
+        <div class="d">The page refreshes every 20 seconds; the new token appears in the on-chain list with a 🔒 mint-locked badge. Anyone can read its metadata, supply and holder count through the public RPC. After issuing, open the wallet's Trade tab to pick two issued assets, create a pool and add liquidity (pool creation is free; native BSLT cannot be put into a pool, and the first liquidity add permanently locks 1000 LP units).</div>
       </div>
     </div>
     <div class="note warn mt32">
@@ -225,7 +241,7 @@
     </div>
   </div>
 </footer>
-<script src="../assets/site.js?v=871713c5ad" defer></script>
+<script src="../assets/site.js?v=f0df492dab" defer></script>
 <script src="../assets/bg.js?v=c314d1f13b" defer></script>
 <script src="../assets/fx.js?v=fcfe7bb1bc" defer></script>
 </body>
