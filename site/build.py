@@ -188,6 +188,7 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
     v_js = _asset_ver('assets/site.js')
     v_bg = _asset_ver('assets/bg.js')
     v_fx = _asset_ver('assets/fx.js')
+    v_ico = _asset_ver('favicon.svg')
     return f'''<!DOCTYPE html>
 <html lang="{'zh-CN' if lang == 'zh' else 'en'}">
 <head>
@@ -196,6 +197,10 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#03060C">
+<link rel="icon" href="{prefix}favicon.ico" sizes="any">
+<link rel="icon" href="{prefix}favicon.svg?v={v_ico}" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="{prefix}favicon-32.png?v={v_ico}">
+<link rel="apple-touch-icon" href="{prefix}apple-touch-icon.png?v={v_ico}">
 <link rel="alternate" hreflang="{'en' if lang == 'zh' else 'zh-CN'}" href="{'en/index.html' if lang == 'zh' else '../index.html'}">
 <link rel="stylesheet" href="{prefix}assets/site.css?v={v_css}">
 </head>
