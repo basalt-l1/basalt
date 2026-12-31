@@ -23,8 +23,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  initWasm, deriveAccount, decodeAddress, findBasaltAddresses, readPromotion, readAccount,
-  grantPromotion, currentBlock, rpc, PROMO_TTL, COOLDOWN, readLastClaim, UNIT,
+  initWasm, deriveAccount, decodeAddress, findBasaltAddresses, readPromotion, readClaimCredit,
+  readAccount, grantPromotion, grantClaimCredit, currentBlock, rpc, PROMO_TTL, COOLDOWN,
+  readLastClaim, UNIT,
 } from './basalt.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -56,11 +57,19 @@ function log(event, extra) {
 
 /* ---------- 状态 ---------- */
 
-let state = { tweets: {}, handles: {}, addresses: {}, stats: { verified: 0, rejected: 0, startedAt: new Date().toISOString() } };
+let state = {
+  tweets: {}, handles: {}, addresses: {}, devices: {}, credAddresses: {},
+  stats: { verified: 0, rejected: 0, credentials: 0, startedAt: new Date().toISOString() },
+};
 function loadState() {
   try {
     const j = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
-    state = { tweets: j.tweets || {}, handles: j.handles || {}, addresses: j.addresses || {}, stats: j.stats || state.stats };
+    state = {
+      tweets: j.tweets || {}, handles: j.handles || {}, addresses: j.addresses || {},
+      // 设备↔地址绑定永不清理：一设备一地址是防同一助记词批量派生的根
+      devices: j.devices || {}, credAddresses: j.credAddresses || {},
+      stats: j.stats || state.stats,
+    };
   } catch { /* 首次启动 */ }
 }
 function saveState() {
@@ -409,6 +418,73 @@ function rateLimited(ip) {
   return arr.length > RATE_LIMIT.max;
 }
 
+/* ---------- 领取凭证：一设备一地址，一地址一凭证 ---------- */
+
+async function issueClaimCredit(body, ip) {
+  const ss58 = String(body && body.address || '').trim();
+  const deviceId = String(body && body.deviceId || '').trim();
+  if (!/^[A-Za-z0-9._-]{16,128}$/.test(deviceId)) {
+    throw new ApiError(400, 'INVALID_DEVICE', '设备标识无效，请更新钱包后重试');
+  }
+  let addr;
+  try { addr = decodeAddress(ss58); }
+  catch (e) { throw new ApiError(400, 'INVALID_ADDRESS', '钱包地址无效：' + e.message); }
+  const addrHex = [...addr].map(x => x.toString(16).padStart(2, '0')).join('');
+  const now = Date.now();
+
+  // 同一设备只能绑定一个地址；同一地址只能绑定一台设备。
+  // 这挡住「同一助记词派生 N 个地址，或者清缓存换 deviceId 再领」。
+  const dev = state.devices[deviceId];
+  if (dev && dev.address !== addrHex) {
+    throw new ApiError(409, 'DEVICE_BOUND', '这台设备已经绑定了另一个地址，每台设备只能有一份领取资格');
+  }
+  const adr = state.credAddresses[addrHex];
+  if (adr && adr.deviceId !== deviceId) {
+    throw new ApiError(409, 'ADDRESS_BOUND', '这个地址已经绑定了另一台设备，不能重复开通领取资格');
+  }
+
+  const chainBlock = await currentBlock(RPC_URL);
+  const existing = await readClaimCredit(RPC_URL, addr);
+  if (existing !== null && chainBlock <= existing + PROMO_TTL) {
+    return {
+      ok: true, already: true, granted: true, block: existing, expiresAt: existing + PROMO_TTL,
+      message: '这个地址已有有效的领取凭证，直接去「领取」页即可。',
+    };
+  }
+  // 已有有效推广额度也能满足链上凭证门槛，不必重复签发
+  const promo = await readPromotion(RPC_URL, addr);
+  if (promo !== null && chainBlock <= promo + PROMO_TTL) {
+    return {
+      ok: true, already: true, granted: true, via: 'promotion', block: promo, expiresAt: promo + PROMO_TTL,
+      message: '这个地址已有有效的推广额度，直接去「领取」页即可。',
+    };
+  }
+
+  const hot = await readAccount(RPC_URL, promo.addr);
+  if (hot.free < MIN_HOT_BALANCE) {
+    log('hot_wallet_low', { balance: String(hot.free) });
+    throw new ApiError(503, 'HOT_WALLET_EMPTY', '验证服务热钱包余额不足，暂时无法签发凭证');
+  }
+
+  let g;
+  try {
+    g = await grantClaimCredit(RPC_URL, mnemonic, promo, addr, m => log('credit_note', { note: m }));
+  } catch (e) {
+    log('credit_failed', { ip, ss58, deviceId, error: String(e && e.message || e) });
+    throw new ApiError(502, 'GRANT_FAILED', '链上签发凭证失败：' + String(e && e.message || e));
+  }
+
+  state.devices[deviceId] = { address: addrHex, ss58, lastAt: now, txHash: g.txHash };
+  state.credAddresses[addrHex] = { deviceId, ss58, lastAt: now, txHash: g.txHash };
+  state.stats.credentials = (state.stats.credentials || 0) + 1;
+  saveState();
+  log('credit_granted', { ip, ss58, deviceId, block: g.block, txHash: g.txHash });
+  return {
+    ok: true, granted: true, already: false, block: g.block, expiresAt: g.expiresAt,
+    txHash: g.txHash, message: '领取凭证已签发，直接去「领取」页领取 0.1 – 1 BSLT。',
+  };
+}
+
 /* ---------- HTTP ---------- */
 
 function sendJson(res, status, obj) {
@@ -468,6 +544,8 @@ async function handle(req, res) {
       stats: {
         verified: state.stats.verified || 0,
         rejected: state.stats.rejected || 0,
+        credentials: state.stats.credentials || 0,
+        devices: Object.keys(state.devices).length,
         tweets: Object.keys(state.tweets).length,
         startedAt: state.stats.startedAt,
       },
@@ -534,6 +612,32 @@ async function handle(req, res) {
       if (e instanceof ApiError) {
         state.stats.rejected = (state.stats.rejected || 0) + 1;
         log('rejected', { ip, code: e.code, address: body && body.address, tweetUrl: body && body.tweetUrl, error: e.message });
+        return sendJson(res, e.status, { ok: false, code: e.code, error: e.message, ...e.extra });
+      }
+      log('error', { ip, error: String(e && e.stack || e) });
+      return sendJson(res, 500, { ok: false, code: 'INTERNAL', error: '服务内部错误：' + String(e && e.message || e) });
+    }
+  }
+
+  if (req.method === 'POST' && u.pathname === '/api/claim-credit') {
+    if (!ready) return sendJson(res, 503, { ok: false, code: 'NOT_READY', error: startError || '服务启动中' });
+    if (rateLimited(ip)) {
+      return sendJson(res, 429, { ok: false, code: 'RATE_LIMITED', error: '提交太频繁了，请 10 分钟后再试' });
+    }
+    let body;
+    try {
+      const raw = await readBody(req);
+      body = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, code: 'BAD_JSON', error: '请求格式不对' });
+    }
+    try {
+      const result = await serial(() => issueClaimCredit(body, ip));
+      return sendJson(res, 200, result);
+    } catch (e) {
+      if (e instanceof ApiError) {
+        state.stats.rejected = (state.stats.rejected || 0) + 1;
+        log('credit_rejected', { ip, code: e.code, address: body && body.address, error: e.message });
         return sendJson(res, e.status, { ok: false, code: e.code, error: e.message, ...e.extra });
       }
       log('error', { ip, error: String(e && e.stack || e) });

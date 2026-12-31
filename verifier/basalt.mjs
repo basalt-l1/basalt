@@ -14,6 +14,7 @@ export const PALLET_BALANCES = 2;
 export const CALL_TRANSFER_KEEP_ALIVE = 3;
 export const PALLET_FREE_CLAIM = 29;
 export const CALL_GRANT_PROMOTION = 2;
+export const CALL_GRANT_CLAIM_CREDIT = 5;
 export const XT_SIGNED_V4 = 0x84;
 
 export const PREFIX = {
@@ -21,6 +22,7 @@ export const PREFIX = {
   claimedBy: '4ded256cea16408d3abac35cbce33b1183ea1a1882d77b807791b28dabfbf4f0',
   lastClaim: '4ded256cea16408d3abac35cbce33b11c72dd47f67a8e1912687fc2b03efa7e2',
   promotion: '4ded256cea16408d3abac35cbce33b11f6437f7f31702ddb40c4e2f2c0eaed35',
+  claimCredit: '4ded256cea16408d3abac35cbce33b116dc658dc302f2fcfa58ca5f6960f049d',
 };
 
 let W = null;
@@ -191,6 +193,11 @@ export async function readPromotion(url, addr) {
   return raw && raw.length >= 4 ? leU32(raw) : null;
 }
 
+export async function readClaimCredit(url, addr) {
+  const raw = await getStorage(url, mapKey(PREFIX.claimCredit, addr));
+  return raw && raw.length >= 4 ? leU32(raw) : null;
+}
+
 export async function readClaim(url, addr) {
   const raw = await getStorage(url, mapKey(PREFIX.claimedBy, addr));
   return raw ? leU128(raw) : 0n;
@@ -259,7 +266,7 @@ export function decodeDryRun(hexStr) {
     'NoProviders', 'TooManyConsumers', 'Token', 'Arithmetic', 'Transactional', 'Exhausted',
     'Corruption', 'Unavailable', 'RootNotAllowed', 'Trie'][i] || ('#' + i);
   const FREE_CLAIM_ERR = ['CooldownActive', 'LifetimeCapReached', 'PoolDepleted', 'BlockLimitReached',
-    'NoPromotionCredit', 'PromotionCreditExpired', 'Misconfigured'];
+    'NoPromotionCredit', 'PromotionCreditExpired', 'ClaimCreditRequired', 'Misconfigured'];
   const decode = (b, off) => {
     const i = b[off];
     if (i === 3) {
@@ -313,6 +320,36 @@ export async function grantPromotion(url, mnemonic, signer, targetAddr, log = ()
   });
   if (!res.ok) throw new Error('交易已提交但 90 秒内未确认：' + res.txHash);
   const grantedAt = await readPromotion(url, targetAddr);
+  return { txHash: res.txHash, block: grantedAt, expiresAt: grantedAt + PROMO_TTL };
+}
+
+/* 给地址签发一次性免费领取凭证（FreeClaim.grant_claim_credit，call 5）。 */
+export async function grantClaimCredit(url, mnemonic, signer, targetAddr, log = () => {}) {
+  const [rt, genesis, nonce, blockBefore] = await Promise.all([
+    rpc(url, 'state_getRuntimeVersion', []),
+    rpc(url, 'chain_getBlockHash', [0]),
+    rpc(url, 'system_accountNextIndex', [signer.ss58]),
+    currentBlock(url),
+  ]);
+  const call = cat(new Uint8Array([PALLET_FREE_CLAIM, CALL_GRANT_CLAIM_CREDIT]), targetAddr);
+  const framed = buildExtrinsic(call, BigInt(nonce), signer, mnemonic, rt, genesis);
+
+  try {
+    const dr = await rpc(url, 'system_dryRun', ['0x' + hex(framed)]);
+    const err = decodeDryRun(dr);
+    if (err) throw new Error('预演失败：' + err);
+  } catch (e) {
+    const m = String(e && e.message || e);
+    if (!/unsafe|not found|not supported|-32601|-32600/i.test(m)) throw e;
+    log('节点未开放 system_dryRun，跳过预演');
+  }
+
+  const res = await submitAndWait(url, framed, async () => {
+    const g = await readClaimCredit(url, targetAddr);
+    return g !== null && g >= blockBefore;
+  });
+  if (!res.ok) throw new Error('交易已提交但 90 秒内未确认：' + res.txHash);
+  const grantedAt = await readClaimCredit(url, targetAddr);
   return { txHash: res.txHash, block: grantedAt, expiresAt: grantedAt + PROMO_TTL };
 }
 

@@ -458,6 +458,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <div class="cell"><div class="k">推广额度</div><div class="v dim" id="promo-state">—</div></div>
         </div>
         <div class="prog"><i id="coolbar"></i></div>
+        <div id="claim-quick-lock" class="hint" style="display:none;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(255,180,80,.45);border-radius:8px;background:rgba(255,180,80,.08);color:var(--amber)"></div>
         <button class="primary" id="btn-claim-quick">领取 0.1 – 1 BSLT</button>
 
         <div class="sendcard">
@@ -646,6 +647,12 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 
       <!-- 领取 -->
       <div id="tab-claim" class="tabpane" style="display:none">
+        <div id="claim-main-only" class="hint" style="display:none;margin:0 0 12px;padding:12px;border:1px solid rgba(255,180,80,.45);border-radius:8px;background:rgba(255,180,80,.08);color:var(--amber)"></div>
+        <div id="credit-box" style="display:none;margin:0 0 12px;padding:12px;border:1px solid rgba(63,200,255,.35);border-radius:8px;background:rgba(63,200,255,.07)">
+          <div style="font-weight:600;margin-bottom:6px" id="credit-title">领取凭证</div>
+          <p class="hint" id="credit-desc" style="margin:0 0 10px"></p>
+          <button class="primary sm" id="btn-get-credit" style="width:auto;padding:0 16px">获取领取凭证</button>
+        </div>
         <div class="claimcard">
           <div class="head">
             <span class="tag">基础档 · 无需条件</span>
@@ -676,6 +683,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 
       <!-- 社区 -->
       <div id="tab-community" class="tabpane" style="display:none">
+        <div id="community-main-only" class="hint" style="display:none;margin:0 0 12px;padding:12px;border:1px solid rgba(255,180,80,.45);border-radius:8px;background:rgba(255,180,80,.08);color:var(--amber)"></div>
         <div class="xcard">
           <div class="xhead">
             <span class="xmark">𝕏</span>
@@ -866,6 +874,21 @@ const EN = {
   "下次可领": "Next claim",
   "推广额度": "Promo credit",
   "领取 0.1 – 1 BSLT": "Claim 0.1 – 1 BSLT",
+  "仅主账户可领取": "Main account only",
+  "免费领取仅限主账户（派生 #0），当前是派生账户 #{n}。每个助记词只有一份领取资格，切换回 #0 才能领取。": "Free claiming is limited to the main account (derivation #0). You are on derived account #{n}. Each recovery phrase gets one claim allowance — switch back to #0 to claim.",
+  "免费领取仅限主账户（派生 #0），派生账户不能领取": "Free claiming is limited to the main account (#0); derived accounts cannot claim",
+  "领取凭证": "Claim credential",
+  "获取领取凭证": "Get claim credential",
+  "正在获取凭证…": "Getting credential…",
+  "每台设备只绑定一个主账户，获取一次免费凭证后即可领取；凭证 24 小时有效，领取后即消耗。": "Each device binds to one main account and receives one free credential. Valid for 24 h and consumed on claim.",
+  "领取凭证已就绪，可以直接领取": "Claim credential ready — you can claim now",
+  "领取凭证已获取，可以领取了": "Claim credential issued — you can claim now",
+  "连不上验证服务，请稍后再试": "Cannot reach the verification service — try again later",
+  "需要先获取领取凭证才能领取": "Get a claim credential before claiming",
+  "凭证已过期，请重新获取": "Credential expired — get a new one",
+  "DEVICE_BOUND": "This device is already bound to another address; one device = one claim allowance.",
+  "ADDRESS_BOUND": "This address is already bound to another device.",
+  "INVALID_DEVICE": "Invalid device ID — please update the wallet.",
   "发送": "Send",
   "手续费按链上实际收取": "Fee is charged on-chain as incurred",
   "BSLT（原生）": "BSLT (native)",
@@ -1911,8 +1934,9 @@ function switchAccount(idx) {
   S.addr = S.pubkey = S.ss58 = null;
   S.txNonce = 0;
   ASSETS = [];
-  CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, pool:0n };
+  CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, claimCredit:null, pool:0n };
   $('asset-list').innerHTML = '<p class="hint">' + tr('读取中…') + '</p>';
+  render();                          // 立即刷新领取锁定状态，不等 RPC 返回
 
   unlock();                          // 用内存里的助记词重新派生
 }
@@ -2094,6 +2118,7 @@ const PREFIX = {
   claimedBy:'4ded256cea16408d3abac35cbce33b1183ea1a1882d77b807791b28dabfbf4f0',
   lastClaim:'4ded256cea16408d3abac35cbce33b11c72dd47f67a8e1912687fc2b03efa7e2',
   promotion:'4ded256cea16408d3abac35cbce33b11f6437f7f31702ddb40c4e2f2c0eaed35',
+  claimCredit:'4ded256cea16408d3abac35cbce33b116dc658dc302f2fcfa58ca5f6960f049d',
   // pallet_assets（index 17）。键布局都是 blake2_128_concat(AssetId u32) 起头，
   // Account 再多一层 blake2_128_concat(AccountId32)。同样由 pqif/prefixes.py 生成。
   asset:     '682a59d51ab9e48a8c8cc418ff9708d2d34371a193a751eea5883e9553457b2e',
@@ -2250,15 +2275,17 @@ async function readAccount(account) {
 }
 
 async function readClaim(account) {
-  const [claimedRaw, lastRaw, promoRaw] = await Promise.all([
+  const [claimedRaw, lastRaw, promoRaw, creditRaw] = await Promise.all([
     getStorage(mapKey(PREFIX.claimedBy, account)),
     getStorage(mapKey(PREFIX.lastClaim, account)),
     getStorage(mapKey(PREFIX.promotion, account)),
+    getStorage(mapKey(PREFIX.claimCredit, account)),
   ]);
   return {
     claimed: claimedRaw ? leU128(claimedRaw) : 0n,
     lastBlock: lastRaw ? leU32(lastRaw) : null,
     promoGranted: promoRaw ? leU32(promoRaw) : null,
+    claimCredit: creditRaw ? leU32(creditRaw) : null,
   };
 }
 
@@ -2375,7 +2402,7 @@ const findAsset = id => ASSETS.find(a => a.id === id) || null;
 /* ============================================================
    派生出来的展示值
    ============================================================ */
-let CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, pool:0n };
+let CHAIN = { free:0n, claimed:0n, lastBlock:null, promoGranted:null, claimCredit:null, pool:0n };
 
 function headroom(){ return CHAIN.claimed >= LIFETIME_CAP ? 0n : LIFETIME_CAP - CHAIN.claimed; }
 
@@ -2405,12 +2432,29 @@ function promoLive(){
   if (CHAIN.promoGranted === null) return false;
   return S.block <= CHAIN.promoGranted + PROMO_TTL;
 }
+/* spec 155 起 FreeClaim 要求一次性凭证；旧 runtime 保持兼容，便于分阶段升级 */
+function creditRequired(){ return !!(S.rt && Number(S.rt.specVersion) >= 155); }
+function creditLive(){
+  if (promoLive()) return true;
+  if (CHAIN.claimCredit === null || S.block === null) return false;
+  return S.block <= CHAIN.claimCredit + PROMO_TTL;
+}
+
+/* 一助记词 = 一份领取资格：免费领取与发推推广只对派生 #0（主账户）开放。
+   链上目前按地址记账，同一助记词可无限派生，所以钱包端必须硬锁，
+   否则切换派生 index 就能反复领。 */
+function claimMainOnly(){ return S.index !== 0; }
+function claimLockMsg(){
+  return tr('免费领取仅限主账户（派生 #0），当前是派生账户 #{n}。每个助记词只有一份领取资格，切换回 #0 才能领取。',
+    { n: S.index });
+}
 
 function render(){
   const [bLo, bHi] = clampRange(BASE_MIN, BASE_MAX);
   const [pLo, pHi] = clampRange(PROMO_MIN, PROMO_MAX);
   const left = cooldownLeft();
   const ready = left === 0 && headroom() > 0n && CHAIN.pool > 0n;
+  const locked = claimMainOnly();
 
   $('bal').innerHTML = fmt(CHAIN.free) + '<small>BSLT</small>';
   const exhausted = CHAIN.pool === 0n || headroom() === 0n;
@@ -2431,18 +2475,52 @@ function render(){
   $('claim-range-base').innerHTML = rangeHtml(bLo, bHi);
   $('claim-range-promo').innerHTML = rangeHtml(pLo, pHi);
 
-  $('btn-claim-quick').disabled = !ready || S.busy;
-  $('btn-claim-base').disabled = !ready || S.busy;
-  $('btn-claim-promo').disabled = !ready || !promoLive() || S.busy;
+  const needCredit = creditRequired() && !creditLive();
+  $('btn-claim-quick').textContent = locked ? tr('仅主账户可领取') : tr('领取 0.1 – 1 BSLT');
+  $('btn-claim-quick').disabled = locked || !ready || needCredit || S.busy;
+  $('btn-claim-base').disabled = locked || !ready || needCredit || S.busy;
+  $('btn-claim-promo').disabled = locked || !ready || !promoLive() || S.busy;
+
+  const box = $('credit-box');
+  if (box) {
+    box.style.display = creditRequired() ? 'block' : 'none';
+    const title = $('credit-title'), desc = $('credit-desc'), btn = $('btn-get-credit');
+    if (creditRequired()) {
+      if (locked) {
+        title.textContent = tr('领取凭证');
+        desc.textContent = claimLockMsg();
+        btn.style.display = 'none';
+      } else if (creditLive()) {
+        title.textContent = tr('领取凭证');
+        desc.textContent = tr('领取凭证已就绪，可以直接领取');
+        btn.style.display = 'none';
+      } else {
+        title.textContent = tr('领取凭证');
+        desc.textContent = tr('需要先获取领取凭证才能领取') + '。' + tr('每台设备只绑定一个主账户，获取一次免费凭证后即可领取；凭证 24 小时有效，领取后即消耗。');
+        btn.style.display = 'inline-block';
+      }
+    }
+  }
   $('btn-send').disabled = S.busy || !S.rt;
+  $('btn-tweet').disabled = locked;
+  $('btn-copy-tweet').disabled = locked;
+  $('btn-verify-tweet').disabled = locked || verifyingTweet;
+
+  ['claim-quick-lock', 'claim-main-only', 'community-main-only'].forEach(function (id) {
+    const el = $(id);
+    if (!el) return;
+    el.style.display = locked ? 'block' : 'none';
+    if (locked) el.textContent = claimLockMsg();
+  });
 
   $('promo-hint').textContent = promoLive()
     ? (left > 0 ? tr('推广额度：已解锁，冷却结束后可领 1 – 5 BSLT') : tr('推广额度：已解锁，可在「领取」页领取 1 – 5 BSLT'))
     : tr('推广额度：未解锁。发推后等待验证。');
 
-  $('claim-note').innerHTML = left > 0
-    ? tr('冷却中，还需要 <b>{left}</b> 个块（约 {wait}）', { left, wait: waitText(left) })
-    : (CHAIN.pool === 0n ? tr('池子已空') : tr('可以领取'));
+  $('claim-note').innerHTML = locked ? esc(claimLockMsg())
+    : (left > 0
+      ? tr('冷却中，还需要 <b>{left}</b> 个块（约 {wait}）', { left, wait: waitText(left) })
+      : (CHAIN.pool === 0n ? tr('池子已空') : tr('可以领取')));
 
   // 推广档提示：额度已开通但冷却未结束时，说清楚是「两档共用 24 小时冷却」而不是验证没生效
   const pn = $('promo-note');
@@ -4093,7 +4171,7 @@ async function loadChain(){
     const pool = await readAccount(POOL_ACCOUNT);
 
     CHAIN = { free: acct.free, claimed: c.claimed, lastBlock: c.lastBlock,
-              promoGranted: c.promoGranted, pool: pool.free };
+              promoGranted: c.promoGranted, claimCredit: c.claimCredit, pool: pool.free };
     render();
 
     $('chainnote').textContent = tr('{chain} · 块 {block} · 池内剩余 {pool} BSLT',
@@ -4133,7 +4211,69 @@ function stopPolling() {
 /* ============================================================
    领取：构造交易 → 提交 → 轮询
    ============================================================ */
+const DEVICE_KEY = 'basalt.device.v1';
+function deviceId(){
+  let id = '';
+  try { id = localStorage.getItem(DEVICE_KEY) || ''; } catch (e) {}
+  if (!/^[A-Za-z0-9._-]{16,128}$/.test(id)) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : ('dev-' + Date.now() + '-' + Math.random().toString(36).slice(2)));
+    try { localStorage.setItem(DEVICE_KEY, id); } catch (e) {}
+  }
+  return id;
+}
+const CREDIT_ERR_EN = {
+  DEVICE_BOUND: 'This device is already bound to another address; one device = one claim allowance.',
+  ADDRESS_BOUND: 'This address is already bound to another device.',
+  INVALID_DEVICE: 'Invalid device ID — please update the wallet.',
+  INVALID_ADDRESS: 'Invalid wallet address.',
+  HOT_WALLET_EMPTY: 'The verification service hot wallet is low on funds — contact @basalt_l1.',
+  GRANT_FAILED: 'Failed to issue the credential on-chain. Try again later.',
+  RATE_LIMITED: 'Too many requests — try again in 10 minutes.',
+  NOT_READY: 'The verification service is starting up — try again shortly.',
+  BAD_JSON: 'Bad request.',
+  RPC_ERROR: 'Node RPC error — try again later.',
+  INTERNAL: 'Verification service internal error — try again later.',
+};
+function creditErrorMsg(j, status){
+  if (LANG === 'zh') return (j && (j.error || j.message)) || ('获取凭证失败（HTTP ' + status + '）');
+  const code = j && j.code;
+  if (code && CREDIT_ERR_EN[code]) return CREDIT_ERR_EN[code];
+  return 'Could not get claim credential (HTTP ' + status + ').';
+}
+async function ensureClaimCredit(){
+  const btn = $('btn-get-credit');
+  if (btn) { btn.disabled = true; btn.textContent = tr('正在获取凭证…'); }
+  try {
+    const res = await fetch(VERIFY_API + '/claim-credit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address: S.ss58, deviceId: deviceId() }),
+    });
+    let j = null;
+    try { j = await res.json(); } catch (e) { j = null; }
+    if (!res.ok || !j || !j.ok) {
+      const msg = creditErrorMsg(j, res.status);
+      toast(msg, true);
+      return false;
+    }
+    toast(j.already ? tr('领取凭证已就绪，可以直接领取') : tr('领取凭证已获取，可以领取了'));
+    await loadChain();
+    return creditLive();
+  } catch (e) {
+    toast(tr('连不上验证服务，请稍后再试'), true);
+    return false;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = tr('获取领取凭证'); }
+    render();
+  }
+}
+$('btn-get-credit').onclick = () => {
+  if (claimMainOnly()) return toast(tr('免费领取仅限主账户（派生 #0），派生账户不能领取'), true);
+  ensureClaimCredit();
+};
+
 async function doClaim(promoted){
+  if (claimMainOnly()) return toast(tr('免费领取仅限主账户（派生 #0），派生账户不能领取'), true);
   if (S.busy) return;
   // 每次都刷新一次链上状态：冷却剩余、池子余额、推广额度都靠它，
   // 用陈旧数据做前置判断会误报「冷却中」或漏掉「池子已空」。
@@ -4141,6 +4281,9 @@ async function doClaim(promoted){
   if (cooldownLeft() > 0) return toast('冷却中，还不能领', true);
   if (promoted && !promoLive()) return toast('推广额度未解锁', true);
   if (CHAIN.pool <= 0n) return toast('领取池已经空了', true);
+  if (creditRequired() && !creditLive()) {
+    if (!(await ensureClaimCredit())) return;
+  }
 
   S.busy = true;
   render();
@@ -4212,13 +4355,17 @@ function tweetText(){
 }
 
 $('btn-tweet').onclick = () => {
+  if (claimMainOnly()) return toast(tr('免费领取仅限主账户（派生 #0），派生账户不能领取'), true);
   if (!S.ss58) return;
   const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(tweetText());
   window.open(url, '_blank', 'noopener');
   toast('已打开 X，发完把推文链接粘到下面');
 };
 
-$('btn-copy-tweet').onclick = () => copyText(tweetText(), '推文文案已复制');
+$('btn-copy-tweet').onclick = () => {
+  if (claimMainOnly()) return toast(tr('免费领取仅限主账户（派生 #0），派生账户不能领取'), true);
+  copyText(tweetText(), '推文文案已复制');
+};
 
 /* 推文验证：钱包把「推文链接 + 地址」提交到官方验证服务 /api/verify。
    服务抓取推文原文核对（地址、官网、时间、防重），通过后由 PromotionAuthority 热钱包
@@ -4285,6 +4432,7 @@ let verifyingTweet = false;
 function refreshTweetStatus(){
   const st = $('tweet-status');
   if (!st) return;
+  if (claimMainOnly()) { st.textContent = claimLockMsg(); return; }
   if (promoLive()) {
     const left = cooldownLeft();
     const blk = CHAIN.promoGranted ? tr('（区块 #{n}）', { n: CHAIN.promoGranted }) : '';
@@ -4307,6 +4455,7 @@ function refreshTweetStatus(){
   }
 }
 $('btn-verify-tweet').onclick = async () => {
+  if (claimMainOnly()) return toast(tr('免费领取仅限主账户（派生 #0），派生账户不能领取'), true);
   if (!S.ss58 || verifyingTweet) return;
   const p = parseTweetUrl($('tweet-url').value);
   if (!p) return toast('推文链接格式不对，应形如 https://x.com/用户名/status/1234567890', true);

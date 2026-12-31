@@ -68,11 +68,22 @@ try {
 
 /* ---------- HTTP 接口 ---------- */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'basalt-verifier-'));
+const STATE_FILE = path.join(tmp, 'state.json');
+const OTHER_HEX = Buffer.from(decodeAddress(OTHER)).toString('hex');
+const DEV_BOUND = 'dev-prebound-0001-aabbccddeeff';
+const DEV_OTHER = 'dev-prebound-0002-001122334455';
+fs.writeFileSync(STATE_FILE, JSON.stringify({
+  devices: { [DEV_BOUND]: { address: ADDR_HEX, ss58: ADDR, lastAt: Date.now(), txHash: '0x00' } },
+  credAddresses: {
+    [OTHER_HEX]: { deviceId: DEV_OTHER, ss58: OTHER, lastAt: Date.now(), txHash: '0x00' },
+  },
+  stats: { verified: 0, rejected: 0, credentials: 0, startedAt: new Date().toISOString() },
+}));
 const PORT = 8097;
 const child = spawn(process.execPath, [path.join(HERE, 'verifier.mjs')], {
   env: {
     ...process.env, PORT: String(PORT), DRY_RUN: '1', RPC_URL: 'https://rpc.basaltpq.com',
-    STATE_FILE: path.join(tmp, 'state.json'), LOG_FILE: path.join(tmp, 'verifier.log'),
+    STATE_FILE, LOG_FILE: path.join(tmp, 'verifier.log'),
     MNEMONIC_FILE: path.join(HERE, 'promotion.mnemonic'),
   },
   stdio: 'ignore',
@@ -103,6 +114,29 @@ let j4 = await r4.json();
 check('状态接口可读', r4.status === 200 && j4.ok === true && typeof j4.live === 'boolean', `live=${j4.live}`);
 let r5 = await fetch(`http://127.0.0.1:${PORT}/api/verify`, { method: 'OPTIONS' });
 check('CORS 预检', r5.status === 204 && r5.headers.get('access-control-allow-origin') === '*');
+
+/* ---------- 领取凭证 /api/claim-credit ---------- */
+const credit = async (body) => {
+  const r = await fetch(`http://127.0.0.1:${PORT}/api/claim-credit`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return { status: r.status, body: await r.json() };
+};
+const DEV_FRESH = 'dev-fresh-0001-998877665544';
+let c1 = await credit({ address: ADDR, deviceId: 'bad' });
+check('凭证：非法设备标识 → 400 INVALID_DEVICE', c1.status === 400 && c1.body.code === 'INVALID_DEVICE', JSON.stringify(c1.body));
+let c2 = await credit({ address: 'notanaddress', deviceId: DEV_FRESH });
+check('凭证：非法地址 → 400 INVALID_ADDRESS', c2.status === 400 && c2.body.code === 'INVALID_ADDRESS');
+let c3 = await credit({ address: OTHER, deviceId: DEV_BOUND });
+check('凭证：设备已绑定其他地址 → 409 DEVICE_BOUND', c3.status === 409 && c3.body.code === 'DEVICE_BOUND', JSON.stringify(c3.body));
+let c4 = await credit({ address: OTHER, deviceId: DEV_FRESH });
+check('凭证：地址已绑定其他设备 → 409 ADDRESS_BOUND', c4.status === 409 && c4.body.code === 'ADDRESS_BOUND', JSON.stringify(c4.body));
+let c5 = await credit({ address: ADDR, deviceId: DEV_FRESH });
+check('凭证：链上已有有效额度 → already=true 不重复签发',
+  c5.status === 200 && c5.body.ok === true && c5.body.already === true && c5.body.granted === true,
+  JSON.stringify(c5.body).slice(0, 160));
+check('健康检查含设备与凭证统计', health.stats && health.stats.credentials !== undefined && health.stats.devices === 1,
+  JSON.stringify(health.stats));
 
 child.kill();
 console.log(out.join('\n'));

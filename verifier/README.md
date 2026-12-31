@@ -35,6 +35,7 @@ Public endpoints (behind the Cloudflare tunnel, path `/api/*`):
 | GET | `/api/health` | service status, authority address, block height, hot-wallet balance, counters |
 | GET | `/api/status?address=<ss58>` | whether an address has a live/recorded credit |
 | POST | `/api/verify` | `{ "tweetUrl": "...", "address": "<ss58>" }` |
+| POST | `/api/claim-credit` | `{ "address": "<ss58>", "deviceId": "<uuid>" }` — free-claim anti-Sybil credential (runtime ≥ 155) |
 
 Every response carries `Access-Control-Allow-Origin: *` so the single-HTML
 wallet (`file://`) and the browser extension popup can call it too.
@@ -43,7 +44,7 @@ wallet (`file://`) and the browser extension popup can call it too.
 
 | File | Role |
 |---|---|
-| `basalt.mjs` | wasm loading, key derivation, SS58, tx framing/signing, RPC helpers, `grant_promotion` |
+| `basalt.mjs` | wasm loading, key derivation, SS58, tx framing/signing, RPC helpers, `grant_promotion` / `grant_claim_credit` |
 | `verifier.mjs` | HTTP service, tweet fetch/checks, anti-replay state, rate limiting |
 | `basalt_wallet_wasm.wasm` | same wasm as the wallet (built from `wallet/wasm-src`) |
 | `tools/fund.mjs` | top up the hot wallet from the team reserve (run by hand) |
@@ -65,10 +66,31 @@ On the production host it runs under `watchdog.sh` next to the node, the static
 file server and cloudflared; the Cloudflare tunnel routes `basaltpq.com/api/*`
 to `127.0.0.1:8090`.
 
+## Free-claim anti-Sybil credential (`/api/claim-credit`)
+
+`claim_to` / `claim_promoted_to` are unsigned calls, so deriving unlimited HD
+addresses from one recovery phrase could claim repeatedly. The chain cannot
+recognize a shared mnemonic, so anti-Sybil is two-layered:
+
+1. **Wallet**: free claiming and tweet promotion are enabled only on derivation
+   index 0 (main account); derived accounts #1+ are blocked in the UI and in
+   `doClaim()` / verification handlers.
+2. **Chain + verifier** (runtime `spec_version >= 155`): `FreeClaim` requires a
+   single-use, expiring `ClaimCredit` (or `PromotionCredit`) before any claim;
+   `settle()` consumes it. The wallet obtains one via `/api/claim-credit`, which
+   binds **one deviceId ↔ one address** permanently in `state.json` and asks
+   `PromotionAuthority` to sign `FreeClaim.grant_claim_credit(who)` (call 5).
+   `deviceId` lives in the wallet's `localStorage` (`basalt.device.v1`).
+
+Errors: `INVALID_DEVICE`, `INVALID_ADDRESS`, `DEVICE_BOUND` (409),
+`ADDRESS_BOUND` (409), `HOT_WALLET_EMPTY` (503), `GRANT_FAILED` (502).
+`/api/health` reports `stats.credentials` and `stats.devices`.
+
 ## Security notes
 
-- `promotion.mnemonic` is a **hot key** that can only call `grant_promotion`;
-  it is not the team reserve key. Keep it `chmod 600`, never commit it.
+- `promotion.mnemonic` is a **hot key** that can call `grant_promotion` and
+  `grant_claim_credit`; it is not the team reserve key. Keep it `chmod 600`,
+  never commit it.
 - Keep the hot wallet funded with a small amount of BSLT (fees are tiny); the
   service refuses to grant below 0.001 BSLT and the health endpoint reports the
   balance.
