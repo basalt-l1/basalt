@@ -594,6 +594,25 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 
         <div class="sendcard">
           <div class="row" style="margin-bottom:10px">
+            <span class="k">撤池（赎回流动性）</span>
+            <span class="hint">按比例 · 留底仓</span>
+          </div>
+          <div class="sendrow">
+            <select id="rm-pool" class="fin"></select>
+            <select id="rm-pct" class="fin">
+              <option value="25">撤 25%</option>
+              <option value="50">撤 50%</option>
+              <option value="75">撤 75%</option>
+              <option value="100" selected>最大可撤</option>
+            </select>
+          </div>
+          <p class="hint" id="rm-note">—</p>
+          <button class="primary" id="btn-remove-liquidity" style="margin-top:10px" disabled>撤池</button>
+          <p class="hint" id="rm-rule">链上规则：首次加流动性会永久锁死 1000 单位 LP；撤池后池内每种代币的储备还必须不低于它的最小余额。所以 LP 永远撤不完，「最大可撤」会留一点底仓，不是 bug。</p>
+        </div>
+
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
             <span class="k">流动池</span>
             <span class="hint" id="pool-count">—</span>
           </div>
@@ -1215,7 +1234,25 @@ const EN = {
   "加流动性失败：": "Add liquidity failed: ",
   "流动池": "Pools",
   "已提交，稍后点刷新确认": "Submitted — refresh shortly to confirm",
-  "已打开交易页": "Trade tab opened"
+  "已打开交易页": "Trade tab opened",
+  "按比例 · 留底仓": "Pro-rata · leaves a floor",
+  "撤池（赎回流动性）": "Remove liquidity",
+  "撤 25%": "Withdraw 25%",
+  "撤 50%": "Withdraw 50%",
+  "撤 75%": "Withdraw 75%",
+  "最大可撤": "Max withdrawable",
+  "撤池": "Remove liquidity",
+  "链上规则：首次加流动性会永久锁死 1000 单位 LP；撤池后池内每种代币的储备还必须不低于它的最小余额。所以 LP 永远撤不完，「最大可撤」会留一点底仓，不是 bug。": "Chain rule: the first add permanently locks 1000 LP units, and after a withdrawal each reserve must stay at or above that token's minimum balance. So LP can never be fully redeemed — \"Max withdrawable\" leaves a small floor. This is not a bug.",
+  "这个账户在链上没有 LP 代币：先在「建池 / 加流动性」存过才有得撤。": "This account holds no LP tokens on chain — add liquidity in \"Create pool / Add liquidity\" first.",
+  "撤不出来：池内储备已经贴着最小余额了。": "Nothing to withdraw: the pool reserves are already at the minimum balance.",
+  "烧 {burn} LP → 预计拿回 {a} {sa} + {b} {sb}（最少 {ma} / {mb}）；池内剩 {ra} {sa} / {rb} {sb}，我剩 LP {lp}": "Burn {burn} LP → about {a} {sa} + {b} {sb} (min {ma} / {mb}); pool keeps {ra} {sa} / {rb} {sb}, you keep LP {lp}",
+  "没有可撤的池子": "No pool to withdraw from",
+  "这个池子已经不存在了，点刷新": "That pool no longer exists — refresh",
+  "撤不出来：数量太小或池内储备已贴着最小余额": "Nothing to withdraw: amount too small or reserves are at the minimum balance",
+  "撤池成功：烧 {burn} LP，拿回约 {a} {sa} + {b} {sb}": "Liquidity removed: burned {burn} LP, got about {a} {sa} + {b} {sb}",
+  "交易已上链但撤池失败（滑点或池内余额限制），手续费已扣": "Transaction landed but the withdrawal failed (slippage or reserve limit). The fee was charged.",
+  "撤池失败：": "Remove liquidity failed: ",
+  "这个交易对还没有池子：点下面的按钮会先 create_pool（免费）再 add_liquidity，LP 代币按数量比例铸给你。首次加流动性会永久锁死 1000 单位 LP（链上规则）。": "No pool for this pair yet: the button runs create_pool (free) then add_liquidity, and mints LP tokens to you pro-rata. The first add permanently locks 1000 LP units (chain rule)."
 };
 const normZh = s => String(s).replace(/\s+/g, ' ').trim();
 function tr(zh, vars){
@@ -2261,7 +2298,7 @@ async function loadAssets() {
       name: meta.name, symbol: meta.symbol, decimals: meta.decimals, frozen: meta.frozen,
       metaDeposit: meta.deposit,
       balance: await readAssetBalance(id, S.addr),
-      supply: det.supply, deposit: det.deposit,
+      supply: det.supply, deposit: det.deposit, minBalance: det.minBalance,
       owner: det.owner, accounts: det.accounts, approvals: det.approvals, status: det.status,
     });
     if (ids) {
@@ -3109,9 +3146,13 @@ $('btn-assets-refresh').onclick = () => loadAssets();
 const PALLET_ASSET_CONVERSION = 31;
 const AMM_CREATE_POOL = 0;
 const AMM_ADD_LIQUIDITY = 1;
+const AMM_REMOVE_LIQUIDITY = 2;
 const AMM_SWAP_EXACT = 3;
 const K_POOLS = 'b52606da80d02ab374428369a5f246f14c72016d74b63ae83d79b02efdb5528e';
 const K_POOLASSET_ACCT = '4db06ba1ca6f18b1edb06ff082d24409b99d880ec681799c0cf30e8886371da9';
+// PoolAssets::Asset（LP 代币详情，布局与 pallet 17 的 AssetDetails 相同）——
+// 撤池报价必须用链上的 LP 总供应：首次加流动性会永久锁死 1000 单位 LP。
+const K_POOLASSET_ASSET = '4db06ba1ca6f18b1edb06ff082d24409a6830f7cddcabf9e0211ced8f151bde5';
 const AMM_FEE_NUM = 997n;      // 0.3% 手续费：997 / 1000
 const AMM_FEE_DEN = 1000n;
 let POOLS = [];
@@ -3200,8 +3241,16 @@ async function readPool(a, b) {
   if (!raw || raw.length < 4) return null;
   const lpToken = leU32(raw.slice(0, 4));
   const acct = ammPoolAccount(lo, hi);
-  const [resA, resB] = await Promise.all([readAssetBalance(lo, acct), readAssetBalance(hi, acct)]);
-  return { a: lo, b: hi, lpToken, account: acct, resA, resB, myLp: 0n };
+  const [resA, resB, lpSupply] = await Promise.all([
+    readAssetBalance(lo, acct), readAssetBalance(hi, acct), readPoolAssetSupply(lpToken),
+  ]);
+  return { a: lo, b: hi, lpToken, account: acct, resA, resB, lpSupply, myLp: 0n };
+}
+
+/* LP 代币总供应（PoolAssets 里的 AssetDetails.supply，偏移 128..144） */
+async function readPoolAssetSupply(lpId) {
+  const raw = await getStorage(mapKeyRaw(K_POOLASSET_ASSET, u32le(lpId)));
+  return raw && raw.length >= 144 ? leU128(raw.slice(128, 144)) : 0n;
 }
 
 async function readPoolAssetBalance(lpId, account) {
@@ -3265,12 +3314,79 @@ function updateLiqNote() {
   if (A.id === B.id) { el.textContent = tr('两个代币不能相同。'); btn.disabled = true; return; }
   const pool = findPool(A.id, B.id);
   if (!pool) {
-    el.textContent = tr('这个交易对还没有池子：点下面的按钮会先 create_pool（免费）再 add_liquidity，LP 代币按数量比例铸给你。');
+    el.textContent = tr('这个交易对还没有池子：点下面的按钮会先 create_pool（免费）再 add_liquidity，LP 代币按数量比例铸给你。首次加流动性会永久锁死 1000 单位 LP（链上规则）。');
   } else {
     el.textContent = tr('已有池子：{ra} / {rb}，按当前比例存入，只铸 LP 给你，不会改变价格。',
       { ra: fmtToken(pool.resA, assetById(pool.a) ? assetById(pool.a).decimals : 0) + ' ' + (assetById(pool.a) ? assetById(pool.a).symbol : ''),
         rb: fmtToken(pool.resB, assetById(pool.b) ? assetById(pool.b).decimals : 0) + ' ' + (assetById(pool.b) ? assetById(pool.b).symbol : '') });
   }
+  btn.disabled = !!S.busy;
+}
+
+/* ---------- 撤池（remove_liquidity = 2） ----------
+   主网实测出来的两条硬规则，UI 必须照着做，否则用户一定撞 31:5：
+   1) 首次 add_liquidity 时链上会把 MintMinLiquidity=1000 单位 LP 永久锁在池子账户里，
+      所以 LP 总供应 = 我的 LP + 1000（别人也有 LP 时更多）→ 报价必须用链上总供应；
+   2) 撤完池内每种代币的剩余储备必须 >= 该代币的最小余额（min_balance），
+      所以 100% 撤出永远不可能，「最大可撤」= 同时满足两条约束的上限。 */
+function rmPoolList() { return POOLS.filter(p => p.myLp > 0n); }
+
+function fillRmPoolSelect() {
+  const sel = $('rm-pool'); if (!sel) return;
+  const list = rmPoolList();
+  const keep = sel.value;
+  sel.innerHTML = list.map(p => {
+    const A = assetById(p.a), B = assetById(p.b);
+    const sa = A ? A.symbol : ('#' + p.a), sb = B ? B.symbol : ('#' + p.b);
+    return `<option value="${p.a}-${p.b}">${esc(sa)}/${esc(sb)} · ${tr('我的 LP')} ${fmtToken(p.myLp, 0)}</option>`;
+  }).join('');
+  if (list.some(p => (p.a + '-' + p.b) === keep)) sel.value = keep;
+}
+
+function selectedRmPool() {
+  const sel = $('rm-pool'); if (!sel || !sel.value) return null;
+  const parts = sel.value.split('-').map(Number);
+  if (parts.length !== 2 || parts.some(isNaN)) return null;
+  return findPool(parts[0], parts[1]);
+}
+
+/* 给定比例算 burn 和两边到手数量；pct >= 100 表示「最大可撤」 */
+function calcRemove(pool, pct) {
+  const T = pool.lpSupply || 0n;
+  if (T <= 0n || pool.myLp <= 0n) return null;
+  const A = assetById(pool.a), B = assetById(pool.b);
+  const keepA = A ? A.minBalance : 0n, keepB = B ? B.minBalance : 0n;
+  const capA = pool.resA > keepA ? ((pool.resA - keepA) * T) / pool.resA : 0n;
+  const capB = pool.resB > keepB ? ((pool.resB - keepB) * T) / pool.resB : 0n;
+  let maxBurn = pool.myLp;
+  if (capA < maxBurn) maxBurn = capA;
+  if (capB < maxBurn) maxBurn = capB;
+  let burn;
+  if (pct >= 100) burn = maxBurn;
+  else { burn = pool.myLp * BigInt(pct) / 100n; if (burn > maxBurn) burn = maxBurn; }
+  if (burn <= 0n) return { burn: 0n, outA: 0n, outB: 0n, maxBurn };
+  return { burn, outA: (burn * pool.resA) / T, outB: (burn * pool.resB) / T, maxBurn };
+}
+
+function updateRmNote() {
+  const el = $('rm-note'); if (!el) return;
+  const btn = $('btn-remove-liquidity'); if (!btn) return;
+  fillRmPoolSelect();
+  const pool = selectedRmPool();
+  if (!pool) { el.textContent = tr('这个账户在链上没有 LP 代币：先在「建池 / 加流动性」存过才有得撤。'); btn.disabled = true; return; }
+  const pct = Number($('rm-pct').value || 100);
+  const r = calcRemove(pool, pct);
+  if (!r || r.burn <= 0n) { el.textContent = tr('撤不出来：池内储备已经贴着最小余额了。'); btn.disabled = true; return; }
+  const A = assetById(pool.a), B = assetById(pool.b);
+  const sa = A ? A.symbol : ('#' + pool.a), sb = B ? B.symbol : ('#' + pool.b);
+  const da = A ? A.decimals : 0, db = B ? B.decimals : 0;
+  el.textContent = tr('烧 {burn} LP → 预计拿回 {a} {sa} + {b} {sb}（最少 {ma} / {mb}）；池内剩 {ra} {sa} / {rb} {sb}，我剩 LP {lp}',
+    {
+      burn: fmtToken(r.burn, 0), a: fmtToken(r.outA, da), sa, b: fmtToken(r.outB, db), sb,
+      ma: fmtToken(r.outA * 99n / 100n, da), mb: fmtToken(r.outB * 99n / 100n, db),
+      ra: fmtToken(pool.resA - r.outA, da), rb: fmtToken(pool.resB - r.outB, db),
+      lp: fmtToken(pool.myLp - r.burn, 0),
+    });
   btn.disabled = !!S.busy;
 }
 
@@ -3296,7 +3412,7 @@ function renderPools() {
 }
 
 async function refreshPools() {
-  if (!S.addr || !S.rt) { POOLS = []; renderPools(); updateSwapQuote(); updateLiqNote(); return; }
+  if (!S.addr || !S.rt) { POOLS = []; renderPools(); updateSwapQuote(); updateLiqNote(); updateRmNote(); return; }
   const list = [];
   for (let i = 0; i < ASSETS.length; i++) {
     for (let j = i + 1; j < ASSETS.length; j++) {
@@ -3307,7 +3423,7 @@ async function refreshPools() {
     }
   }
   POOLS = list;
-  renderPools(); updateSwapQuote(); updateLiqNote();
+  renderPools(); updateSwapQuote(); updateLiqNote(); updateRmNote();
 }
 
 function refreshSwapUI() {
@@ -3471,12 +3587,76 @@ async function doAddLiquidity() {
   }
 }
 
+async function doRemoveLiquidity() {
+  if (S.busy) return;
+  if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
+  const picked = selectedRmPool();
+  if (!picked) return toast('没有可撤的池子', true);
+  // 报价前重读一次链上储备和 LP 总供应，别用列表里的旧数据
+  const pool = await readPool(picked.a, picked.b);
+  if (!pool) return toast('这个池子已经不存在了，点刷新', true);
+  pool.myLp = await readPoolAssetBalance(pool.lpToken, S.addr);
+  const pct = Number($('rm-pct').value || 100);
+  const r = calcRemove(pool, pct);
+  if (!r || r.burn <= 0n) return toast('撤不出来：数量太小或池内储备已贴着最小余额', true);
+  const A = assetById(pool.a), B = assetById(pool.b);
+  const minOutA = r.outA * 99n / 100n, minOutB = r.outB * 99n / 100n;
+
+  S.busy = true; render();
+  const btn = $('btn-remove-liquidity');
+  btn.textContent = tr('签名中…');
+  try {
+    const call = cat(
+      new Uint8Array([PALLET_ASSET_CONVERSION, AMM_REMOVE_LIQUIDITY]),
+      u32le(pool.a), u32le(pool.b),
+      bytesLE(r.burn, 16), bytesLE(minOutA, 16), bytesLE(minOutB, 16),
+      S.addr,
+    );
+    btn.textContent = tr('预演中…');
+    const framed = buildExtrinsic(call);
+    const fee = await dryRunExtrinsic(framed);
+    if (fee > CHAIN.free) throw new Error(tr('原生币不够付手续费（需要 {fee} BSLT）', { fee: fmt(fee, 6) }));
+    const balA0 = await readAssetBalance(pool.a, S.addr), balB0 = await readAssetBalance(pool.b, S.addr);
+    const n0 = S.txNonce;
+    btn.textContent = tr('提交中…');
+    const hash = await submitFramed(framed);
+    console.log('remove_liquidity tx', hash);
+    btn.textContent = tr('等待上链…');
+    const st = await waitTx(n0, async () => {
+      const lp = await readPoolAssetBalance(pool.lpToken, S.addr);
+      const a = await readAssetBalance(pool.a, S.addr), b = await readAssetBalance(pool.b, S.addr);
+      return lp <= pool.myLp - r.burn && a >= balA0 + minOutA && b >= balB0 + minOutB;
+    }, 40, 1);
+    await loadChain();
+    await loadAssets();
+    if (st === 'ok') {
+      toast(tr('撤池成功：烧 {burn} LP，拿回约 {a} {sa} + {b} {sb}', {
+        burn: fmtToken(r.burn, 0),
+        a: fmtToken(r.outA, A ? A.decimals : 0), sa: A ? A.symbol : ('#' + pool.a),
+        b: fmtToken(r.outB, B ? B.decimals : 0), sb: B ? B.symbol : ('#' + pool.b) }));
+    } else if (st === 'failed') {
+      toast('交易已上链但撤池失败（滑点或池内余额限制），手续费已扣', true);
+    } else {
+      toast('已提交，稍后点刷新确认', true);
+    }
+  } catch (e) {
+    toast(tr('撤池失败：') + tr(e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = tr('撤池');
+    render();
+    updateRmNote();
+  }
+}
+
 ['swap-from', 'swap-to'].forEach(id => { const el = $(id); if (el) el.onchange = updateSwapQuote; });
 const swapAmtEl = $('swap-amt'); if (swapAmtEl) swapAmtEl.oninput = updateSwapQuote;
 ['liq-a', 'liq-b'].forEach(id => { const el = $(id); if (el) el.onchange = updateLiqNote; });
 const swapBtnEl = $('btn-swap'); if (swapBtnEl) swapBtnEl.onclick = doSwap;
 const addLiqBtnEl = $('btn-add-liquidity'); if (addLiqBtnEl) addLiqBtnEl.onclick = doAddLiquidity;
 const poolsRefreshEl = $('btn-pools-refresh'); if (poolsRefreshEl) poolsRefreshEl.onclick = refreshPools;
+['rm-pool', 'rm-pct'].forEach(id => { const el = $(id); if (el) el.onchange = updateRmNote; });
+const rmBtnEl = $('btn-remove-liquidity'); if (rmBtnEl) rmBtnEl.onclick = doRemoveLiquidity;
 const swapMaxEl = $('btn-swap-max');
 if (swapMaxEl) swapMaxEl.onclick = () => {
   const A = assetById(Number($('swap-from').value));

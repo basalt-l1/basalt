@@ -767,7 +767,7 @@
       detailEl.innerHTML = '<div class="kvlist">' + rows.map(function (r) {
         return '<div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div>';
       }).join('') + '</div>' +
-        '<div class="note mt24">' + T('本页只读展示池子与储备；兑换、建池、加流动性在钱包「交易」页完成。', 'Read-only view here; swapping and pool creation live in the wallet Trade tab.') + '</div>';
+        '<div class="note mt24">' + T('本页只读展示池子与储备；兑换、建池、加流动性、撤池在钱包「交易」页完成。', 'Read-only view here; swapping, adding and removing liquidity live in the wallet Trade tab.') + '</div>';
       detailPanel.hidden = false;
       try { detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     }

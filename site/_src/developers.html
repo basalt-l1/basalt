@@ -137,7 +137,8 @@ console.log('block', parseInt(header.number, 16));</pre></div>
           <tr><td>FreeClaim.ClaimedBy</td><td><code class="mono-sm">4ded256c…abfbf4f0</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>；记录领取额</td></tr>
           <tr><td>FreeClaim.LastClaim</td><td><code class="mono-sm">4ded256c…efa7e2</code></td><td>+ <code>blake2_128(account32)</code> + <code>account32</code>；上次领取块高（u32 LE）</td></tr>
           <tr><td>AssetConversion.Pools</td><td><code class="mono-sm">b52606da…db5528e</code></td><td>+ <code>blake2_128((u32,u32))</code> + 两个 u32 LE；可枚举</td></tr>
-          <tr><td>PoolAssets.Account</td><td><code class="mono-sm">4db06ba1…886371da9</code></td><td>LP 代币余额（LP 资产 ID 由池子创建时分配）</td></tr>
+          <tr><td>PoolAssets.Account</td><td><code class="mono-sm">4db06ba1…886371da9</code></td><td>LP 代币余额（LP 资产 ID 由池子创建时分配，从 0 开始）</td></tr>
+          <tr><td>PoolAssets.Asset</td><td><code class="mono-sm">4db06ba1…151bde5</code></td><td>+ <code>blake2_128(lpId)</code> + <code>lpId: u32 LE</code>；布局同 <code>Assets.Asset</code>，<code>supply</code>（128..144）即 LP 总供应，含锁死的 1000</td></tr>
         </tbody>
       </table>
     </div>
@@ -279,6 +280,16 @@ author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
       </table>
     </div>
 
+    <div class="note warn mt24">
+      <b>主网实测踩过的坑（#14,820–#14,868 验证）：</b>
+      <br>· <b>池子账户</b>：<code>blake2_256("bslt/amm" ‖ u32(min) ‖ u32(max))</code>，两种资产的储备就是这个账户在 <code>Assets.Account</code> 里的余额；LP 代币在 <code>PoolAssets</code>（pallet 30），ID 从 <b>0</b> 开始递增，不是从 1。
+      <br>· <b>LP 总供应 ≠ 你的 LP</b>：首次 <code>add_liquidity</code> 时链上会把 <code>MintMinLiquidity = 1000</code> 单位 LP 永久锁进池子账户。总供应 = 你的 LP + 1000（还有别人提供流动性时更多），撤池报价必须用 <code>PoolAssets.Asset.supply</code>，不能拿「我的 LP」当分母。
+      <br>· <b>100% 撤池一定失败</b>：<code>remove_liquidity</code> 要求撤完后池内每种代币的剩余储备 ≥ 该代币的 <code>min_balance</code>，否则报 <code>5 ReserveLeftLessThanMinimal</code>。要「全撤」只能留一点底仓：<code>burn_max = min(myLP, (res1-min1)·T/res1, (res2-min2)·T/res2)</code>。
+      <br>· <b>撤池到手数量</b>：<code>amount_i = floor(burn × res_i / T)</code>（T = LP 总供应），实测与链上事件逐位一致；<code>LiquidityWithdrawalFee = 0</code>。
+      <br>· <b>销毁资产不看池子</b>：<code>start_destroy → destroy_accounts → finish_destroy</code> 会把池子账户里的储备一并清掉并照样成功，但 <code>AssetConversion.Pools</code> 记录和 LP 代币会留在链上变成僵尸池。资产在池里时别销毁；<code>destroy_accounts</code> 不校验余额。
+      <br>· <b>原生 BSLT 不能入池</b>：<code>AssetKind = u32</code>，路径里只能出现资产 ID。
+    </div>
+
     <h3 class="mt48">AgentAccount · pallet 32</h3>
     <div class="table-wrap">
       <table class="data">
@@ -347,6 +358,7 @@ author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
           <tr><td>FreeClaim</td><td><code>3 BlockLimitReached</code> · <code>4 NoPromotionCredit</code> · <code>5 PromotionCreditExpired</code></td><td>本块已有 2 笔领取 / 没有推广额度 / 推广额度已过期（7200 块）</td></tr>
           <tr><td>AssetConversion</td><td><code>0 InvalidAssetPair</code> · <code>1 PoolExists</code> · <code>7 PoolNotFound</code></td><td>交易对非法（同一资产或资产不存在）/ 池子已存在 / 池子不存在</td></tr>
           <tr><td>AssetConversion</td><td><code>17 / 18 ProvidedMin(imum)NotSufficientForSwap</code> · <code>19 InvalidPath</code></td><td>滑点保护触发 / 路径不合法（长度 &gt; 3 或资产不存在）</td></tr>
+          <tr><td>AssetConversion</td><td><code>5 ReserveLeftLessThanMinimal</code> · <code>11 / 12 AssetOne/TwoWithdrawalDidNotMeetMinimum</code></td><td>撤池后池内储备会低于代币最小余额（所以永远撤不完，见上）/ 撤出量低于你设的最小值</td></tr>
           <tr><td>AssetConversion</td><td><code>21 IncorrectPoolAssetId</code> · <code>22 BelowMinimum</code></td><td>LP 资产 ID 不匹配 / 低于最小余额</td></tr>
         </tbody>
       </table>
