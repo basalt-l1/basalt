@@ -171,8 +171,23 @@ def footer_html(lang):
 </footer>'''
 
 
+def _asset_ver(rel):
+    """静态资源版本号 = 内容 md5 前 10 位。Cloudflare 对 css/js 默认缓存 4 小时，
+    改完不换 URL 用户会一直拿到旧文件；带上 ?v= 后 HTML 一刷新就会拉新资源。"""
+    import hashlib
+    try:
+        with open(os.path.join(HERE, rel), 'rb') as f:
+            return hashlib.md5(f.read()).hexdigest()[:10]
+    except Exception:
+        return '0'
+
+
 def layout(title, desc, body, active, lang='zh', scripts=''):
     prefix = './' if lang == 'zh' else '../'
+    v_css = _asset_ver('assets/site.css')
+    v_js = _asset_ver('assets/site.js')
+    v_bg = _asset_ver('assets/bg.js')
+    v_fx = _asset_ver('assets/fx.js')
     return f'''<!DOCTYPE html>
 <html lang="{'zh-CN' if lang == 'zh' else 'en'}">
 <head>
@@ -182,15 +197,15 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#03060C">
 <link rel="alternate" hreflang="{'en' if lang == 'zh' else 'zh-CN'}" href="{'en/index.html' if lang == 'zh' else '../index.html'}">
-<link rel="stylesheet" href="{prefix}assets/site.css">
+<link rel="stylesheet" href="{prefix}assets/site.css?v={v_css}">
 </head>
 <body>
 {nav_html(active, lang)}
 {body}
 {footer_html(lang)}
-<script src="{prefix}assets/site.js" defer></script>
-<script src="{prefix}assets/bg.js" defer></script>
-<script src="{prefix}assets/fx.js" defer></script>{scripts}
+<script src="{prefix}assets/site.js?v={v_js}" defer></script>
+<script src="{prefix}assets/bg.js?v={v_bg}" defer></script>
+<script src="{prefix}assets/fx.js?v={v_fx}" defer></script>{scripts}
 </body>
 </html>
 '''
