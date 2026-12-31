@@ -4,7 +4,7 @@
     <h1>链上原生 AMM，<em>资产与资产直接兑换</em></h1>
     <p class="lede">
       Basalt 运行时内置恒定乘积 AMM（<code>pallet-asset-conversion</code>，index 31）：任意两个发行资产都可以组成交易池，
-      Swap 收 0.3% 手续费并全部归流动性提供者，建池免费，最多 3 跳。
+      Swap 收 0.3% 手续费并全部归流动性提供者，建池免费；runtime 支持最多 3 跳，当前钱包「交易」页支持两个资产直接兑换。
       本页实时<b>只读展示</b>链上所有池子与储备；兑换、建池、加流动性、撤池都在<b>钱包的「交易」页</b>完成。
       注意：AMM 的资产类型是 <code>u32</code>，池子只能由两个发行资产组成，原生 BSLT 目前不能直接入池。
     </p>
@@ -23,7 +23,7 @@
       <div class="fact">
         <div class="k">已建交易池</div>
         <div class="v"><span data-dex="pools">—</span><span>个</span></div>
-        <div class="n">读取自 AssetConversion.Pools</div>
+        <div class="n">读取自 AssetConversion.Pools（仅有效池）</div>
       </div>
       <div class="fact">
         <div class="k">链上资产</div>
@@ -38,7 +38,7 @@
       <div class="fact">
         <div class="k">最大路径</div>
         <div class="v">3<span>跳</span></div>
-        <div class="n">A → B → C 的多池兑换上限</div>
+        <div class="n">runtime 上限 A → B → C；当前钱包仅支持直接兑换</div>
       </div>
     </div>
   </div>
@@ -80,8 +80,8 @@
         <div class="d">加流动性会铸造 LP 代币，由独立的 <code>PoolAssets</code>（index 30）管理，和用户发行的资产 ID 空间分开，不能由用户自行创建。</div>
       </div>
       <div class="card">
-        <div class="t">多跳兑换</div>
-        <div class="d">一次 Swap 可以沿最多 3 跳路径（例如 A → B → C）完成兑换，中间每一步都按恒定乘积公式计算，并受滑点下限保护。</div>
+        <div class="t">多跳兑换（runtime 能力）</div>
+        <div class="d">runtime 允许一次 Swap 沿最多 3 跳路径（例如 A → B → C）执行，每一步按恒定乘积公式计算并受滑点下限保护；当前钱包「交易」页仅提供两个资产间的直接兑换，多跳需通过签名工具直接调用 <code>swap_exact_tokens_for_tokens</code>。</div>
       </div>
     </div>
     <h3 class="mt48">AMM 调用表（pallet index 31）</h3>

@@ -601,15 +601,20 @@
           rpc('state_getStorage', [assetDetailKey(p.a)]),
           rpc('state_getStorage', [assetDetailKey(p.b)])
         ]).then(function (r) {
+          var resA = r[0] ? u128le(hexToBytes(r[0]), 0) : 0n;
+          var resB = r[1] ? u128le(hexToBytes(r[1]), 0) : 0n;
+          var detA = decodeAssetDetail(r[4]), detB = decodeAssetDetail(r[5]);
+          // 资产销毁后 AssetConversion.Pools 的记录不会被清理（链上没有删池调用），
+          // 只统计两边资产都还在、且两侧储备都大于 0 的池，避免资产页/市场页出现 0/0 僵尸池。
+          if (!detA || !detB || detA.status === 2 || detB.status === 2 || resA === 0n || resB === 0n) return null;
           return {
             a: p.a, b: p.b, account: bytesToHex(acct),
-            resA: r[0] ? u128le(hexToBytes(r[0]), 0) : 0n,
-            resB: r[1] ? u128le(hexToBytes(r[1]), 0) : 0n,
+            resA: resA, resB: resB,
             metaA: decodeAssetMeta(r[2]), metaB: decodeAssetMeta(r[3]),
-            detA: decodeAssetDetail(r[4]), detB: decodeAssetDetail(r[5])
+            detA: detA, detB: detB
           };
         });
-      }));
+      })).then(function (list) { return list.filter(Boolean); });
     });
   }
   function priceText(pool) {

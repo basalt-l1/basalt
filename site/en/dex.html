@@ -36,7 +36,7 @@
     <p class="lede">
       The Basalt runtime ships a constant-product AMM (<code>pallet-asset-conversion</code>, index 31): any two issued
       assets can form a pool, swaps charge a 0.3% fee that goes entirely to liquidity providers, pool creation is free
-      and paths can be up to 3 hops. This page is a <b>read-only view</b> of every on-chain pool and reserve;
+      and the runtime supports paths of up to 3 hops (the wallet Trade tab currently supports direct 2-asset swaps). This page is a <b>read-only view</b> of every active on-chain pool and reserve;
       swapping, pool creation, adding and removing liquidity all live in the wallet's <b>Trade</b> tab.
       Note: the AMM asset kind is <code>u32</code>, so a pool must be two issued assets — native BSLT cannot be pooled directly yet.
     </p>
@@ -55,7 +55,7 @@
       <div class="fact">
         <div class="k">Pools created</div>
         <div class="v"><span data-dex="pools">—</span></div>
-        <div class="n">Read from AssetConversion.Pools</div>
+        <div class="n">Read from AssetConversion.Pools (active pools only)</div>
       </div>
       <div class="fact">
         <div class="k">Issued assets</div>
@@ -70,7 +70,7 @@
       <div class="fact">
         <div class="k">Max path</div>
         <div class="v">3<span>hops</span></div>
-        <div class="n">Upper bound for multi-pool swaps A → B → C</div>
+        <div class="n">Runtime upper bound A → B → C; wallet currently supports direct swaps only</div>
       </div>
     </div>
   </div>
@@ -112,8 +112,8 @@
         <div class="d">Adding liquidity mints LP tokens managed by the separate <code>PoolAssets</code> pallet (index 30), whose ID space is kept apart from user-issued assets and cannot be created by users.</div>
       </div>
       <div class="card">
-        <div class="t">Multi-hop swaps</div>
-        <div class="d">One swap can follow a path of up to 3 hops (e.g. A → B → C); each step follows the constant-product formula and is protected by a slippage bound.</div>
+        <div class="t">Multi-hop swaps (runtime capability)</div>
+        <div class="d">The runtime allows one swap to follow a path of up to 3 hops (e.g. A → B → C), each step following the constant-product formula with a slippage bound. The wallet Trade tab currently offers direct 2-asset swaps only; multi-hop requires calling <code>swap_exact_tokens_for_tokens</code> directly with a signed extrinsics tool.</div>
       </div>
     </div>
     <h3 class="mt48">AMM calls (pallet index 31)</h3>
@@ -204,7 +204,7 @@
     </div>
   </div>
 </footer>
-<script src="../assets/site.js?v=085c5c5102" defer></script>
+<script src="../assets/site.js?v=871713c5ad" defer></script>
 <script src="../assets/bg.js?v=c314d1f13b" defer></script>
 <script src="../assets/fx.js?v=fcfe7bb1bc" defer></script>
 </body>
