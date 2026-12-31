@@ -5,11 +5,13 @@
     <p class="lede">
       The Basalt runtime ships a constant-product AMM (<code>pallet-asset-conversion</code>, index 31): any two issued
       assets can form a pool, swaps charge a 0.3% fee that goes entirely to liquidity providers, pool creation is free
-      and paths can be up to 3 hops. This page is <b>read-only for now</b>: it reads every on-chain pool and reserve in
-      real time; the trading UI will open once the wallet supports these calls.
+      and paths can be up to 3 hops. This page is a <b>read-only view</b> of every on-chain pool and reserve;
+      swapping, pool creation and adding liquidity live in the wallet's <b>Trade</b> tab.
+      Note: the AMM asset kind is <code>u32</code>, so a pool must be two issued assets — native BSLT cannot be pooled directly yet.
     </p>
     <div class="cta">
-      <a class="btn primary" href="./assets.html">View assets <span class="arw">→</span></a>
+      <a class="btn primary" href="../wallet.html?action=swap">Trade in wallet <span class="arw">→</span></a>
+      <a class="btn" href="./assets.html">View assets <span class="arw">→</span></a>
       <a class="btn" href="./developers.html#calls">Developers · Call reference <span class="arw">→</span></a>
       <a class="btn" href="#pools">View pools <span class="arw">→</span></a>
     </div>
@@ -57,9 +59,9 @@
       <div class="pb" id="pool-detail"></div>
     </div>
     <div class="note warn mt32">
-      <b>Trading opens soon:</b> the AMM calls for creating pools, adding/removing liquidity and swapping are already live on chain (see the call table below),
-      but the wallet does not expose them yet, so this page only displays pools and reserves for now.
-      Developers can build these calls directly today — see the <a href="./developers.html#calls">developer docs</a>.
+      <b>Trading is live:</b> pool creation (free), adding liquidity and swaps are already available on chain (see the call table below),
+      and the wallet's <b>Trade</b> tab exposes swaps plus create-pool / add-liquidity, with an option to burn LP tokens to the zero address.
+      This page is a read-only view of pools and reserves, refreshed every 20 seconds. Native BSLT cannot be pooled directly — both sides must be issued assets.
     </div>
   </div>
 </section>

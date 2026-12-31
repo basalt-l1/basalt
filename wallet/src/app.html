@@ -136,10 +136,10 @@ button.sm{padding:9px 12px;font-size:12px}
 .cell .v.dim{color:var(--mute2)}
 
 /* ---------- tabs ---------- */
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);
   background:var(--rock)}
-.tabs button{border:0;border-right:1px solid var(--line);background:transparent;font-size:11.5px;
-  padding:10px 4px;color:var(--mute);letter-spacing:.03em}
+.tabs button{border:0;border-right:1px solid var(--line);background:transparent;font-size:10.5px;
+  padding:10px 2px;color:var(--mute);letter-spacing:.02em}
 .tabs button:last-child{border-right:0}
 .tabs button.on{background:var(--rock3);color:var(--amber);position:relative;
   text-shadow:0 0 14px rgba(63,200,255,.55)}
@@ -442,6 +442,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
 
       <div class="tabs">
         <button class="on" data-tab="asset">资产</button>
+        <button data-tab="swap">交易</button>
         <button data-tab="receive">接收</button>
         <button data-tab="claim">领取</button>
         <button data-tab="community">社区</button>
@@ -548,6 +549,56 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <div class="addr" id="addr-ss58">—</div>
         </div>
         <p class="hint" id="chainnote">链尚未启动，余额与领取数据需要连上节点后才有值。</p>
+      </div>
+
+
+      <!-- 交易：链上 AMM（pallet_asset_conversion index 31） -->
+      <div id="tab-swap" class="tabpane" style="display:none">
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">兑换</span>
+            <span class="hint">链上 AMM · 0.3% 手续费</span>
+          </div>
+          <div class="sendrow">
+            <select id="swap-from" class="fin"></select>
+            <input id="swap-amt" class="fin" placeholder="数量" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="sendrow" style="margin-top:8px">
+            <select id="swap-to" class="fin"></select>
+            <button class="copy" id="btn-swap-max">全部</button>
+          </div>
+          <p class="hint" id="swap-quote">—</p>
+          <button class="primary" id="btn-swap" style="margin-top:10px" disabled>兑换</button>
+        </div>
+
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">建池 / 加流动性</span>
+            <button class="copy" id="btn-pools-refresh">刷新</button>
+          </div>
+          <div class="sendrow">
+            <select id="liq-a" class="fin"></select>
+            <input id="liq-amt-a" class="fin" placeholder="数量" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="sendrow" style="margin-top:8px">
+            <select id="liq-b" class="fin"></select>
+            <input id="liq-amt-b" class="fin" placeholder="数量" inputmode="decimal" autocomplete="off">
+          </div>
+          <label class="hint" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer">
+            <input type="checkbox" id="liq-lock" style="margin-top:3px;flex:none">
+            <span>把 LP 代币打到全零地址锁死（永不撤池）</span>
+          </label>
+          <button class="primary" id="btn-add-liquidity" style="margin-top:10px" disabled>建池并加流动性</button>
+          <p class="hint" id="liq-note">—</p>
+        </div>
+
+        <div class="sendcard">
+          <div class="row" style="margin-bottom:10px">
+            <span class="k">流动池</span>
+            <span class="hint" id="pool-count">—</span>
+          </div>
+          <div id="pool-list"><p class="hint">连上节点后显示链上池子。</p></div>
+        </div>
       </div>
 
       <!-- 接收 -->
@@ -1116,7 +1167,55 @@ const EN = {
   "这不是你的会话密钥": "This is not your session key",
   "收款地址二维码": "Receive address QR code",
   "最小余额格式不对（最多 {dec} 位小数）": "Invalid minimum balance format (at most {dec} decimals)",
-  "原生币不够：押金就要 {need} BSLT（不含手续费）": "Not enough native balance: the deposit alone needs {need} BSLT (fees excluded)"
+  "原生币不够：押金就要 {need} BSLT（不含手续费）": "Not enough native balance: the deposit alone needs {need} BSLT (fees excluded)",
+  "交易": "Trade",
+  "兑换": "Swap",
+  "链上 AMM · 0.3% 手续费": "On-chain AMM · 0.3% fee",
+  "数量": "Amount",
+  "预计得到 {out} {sym}（0.3% 手续费已扣，最少 {min}）": "You get about {out} {sym} (0.3% fee deducted, min {min})",
+  "选两个不同的代币。": "Pick two different tokens.",
+  "选两个不同的代币": "Pick two different tokens",
+  "这个交易对还没有池子，先在下面「建池」加流动性。": "No pool for this pair yet — add liquidity in the section below first.",
+  "这个交易对还没有池子": "No pool for this pair yet",
+  "链上还没有代币，先在官网发射台发行一个。": "No tokens on chain yet. Launch one from the website launchpad first.",
+  "输入数量查看报价（池子：{ra} / {rb}）": "Enter an amount to see a quote (pool: {ra} / {rb})",
+  "数量太小，换不出来。": "Amount too small to swap.",
+  "数量太小，换不出来": "Amount too small to swap",
+  "兑换成功：{a} {sa} → 约 {b} {sb}": "Swapped: {a} {sa} → about {b} {sb}",
+  "交易已上链但兑换失败（滑点或余额不足），手续费已扣": "Transaction landed but the swap failed (slippage or balance). The fee was charged.",
+  "已提交，90 秒内没看到余额变化，稍后点刷新确认": "Submitted. No balance change seen in 90s — refresh later to confirm.",
+  "兑换失败：": "Swap failed: ",
+  "签名中…": "Signing…",
+  "预演中…": "Simulating…",
+  "提交中…": "Submitting…",
+  "等待上链…": "Waiting for inclusion…",
+  "建池 / 加流动性": "Create pool / Add liquidity",
+  "把 LP 代币打到全零地址锁死（永不撤池）": "Burn LP tokens to the all-zero address (liquidity can never be withdrawn)",
+  "建池并加流动性": "Create pool & add liquidity",
+  "链上还没有流动池。选两个代币，在下面「建池并加流动性」就能开第一个池（建池免费）。": "No pools on chain yet. Pick two tokens and use \"Create pool & add liquidity\" below to open the first one (pool creation is free).",
+  "{n} 个池子": "{n} pools",
+  "我的 LP": "My LP",
+  "这个交易对还没有池子：点下面的按钮会先 create_pool（免费）再 add_liquidity，LP 代币按数量比例铸给你。": "No pool for this pair yet: the button runs create_pool (free) then add_liquidity, and mints LP tokens to you pro-rata.",
+  "已有池子：{ra} / {rb}，按当前比例存入，只铸 LP 给你，不会改变价格。": "Pool exists: {ra} / {rb}. Deposits follow the current ratio and only mint LP to you — the price does not move.",
+  "链上还没有代币。": "No tokens on chain yet.",
+  "两个代币不能相同。": "The two tokens must differ.",
+  "两个代币不能相同": "The two tokens must differ",
+  "先选两个代币": "Pick two tokens first",
+  "两边数量都要大于 0": "Both amounts must be greater than 0",
+  "{sym} 余额不够": "Not enough {sym}",
+  "数量太小，按比例算出来有一边是 0": "Amount too small — one side rounds to 0",
+  "提交 create_pool…": "Submitting create_pool…",
+  "提交 add_liquidity…": "Submitting add_liquidity…",
+  "建池失败（交易对无效或池子已存在）": "Pool creation failed (invalid pair or pool already exists)",
+  "建池交易 90 秒内没上链": "Pool creation not included within 90s",
+  "建池后读不到池子，稍后刷新再试": "Pool not readable after creation — refresh and try again",
+  "已建池并加流动性，LP 已打到全零地址锁死": "Pool created and liquidity added; LP burned to the zero address",
+  "已加流动性，LP 代币已到账": "Liquidity added; LP tokens received",
+  "交易已上链但加流动性失败（数量比例或最小额不满足），手续费已扣": "Transaction landed but adding liquidity failed (ratio or minimum). The fee was charged.",
+  "加流动性失败：": "Add liquidity failed: ",
+  "流动池": "Pools",
+  "已提交，稍后点刷新确认": "Submitted — refresh shortly to confirm",
+  "已打开交易页": "Trade tab opened"
 };
 const normZh = s => String(s).replace(/\s+/g, ' ').trim();
 function tr(zh, vars){
@@ -1932,7 +2031,7 @@ document.querySelectorAll('.tabs button').forEach(b=>{
   b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
-    ['asset','receive','claim','community','about'].forEach(t=>{
+    ['asset','swap','receive','claim','community','about'].forEach(t=>{
       $('tab-'+t).style.display = (t===b.dataset.tab) ? '' : 'none';
     });
     if (S.addr && b.dataset.tab !== 'about') loadChain();
@@ -2186,6 +2285,7 @@ async function loadAssets() {
       ? nextFromChain
       : (out.length ? Math.max(...out.map(a => a.id)) + 1 : 1);
     renderAssets();
+    refreshSwapUI();
   } catch (e) {
     box.innerHTML = '<p class="hint">' + esc(tr('读取代币失败：') + tr(e.message || e)) + '</p>';
   }
@@ -2514,12 +2614,19 @@ const PALLET_ERRORS = {
        'TooManyReserves'],
   29: ['CooldownActive', 'LifetimeCapReached', 'PoolDepleted', 'BlockLimitReached',
        'NoPromotionCredit', 'PromotionCreditExpired', 'Misconfigured'],
+  31: ['InvalidAssetPair', 'PoolExists', 'WrongDesiredAmount', 'AmountOneLessThanMinimal',
+       'AmountTwoLessThanMinimal', 'ReserveLeftLessThanMinimal', 'AmountOutTooHigh', 'PoolNotFound',
+       'Overflow', 'AssetOneDepositDidNotMeetMinimum', 'AssetTwoDepositDidNotMeetMinimum',
+       'AssetOneWithdrawalDidNotMeetMinimum', 'AssetTwoWithdrawalDidNotMeetMinimum',
+       'OptimalAmountLessThanDesired', 'InsufficientLiquidityMinted', 'ZeroLiquidity', 'ZeroAmount',
+       'ProvidedMinimumNotSufficientForSwap', 'ProvidedMaximumNotSufficientForSwap', 'InvalidPath',
+       'NonUniquePath', 'IncorrectPoolAssetId', 'BelowMinimum'],
   32: ['TooManySessions', 'SessionExists', 'NoSuchSession', 'SessionExpired', 'ExpiryTooSoon',
        'ExpiryTooFar', 'CallNotAllowed', 'DestNotAllowed', 'PerTxLimitExceeded',
        'WindowLimitExceeded', 'TooManyDests', 'InvalidLimit', 'WindowTooShort',
        'KeyIsOwner', 'NotOwner'],
 };
-const PALLET_NAMES = { 0: 'System', 2: 'Balances', 17: 'Assets', 29: 'FreeClaim', 32: 'AgentAccount' };
+const PALLET_NAMES = { 0: 'System', 2: 'Balances', 17: 'Assets', 29: 'FreeClaim', 31: 'AssetConversion', 32: 'AgentAccount' };
 const PALLET_ERROR_HINTS = {
   '2:2': '原生币余额不足',
   '2:3': '转完会低于最小余额（ED），账户会被销户',
@@ -2540,6 +2647,24 @@ const PALLET_ERROR_HINTS = {
   '29:4': '还没有推广额度。需要官方验证你的推文后才会开通',
   '29:5': '推广额度已过期，重新发推等待验证',
   '29:6': '链上领取参数配置有误，这不是你的问题，需要链方修复',
+  // AssetConversion（pallet 31，AMM）。池子只支持发行资产之间，原生 BSLT 不能入池。
+  '31:0': '这两个资产不能组池（同一个资产，或参数不合法）',
+  '31:1': '这个交易对的池子已经存在，直接加流动性就行',
+  '31:2': '两边的数量都必须大于 0',
+  '31:3': '第一个代币的数量低于它的最小余额',
+  '31:4': '第二个代币的数量低于它的最小余额',
+  '31:5': '撤池后池子储备会低于最小余额',
+  '31:6': '要换出的数量超过了池子储备',
+  '31:7': '池子不存在，先建池',
+  '31:9': '第一个代币存入量低于最小要求（可能是价格滑点）',
+  '31:10': '第二个代币存入量低于最小要求（可能是价格滑点）',
+  '31:13': '按当前比例算出来的最优数量比你要的少，调大另一边或减少这边',
+  '31:14': '铸出的 LP 太少（首次建池两边数量太小）',
+  '31:15': '流动性数量不能为 0',
+  '31:16': '数量不能为 0',
+  '31:17': '换出来的数量低于你设的最小值（滑点保护触发）',
+  '31:19': '兑换路径不合法（至少两个资产）',
+  '31:22': '换完余额会低于最小余额',
   // AgentAccount（pallet 32）。会话密钥的约束全部在链上强制，
   // 失败原因必须说清楚，否则用户以为是钱包坏了。
   '32:0': '这个账户的会话密钥已达上限（5 个），先撤销一个',
@@ -2965,6 +3090,398 @@ $('btn-create-asset').onclick = doCreateAsset;
 $('btn-next-id').onclick = () => { $('new-id').value = String(NEXT_ASSET_ID); };
 $('btn-assets-refresh').onclick = () => loadAssets();
 
+
+
+/* ============================================================
+   交易：链上 AMM（pallet_asset_conversion，index 31）
+   ============================================================
+   runtime 把 AssetKind 配成了 u32（AssetId），所以池子只能是「发行资产 ↔ 发行资产」，
+   原生 BSLT 不能直接入池。0.3% 手续费全部归 LP；建池免费；最多 3 跳。
+     create_pool                  = 0  (asset1: u32, asset2: u32)
+     add_liquidity                = 1  (a: u32, b: u32, amt1: u128, amt2: u128,
+                                        min1: u128, min2: u128, mint_to: AccountId32)
+     remove_liquidity             = 2
+     swap_exact_tokens_for_tokens = 3  (path: Vec<u32>, amount_in: u128,
+                                        amount_out_min: u128, send_to: AccountId32, keep_alive: bool)
+   池子按 (min,max) 升序存；池子账户 = blake2_256("bslt/amm" ++ u32(min) ++ u32(max))。 */
+const PALLET_ASSET_CONVERSION = 31;
+const AMM_CREATE_POOL = 0;
+const AMM_ADD_LIQUIDITY = 1;
+const AMM_SWAP_EXACT = 3;
+const K_POOLS = 'b52606da80d02ab374428369a5f246f14c72016d74b63ae83d79b02efdb5528e';
+const K_POOLASSET_ACCT = '4db06ba1ca6f18b1edb06ff082d24409b99d880ec681799c0cf30e8886371da9';
+const AMM_FEE_NUM = 997n;      // 0.3% 手续费：997 / 1000
+const AMM_FEE_DEN = 1000n;
+let POOLS = [];
+
+/* blake2b（RFC 7693，64 位字，支持可变输出长度）—— 只用来算池子账户地址 */
+const blake2b = (function () {
+  const MASK = (1n << 64n) - 1n;
+  const IV = [
+    0x6a09e667f3bcc908n, 0xbb67ae8584caa73bn, 0x3c6ef372fe94f82bn, 0xa54ff53a5f1d36f1n,
+    0x510e527fade682d1n, 0x9b05688c2b3e6c1fn, 0x1f83d9abfb41bd6bn, 0x5be0cd19137e2179n,
+  ];
+  const SIGMA = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
+    [11, 8, 12, 0, 5, 2, 15, 13, 10, 14, 3, 6, 7, 1, 9, 4],
+    [7, 9, 3, 1, 13, 12, 11, 14, 2, 6, 5, 10, 4, 0, 15, 8],
+    [9, 0, 5, 7, 2, 4, 10, 15, 14, 1, 11, 12, 6, 8, 3, 13],
+    [2, 12, 6, 10, 0, 11, 8, 3, 4, 13, 7, 5, 15, 14, 1, 9],
+    [12, 5, 1, 15, 14, 13, 4, 10, 0, 7, 6, 3, 9, 2, 8, 11],
+    [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
+    [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
+    [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+  ];
+  function rotr(x, n) { return ((x >> n) | (x << (64n - n))) & MASK; }
+  function G(v, a, b, c, d, x, y) {
+    v[a] = (v[a] + v[b] + x) & MASK; v[d] = rotr(v[d] ^ v[a], 32n);
+    v[c] = (v[c] + v[d]) & MASK; v[b] = rotr(v[b] ^ v[c], 24n);
+    v[a] = (v[a] + v[b] + y) & MASK; v[d] = rotr(v[d] ^ v[a], 16n);
+    v[c] = (v[c] + v[d]) & MASK; v[b] = rotr(v[b] ^ v[c], 63n);
+  }
+  function le64(b, off) {
+    let v = 0n;
+    for (let i = 7; i >= 0; i--) v = (v << 8n) | BigInt(b[off + i]);
+    return v;
+  }
+  function compress(h, block, off, t0, t1, last) {
+    const v = new Array(16), m = new Array(16);
+    for (let i = 0; i < 8; i++) { v[i] = h[i]; v[i + 8] = IV[i]; }
+    v[12] ^= t0; v[13] ^= t1; if (last) v[14] = (~v[14]) & MASK;
+    for (let i = 0; i < 16; i++) m[i] = le64(block, off + i * 8);
+    for (let r = 0; r < 12; r++) {
+      const s = SIGMA[r % 10];
+      G(v, 0, 4, 8, 12, m[s[0]], m[s[1]]);
+      G(v, 1, 5, 9, 13, m[s[2]], m[s[3]]);
+      G(v, 2, 6, 10, 14, m[s[4]], m[s[5]]);
+      G(v, 3, 7, 11, 15, m[s[6]], m[s[7]]);
+      G(v, 0, 5, 10, 15, m[s[8]], m[s[9]]);
+      G(v, 1, 6, 11, 12, m[s[10]], m[s[11]]);
+      G(v, 2, 7, 8, 13, m[s[12]], m[s[13]]);
+      G(v, 3, 4, 9, 14, m[s[14]], m[s[15]]);
+    }
+    for (let i = 0; i < 8; i++) h[i] = (h[i] ^ v[i] ^ v[i + 8]) & MASK;
+  }
+  return function (data, outLen) {
+    if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
+    const h = IV.slice();
+    h[0] ^= 0x01010000n ^ BigInt(outLen);
+    let t0 = 0n, t1 = 0n, pos = 0;
+    const block = new Uint8Array(128);
+    while (data.length - pos > 128) {
+      const lo = t0; t0 = (t0 + 128n) & MASK; if (t0 < lo) t1++;
+      compress(h, data, pos, t0, t1, false);
+      pos += 128;
+    }
+    const rem = data.length - pos;
+    block.set(data.subarray(pos));
+    const lo = t0; t0 = (t0 + BigInt(rem)) & MASK; if (t0 < lo) t1++;
+    compress(h, block, 0, t0, t1, true);
+    const out = new Uint8Array(outLen);
+    for (let i = 0; i < outLen; i++) out[i] = Number((h[i >> 3] >> BigInt((i & 7) * 8)) & 0xffn);
+    return out;
+  };
+})();
+
+function ammPoolAccount(a, b) {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const buf = new Uint8Array(16);
+  buf.set(te.encode('bslt/amm'), 0);
+  buf.set(u32le(lo), 8); buf.set(u32le(hi), 12);
+  return blake2b(buf, 32);
+}
+
+async function readPool(a, b) {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const raw = await getStorage(mapKeyRaw(K_POOLS, cat(u32le(lo), u32le(hi))));
+  if (!raw || raw.length < 4) return null;
+  const lpToken = leU32(raw.slice(0, 4));
+  const acct = ammPoolAccount(lo, hi);
+  const [resA, resB] = await Promise.all([readAssetBalance(lo, acct), readAssetBalance(hi, acct)]);
+  return { a: lo, b: hi, lpToken, account: acct, resA, resB, myLp: 0n };
+}
+
+async function readPoolAssetBalance(lpId, account) {
+  const k1 = mapKeyRaw(K_POOLASSET_ACCT, u32le(lpId));
+  const raw = await getStorage(mapKeyRaw(k1, account));
+  return raw && raw.length >= 16 ? leU128(raw.slice(0, 16)) : 0n;
+}
+
+/* 恒定乘积报价：扣 0.3% 手续费后能换出多少 */
+function ammAmountOut(amountIn, resIn, resOut) {
+  if (amountIn <= 0n || resIn <= 0n || resOut <= 0n) return 0n;
+  const inFee = amountIn * AMM_FEE_NUM;
+  return (inFee * resOut) / (resIn * AMM_FEE_DEN + inFee);
+}
+
+const assetById = id => ASSETS.find(a => a.id === id) || null;
+
+function fillAssetSelect(sel) {
+  const keep = sel.value;
+  sel.innerHTML = ASSETS.map(a =>
+    `<option value="${a.id}">${esc(a.symbol || ('#' + a.id))} — ${esc(a.name || '')} #${a.id}</option>`).join('');
+  if (ASSETS.some(a => String(a.id) === String(keep))) sel.value = keep;
+}
+
+function findPool(a, b) {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  return POOLS.find(p => p.a === lo && p.b === hi) || null;
+}
+
+function updateSwapQuote() {
+  const el = $('swap-quote'); if (!el) return;
+  const btn = $('btn-swap');
+  const A = assetById(Number($('swap-from').value)), B = assetById(Number($('swap-to').value));
+  if (!A || !B) { el.textContent = tr('链上还没有代币，先在官网发射台发行一个。'); btn.disabled = true; return; }
+  if (A.id === B.id) { el.textContent = tr('选两个不同的代币。'); btn.disabled = true; return; }
+  const pool = findPool(A.id, B.id);
+  if (!pool) { el.textContent = tr('这个交易对还没有池子，先在下面「建池」加流动性。'); btn.disabled = true; return; }
+  const resIn = A.id === pool.a ? pool.resA : pool.resB;
+  const resOut = A.id === pool.a ? pool.resB : pool.resA;
+  const amtStr = $('swap-amt').value.trim();
+  let amount = 0n;
+  try { if (amtStr) amount = parseToken(amtStr, A.decimals); } catch (e) { el.textContent = e.message; btn.disabled = true; return; }
+  if (amount <= 0n) {
+    el.textContent = tr('输入数量查看报价（池子：{ra} / {rb}）',
+      { ra: fmtToken(resIn, A.decimals) + ' ' + (A.symbol || ''), rb: fmtToken(resOut, B.decimals) + ' ' + (B.symbol || '') });
+    btn.disabled = true; return;
+  }
+  const out = ammAmountOut(amount, resIn, resOut);
+  if (out <= 0n) { el.textContent = tr('数量太小，换不出来。'); btn.disabled = true; return; }
+  const minOut = out * 99n / 100n;
+  el.textContent = tr('预计得到 {out} {sym}（0.3% 手续费已扣，最少 {min}）',
+    { out: fmtToken(out, B.decimals), sym: B.symbol || '', min: fmtToken(minOut, B.decimals) });
+  btn.disabled = !!S.busy;
+}
+
+function updateLiqNote() {
+  const el = $('liq-note'); if (!el) return;
+  const btn = $('btn-add-liquidity');
+  const A = assetById(Number($('liq-a').value)), B = assetById(Number($('liq-b').value));
+  if (!A || !B) { el.textContent = tr('链上还没有代币。'); btn.disabled = true; return; }
+  if (A.id === B.id) { el.textContent = tr('两个代币不能相同。'); btn.disabled = true; return; }
+  const pool = findPool(A.id, B.id);
+  if (!pool) {
+    el.textContent = tr('这个交易对还没有池子：点下面的按钮会先 create_pool（免费）再 add_liquidity，LP 代币按数量比例铸给你。');
+  } else {
+    el.textContent = tr('已有池子：{ra} / {rb}，按当前比例存入，只铸 LP 给你，不会改变价格。',
+      { ra: fmtToken(pool.resA, assetById(pool.a) ? assetById(pool.a).decimals : 0) + ' ' + (assetById(pool.a) ? assetById(pool.a).symbol : ''),
+        rb: fmtToken(pool.resB, assetById(pool.b) ? assetById(pool.b).decimals : 0) + ' ' + (assetById(pool.b) ? assetById(pool.b).symbol : '') });
+  }
+  btn.disabled = !!S.busy;
+}
+
+function renderPools() {
+  const box = $('pool-list'); if (!box) return;
+  const cnt = $('pool-count');
+  if (cnt) cnt.textContent = tr('{n} 个池子', { n: POOLS.length });
+  if (!POOLS.length) {
+    box.innerHTML = '<p class="hint">' + tr('链上还没有流动池。选两个代币，在下面「建池并加流动性」就能开第一个池（建池免费）。') + '</p>';
+    return;
+  }
+  box.innerHTML = POOLS.map(p => {
+    const A = assetById(p.a), B = assetById(p.b);
+    const sa = A ? A.symbol : ('#' + p.a), sb = B ? B.symbol : ('#' + p.b);
+    const da = A ? A.decimals : 0, db = B ? B.decimals : 0;
+    const price = p.resA > 0n ? fmtToken((p.resB * (10n ** BigInt(da))) / p.resA, db) : '—';
+    return `<div class="arow">
+      <span class="sym">${esc(sa)}/${esc(sb)}</span>
+      <span class="nm">${fmtToken(p.resA, da)} ${esc(sa)} · ${fmtToken(p.resB, db)} ${esc(sb)}${p.myLp > 0n ? ' · ' + tr('我的 LP') + ' ' + fmtToken(p.myLp, 0) : ''}</span>
+      <span class="bal">${esc(price)} ${esc(sb)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function refreshPools() {
+  if (!S.addr || !S.rt) { POOLS = []; renderPools(); updateSwapQuote(); updateLiqNote(); return; }
+  const list = [];
+  for (let i = 0; i < ASSETS.length; i++) {
+    for (let j = i + 1; j < ASSETS.length; j++) {
+      const pool = await readPool(ASSETS[i].id, ASSETS[j].id);
+      if (!pool) continue;
+      pool.myLp = await readPoolAssetBalance(pool.lpToken, S.addr);
+      list.push(pool);
+    }
+  }
+  POOLS = list;
+  renderPools(); updateSwapQuote(); updateLiqNote();
+}
+
+function refreshSwapUI() {
+  ['swap-from', 'swap-to', 'liq-a', 'liq-b'].forEach(id => { const el = $(id); if (el) fillAssetSelect(el); });
+  const sf = $('swap-from'), st = $('swap-to'), la = $('liq-a'), lb = $('liq-b');
+  if (sf && st && ASSETS.length > 1 && sf.value === st.value) {
+    const o = ASSETS.find(a => String(a.id) !== sf.value);
+    if (o) st.value = String(o.id);
+  }
+  if (la && lb && ASSETS.length > 1 && la.value === lb.value) {
+    const o = ASSETS.find(a => String(a.id) !== la.value);
+    if (o) lb.value = String(o.id);
+  }
+  updateSwapQuote(); updateLiqNote();
+  refreshPools();
+}
+
+async function doSwap() {
+  if (S.busy) return;
+  if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
+  const A = assetById(Number($('swap-from').value)), B = assetById(Number($('swap-to').value));
+  if (!A || !B || A.id === B.id) return toast('选两个不同的代币', true);
+  let amountIn;
+  try { amountIn = parseToken($('swap-amt').value, A.decimals); } catch (e) { return toast(e.message, true); }
+  if (amountIn <= 0n) return toast('金额要大于 0', true);
+  if (amountIn > A.balance) return toast(tr('{sym} 余额不够', { sym: A.symbol }), true);
+  const pool = await readPool(A.id, B.id);
+  if (!pool) return toast('这个交易对还没有池子', true);
+  const resIn = A.id === pool.a ? pool.resA : pool.resB;
+  const resOut = A.id === pool.a ? pool.resB : pool.resA;
+  const out = ammAmountOut(amountIn, resIn, resOut);
+  if (out <= 0n) return toast('数量太小，换不出来', true);
+  const minOut = out * 99n / 100n;      // 1% 滑点保护
+
+  S.busy = true; render();
+  const btn = $('btn-swap');
+  btn.textContent = tr('签名中…');
+  try {
+    const call = cat(
+      new Uint8Array([PALLET_ASSET_CONVERSION, AMM_SWAP_EXACT]),
+      new Uint8Array([0x08]),                 // path: Vec<u32> 长度 2
+      u32le(A.id), u32le(B.id),
+      bytesLE(amountIn, 16), bytesLE(minOut, 16),
+      S.addr,
+      new Uint8Array([0x01]),                 // keep_alive = true
+    );
+    btn.textContent = tr('预演中…');
+    const framed = buildExtrinsic(call);
+    const fee = await dryRunExtrinsic(framed);
+    if (fee > CHAIN.free) throw new Error(tr('原生币不够付手续费（需要 {fee} BSLT）', { fee: fmt(fee, 6) }));
+
+    const before = await readAssetBalance(B.id, S.addr);
+    const n0 = S.txNonce;
+    btn.textContent = tr('提交中…');
+    const hash = await submitFramed(framed);
+    console.log('swap tx', hash);
+    btn.textContent = tr('等待上链…');
+    const st = await waitTx(n0, async () => (await readAssetBalance(B.id, S.addr)) >= before + minOut, 40, 1);
+    await loadChain();
+    await loadAssets();
+    if (st === 'ok') {
+      toast(tr('兑换成功：{a} {sa} → 约 {b} {sb}', {
+        a: fmtToken(amountIn, A.decimals), sa: A.symbol || '', b: fmtToken(out, B.decimals), sb: B.symbol || '' }));
+    } else if (st === 'failed') {
+      toast('交易已上链但兑换失败（滑点或余额不足），手续费已扣', true);
+    } else {
+      toast('已提交，90 秒内没看到余额变化，稍后点刷新确认', true);
+    }
+  } catch (e) {
+    toast(tr('兑换失败：') + tr(e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = tr('兑换');
+    render();
+    updateSwapQuote();
+  }
+}
+
+async function doAddLiquidity() {
+  if (S.busy) return;
+  if (!S.rt) { if (!(await loadChain())) return toast('节点未连接', true); }
+  const A = assetById(Number($('liq-a').value)), B = assetById(Number($('liq-b').value));
+  if (!A || !B) return toast('先选两个代币', true);
+  if (A.id === B.id) return toast('两个代币不能相同', true);
+  let wantA, wantB;
+  try {
+    wantA = parseToken($('liq-amt-a').value, A.decimals);
+    wantB = parseToken($('liq-amt-b').value, B.decimals);
+  } catch (e) { return toast(e.message, true); }
+  if (wantA <= 0n || wantB <= 0n) return toast('两边数量都要大于 0', true);
+  if (wantA > A.balance) return toast(tr('{sym} 余额不够', { sym: A.symbol }), true);
+  if (wantB > B.balance) return toast(tr('{sym} 余额不够', { sym: B.symbol }), true);
+
+  const lo = Math.min(A.id, B.id), hi = Math.max(A.id, B.id);
+  let pool = await readPool(A.id, B.id);
+  // 已有池子时按当前储备比例调整，避免只存进一边被链上拒绝或只成交一部分
+  let depA = wantA, depB = wantB;
+  if (pool && pool.resA > 0n && pool.resB > 0n) {
+    const resA = A.id === lo ? pool.resA : pool.resB;
+    const resB = A.id === lo ? pool.resB : pool.resA;
+    const optB = (wantA * resB) / resA;
+    if (optB <= wantB) depB = optB; else depA = (wantB * resA) / resB;
+  }
+  if (depA <= 0n || depB <= 0n) return toast('数量太小，按比例算出来有一边是 0', true);
+  const minA = depA * 99n / 100n, minB = depB * 99n / 100n;
+
+  const lock = $('liq-lock') && $('liq-lock').checked;
+  const mintTo = lock ? DEAD_ADDR : S.addr;
+  S.busy = true; render();
+  const btn = $('btn-add-liquidity');
+  try {
+    if (!pool) {
+      btn.textContent = tr('提交 create_pool…');
+      const callCreate = cat(new Uint8Array([PALLET_ASSET_CONVERSION, AMM_CREATE_POOL]), u32le(lo), u32le(hi));
+      const fr0 = buildExtrinsic(callCreate);
+      const fee0 = await dryRunExtrinsic(fr0);
+      if (fee0 > CHAIN.free) throw new Error(tr('原生币不够付手续费（需要 {fee} BSLT）', { fee: fmt(fee0, 6) }));
+      const n0 = S.txNonce;
+      await submitFramed(fr0);
+      const st0 = await waitTx(n0, async () => !!(await readPool(A.id, B.id)), 30, 1);
+      if (st0 === 'failed') throw new Error(tr('建池失败（交易对无效或池子已存在）'));
+      if (st0 === 'timeout') throw new Error(tr('建池交易 90 秒内没上链'));
+      pool = await readPool(A.id, B.id);
+      if (!pool) throw new Error(tr('建池后读不到池子，稍后刷新再试'));
+    }
+    btn.textContent = tr('提交 add_liquidity…');
+    const callAdd = cat(
+      new Uint8Array([PALLET_ASSET_CONVERSION, AMM_ADD_LIQUIDITY]),
+      u32le(A.id), u32le(B.id),
+      bytesLE(depA, 16), bytesLE(depB, 16),
+      bytesLE(minA, 16), bytesLE(minB, 16),
+      mintTo,
+    );
+    const fr = buildExtrinsic(callAdd);
+    const fee = await dryRunExtrinsic(fr);
+    if (fee > CHAIN.free) throw new Error(tr('原生币不够付手续费（需要 {fee} BSLT）', { fee: fmt(fee, 6) }));
+    const n1 = S.txNonce;
+    await submitFramed(fr);
+    btn.textContent = tr('等待上链…');
+    const beforeSum = pool.resA + pool.resB;
+    const st = await waitTx(n1, async () => {
+      const p2 = await readPool(A.id, B.id);
+      return !!p2 && (p2.resA + p2.resB) > beforeSum;
+    }, 40, 1);
+    await loadChain();
+    await loadAssets();
+    if (st === 'ok') {
+      toast(lock ? tr('已建池并加流动性，LP 已打到全零地址锁死') : tr('已加流动性，LP 代币已到账'));
+    } else if (st === 'failed') {
+      toast('交易已上链但加流动性失败（数量比例或最小额不满足），手续费已扣', true);
+    } else {
+      toast('已提交，稍后点刷新确认', true);
+    }
+  } catch (e) {
+    toast(tr('加流动性失败：') + tr(e.message || e), true);
+  } finally {
+    S.busy = false;
+    btn.textContent = tr('建池并加流动性');
+    render();
+    updateLiqNote();
+  }
+}
+
+['swap-from', 'swap-to'].forEach(id => { const el = $(id); if (el) el.onchange = updateSwapQuote; });
+const swapAmtEl = $('swap-amt'); if (swapAmtEl) swapAmtEl.oninput = updateSwapQuote;
+['liq-a', 'liq-b'].forEach(id => { const el = $(id); if (el) el.onchange = updateLiqNote; });
+const swapBtnEl = $('btn-swap'); if (swapBtnEl) swapBtnEl.onclick = doSwap;
+const addLiqBtnEl = $('btn-add-liquidity'); if (addLiqBtnEl) addLiqBtnEl.onclick = doAddLiquidity;
+const poolsRefreshEl = $('btn-pools-refresh'); if (poolsRefreshEl) poolsRefreshEl.onclick = refreshPools;
+const swapMaxEl = $('btn-swap-max');
+if (swapMaxEl) swapMaxEl.onclick = () => {
+  const A = assetById(Number($('swap-from').value));
+  if (!A) return;
+  $('swap-amt').value = fmtToken(A.balance, A.decimals);
+  updateSwapQuote();
+};
 
 /* ============================================================
    Agent 会话密钥
@@ -3693,6 +4210,9 @@ function applyDeepLink(){
     prepareCreateBox();
     if (box && box.scrollIntoView) setTimeout(() => { try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 200);
     toast('已按官网参数预填，核对后点「发行并锁定增发权」');
+  } else if (act === 'swap') {
+    gotoTab('swap');
+    toast('已打开交易页');
   } else if (act === 'claim') {
     gotoTab('claim');
     toast('已打开领取页');
