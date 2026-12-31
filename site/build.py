@@ -189,7 +189,8 @@ def layout(title, desc, body, active, lang='zh', scripts=''):
 {body}
 {footer_html(lang)}
 <script src="{prefix}assets/site.js" defer></script>
-<script src="{prefix}assets/bg.js" defer></script>{scripts}
+<script src="{prefix}assets/bg.js" defer></script>
+<script src="{prefix}assets/fx.js" defer></script>{scripts}
 </body>
 </html>
 '''
