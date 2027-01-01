@@ -6,14 +6,14 @@ Last updated: 2026-12-30
 
 GitHub 上存在另一个同名项目：
 
-- **`Basalt-Foundation/basalt`**（组织 `Basalt-Foundation`，地区 France，创建于 2026-02-15）
+- **`basalt-l1/basalt`**（组织 `Basalt-Foundation`，地区 France，创建于 2026-02-15）
   - 使用 **C# / .NET 9 / NativeAOT** 实现，主打 BFT 共识、EVM 桥、MiCA/GDPR/KYC 合规
   - 仓库列表包括 `basalt`、`basalt-docs`、`basalt-contracts`、`basalt-website`、`Caldera` 等
   - 唯一公开贡献者 `0xZunia`，最后推送 2026-08-05
 
 **本仓库（Basalt 玄武 · https://basaltpq.com）与该组织、该项目没有任何关系**：不是同一条链、不是同一个团队、不共享代码、资金或品牌授权。我们使用 **Rust / Substrate** 实现，签名算法为 **ML-DSA-87**，共识为 **Aura + GRANDPA**，主网创世哈希为 `0x3b121d1033a1bc80129b1c6c74ed2bd91052ac2e37e0c33aa43e88605d932a4f`。
 
-任何把 `Basalt-Foundation/basalt` 的代码、提交记录、测试数量、星标数、贡献者人数当作本项目指标的说法，均属误认。
+任何把 `basalt-l1/basalt` 的代码、提交记录、测试数量、星标数、贡献者人数当作本项目指标的说法，均属误认。
 
 ## 2. 与 Quantus Network 的关系
 
@@ -39,4 +39,4 @@ GitHub 上存在另一个同名项目：
 
 ## 6. English summary
 
-This repository is the official source of **Basalt (玄武) — https://basaltpq.com**, a post-quantum Layer 1 implemented in Rust/Substrate with ML-DSA-87 signatures, Aura + GRANDPA consensus and a fixed supply of 16,800,000 BSLT. It is **not affiliated with `Basalt-Foundation/basalt`**, a separate C#/.NET project. `chain/` is derived from Quantus Network's MIT-licensed Substrate codebase and retains its licence. No private keys, mnemonics or credentials are included. Nothing in this repository is investment advice. The software is provided "as is" without warranty of any kind.
+This repository is the official source of **Basalt (玄武) — https://basaltpq.com**, a post-quantum Layer 1 implemented in Rust/Substrate with ML-DSA-87 signatures, Aura + GRANDPA consensus and a fixed supply of 16,800,000 BSLT. It is **not affiliated with `basalt-l1/basalt`**, a separate C#/.NET project. `chain/` is derived from Quantus Network's MIT-licensed Substrate codebase and retains its licence. No private keys, mnemonics or credentials are included. Nothing in this repository is investment advice. The software is provided "as is" without warranty of any kind.

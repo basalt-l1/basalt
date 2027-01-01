@@ -4,7 +4,7 @@
 > **主网已上线运行**：RPC `https://rpc.basaltpq.com` · 官网 `https://basaltpq.com`
 
 > ⚠️ **重要声明**：本仓库是 **Basalt（玄武）· basaltpq.com** 的官方源码。GitHub 上同名的
-> [`Basalt-Foundation/basalt`](https://github.com/Basalt-Foundation/basalt)（.NET / C#，法国，EVM 桥，MiCA/GDPR 合规方向）
+> [`basalt-l1/basalt`](https://github.com/basalt-l1/basalt)（.NET / C#，法国，EVM 桥，MiCA/GDPR 合规方向）
 > 与本项目**没有任何关系**，不是同一条链、不是同一个团队、代码库也不共享。详见 [DISCLAIMER.md](./DISCLAIMER.md)。
 
 ---
@@ -123,4 +123,4 @@ python site/build.py  # 重新生成 site/*.html 与 site/en/*.html
 
 This repository contains the chain (`chain/`, Rust/Substrate), the post-quantum wallet (`wallet/`, single-file web app + Chrome MV3 extension, wasm crypto core), the bilingual website (`site/`) and the whitepaper (`docs/`).
 
-**Not affiliated with [`Basalt-Foundation/basalt`](https://github.com/Basalt-Foundation/basalt)** — a different project written in C#/.NET. See [DISCLAIMER.md](./DISCLAIMER.md). No private keys or mnemonics are stored in this repository. MIT licensed; `chain/` is derived from Quantus Network's MIT-licensed Substrate codebase.
+**Not affiliated with [`basalt-l1/basalt`](https://github.com/basalt-l1/basalt)** — a different project written in C#/.NET. See [DISCLAIMER.md](./DISCLAIMER.md). No private keys or mnemonics are stored in this repository. MIT licensed; `chain/` is derived from Quantus Network's MIT-licensed Substrate codebase.
