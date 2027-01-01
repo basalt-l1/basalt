@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Privacy Policy · Basalt</title>
+<meta name="description" content="Basalt privacy policy: keys never leave your device, wallet is local-only; what the claim service processes (address / deviceId / IP / tweet), retention and deletion requests.">
+<meta name="theme-color" content="#03060C">
+<link rel="canonical" href="https://basaltpq.com/en/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BASALT 玄武">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://basaltpq.com/en/privacy.html">
+<meta property="og:title" content="Privacy Policy · Basalt">
+<meta property="og:description" content="Basalt privacy policy: keys never leave your device, wallet is local-only; what the claim service processes (address / deviceId / IP / tweet), retention and deletion requests.">
+<meta property="og:image" content="https://basaltpq.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="BASALT 玄武 — Post-Quantum Layer 1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privacy Policy · Basalt">
+<meta name="twitter:description" content="Basalt privacy policy: keys never leave your device, wallet is local-only; what the claim service processes (address / deviceId / IP / tweet), retention and deletion requests.">
+<meta name="twitter:image" content="https://basaltpq.com/og-image.png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon.svg?v=fec8c1bbbb" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=fec8c1bbbb">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=fec8c1bbbb">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../assets/site.css?v=796df88fd1">
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="./index.html">
+      <span class="mark"></span>
+      <span class="bname">BASALT<i>玄武</i></span>
+    </a>
+    <div class="links"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a></div>
+    <div class="right">
+      <div class="ticker"><span class="dot" data-live="dot"></span>Mainnet <b data-live="block">—</b></div>
+      <a class="lang-btn" href="../index.html">中文</a>
+      <a class="btn sm primary" href="../wallet.html">Wallet <span class="arw">→</span></a>
+      <details class="mnav"><summary>☰</summary><div class="panel"><a href="./index.html">Home</a><a href="./intro.html">About</a><a href="./features.html">Features</a><a href="./assets.html">Assets</a><a href="./dex.html">Market</a><a href="./developers.html">Developers</a><a href="./tokenomics.html">Tokenomics</a><a href="./network.html">Network</a><a href="./explorer.html">Explorer</a><a href="./whitepaper.html">Whitepaper</a><a href="../wallet.html">Wallet</a></div></details>
+    </div>
+  </div>
+</nav>
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Privacy · Data &amp; Privacy</div>
+    <h1>Privacy <em>Policy</em></h1>
+    <p class="lede">
+      Basalt is built on one principle: <b>private keys never leave your device</b>. The wallet, signing and
+      mnemonics are all local — our servers never touch private key material. This page explains what we collect,
+      what we don't, and how long we keep it, for users and for the Chrome Web Store review. Effective date: 2027-01-01.
+    </p>
+  </div>
+</div>
+
+<section id="wallet">
+  <div class="wrap">
+    <div class="slabel">Wallet</div>
+    <h2>Wallet extension: local-only processing</h2>
+    <div class="cards three">
+      <div class="card">
+        <span class="tag on">Local</span>
+        <div class="t">Mnemonic &amp; keys</div>
+        <div class="d">Your mnemonic, ML-DSA-87 keys, account derivation and transaction signing happen entirely on your device. The mnemonic lives only in your browser's localStorage — never uploaded, synced or logged.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Public</span>
+        <div class="t">Chain data reads</div>
+        <div class="d">The wallet reads balances, blocks and tx status via the public RPC (<code>rpc.basaltpq.com</code>). These requests carry no identity information and are never used for profiling.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Broadcast</span>
+        <div class="t">Transaction submit</div>
+        <div class="d">Signed transactions are broadcast via <code>author_submitExtrinsic</code>. Once on chain they are publicly visible — inherent to every blockchain, not specific to our service.</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>In short:</b> the wallet extension collects, stores and transmits no personally identifiable information (PII). Its only permissions are clipboard write (copy address) and network access to RPC endpoints on our own domain.
+    </div>
+  </div>
+</section>
+
+<section id="claim">
+  <div class="wrap">
+    <div class="slabel">Claim service</div>
+    <h2>Free claim / promo verification: what we process</h2>
+    <p class="sub">When you use <code>/api/claim-credit</code> (claim-credential issuance) or tweet verification, we process:</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>Chain address (SS58)</td><td>Target of the issued credential, used for on-chain <code>grant_claim_credit</code> accounting. Public by design.</td></tr>
+          <tr><td>Device fingerprint (deviceId)</td><td>A random browser-generated ID (contains no real identity). Used for the one-device-one-address anti-Sy binding; the mapping is stored server-side.</td></tr>
+          <tr><td>IP address</td><td>Rate-limiting / abuse prevention only. Never shared with third parties, never used for marketing.</td></tr>
+          <tr><td>X (Twitter) handle &amp; tweet link</td><td>Only if you voluntarily apply for the promo tier (1–5 BSLT), to verify the tweet is genuine. After verification only an "approved" flag is kept.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cards three mt32">
+      <div class="card">
+        <span class="tag on">Retention</span>
+        <div class="t">How long we keep it</div>
+        <div class="d">Device bindings and verification records are kept until you request deletion or the service ends, at most 12 months; rate-limit data expires on a rolling window.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">No sale</span>
+        <div class="t">Never shared or sold</div>
+        <div class="d">None of the above is sold or shared with third parties. No ad trackers, no analytics beacons.</div>
+      </div>
+      <div class="card">
+        <span class="tag on">Your control</span>
+        <div class="t">Deletion requests</div>
+        <div class="d">Request deletion of device bindings and verification records anytime via Telegram (@basalt_l1); we process within 7 days.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="slabel">Contact</div>
+    <h2>Questions &amp; requests</h2>
+    <p class="sub">Any question, data export or deletion request:
+      <a href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram @basalt_l1</a> ·
+      <a href="https://x.com/basalt_l1" target="_blank" rel="noopener">X @basalt_l1</a>.
+      Policy updates will be published on this page with a new effective date.</p>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./index.html" style="margin-bottom:14px">
+          <span class="mark"></span>
+          <span class="bname">BASALT<i>玄武</i></span>
+        </a>
+        <p class="small mute" style="max-width:30em;margin:14px 0 0">
+          A post-quantum Layer 1. Account signatures have been ML-DSA-87 since genesis.
+          Fixed supply of 16,800,000 BSLT. Aura 12-second blocks with GRANDPA finality.
+        </p>
+        <div class="socials">
+        <a href="https://x.com/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.3l-4.9-6.5L6.2 22H3l7.3-8.4L1.6 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg><span>X · @basalt_l1</span></a>
+        <a href="https://t.me/basalt_l1" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.5 1.4 12c-1-.3-1-1 .2-1.5L20.5 2.6c.9-.3 1.6.2 1.4.8Z"/></svg><span>Telegram · basalt_l1</span></a>
+      </div>
+      </div>
+
+      <div>
+        <div class="fh">Site</div>
+        <a class="fl" href="./intro.html">About</a>
+        <a class="fl" href="./features.html">Features</a>
+        <a class="fl" href="./assets.html">Assets · Launchpad</a>
+        <a class="fl" href="./dex.html">Market · AMM</a>
+        <a class="fl" href="./developers.html">Developer Docs</a>
+        <a class="fl" href="./tokenomics.html">Tokenomics</a>
+        <a class="fl" href="./whitepaper.html">Whitepaper v1.0</a>
+      </div>
+      <div>
+        <div class="fh">Network</div>
+        <a class="fl" href="./network.html">Parameters</a>
+        <a class="fl" href="./explorer.html">Explorer</a>
+        <a class="fl" href="../wallet.html">Wallet</a>
+        <a class="fl" href="./network.html#rpc">RPC Access</a>
+      </div>
+      <div>
+        <div class="fh">Legal</div>
+        <a class="fl" href="./whitepaper.html#risk">Risks &amp; Disclaimer</a>
+        <a class="fl" href="./whitepaper.html#security">Security Model</a>
+        <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
+        <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+        <a class="fl" href="./privacy.html">Privacy Policy</a>
+      </div>
+      <div>
+        <div class="fh">Community</div>
+        <a class="fl" href="https://x.com/basalt_l1" target="_blank" rel="noopener">X / Twitter · @basalt_l1</a>
+        <a class="fl" href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram · basalt_l1</a>
+        <a class="fl" href="../index.html">中文站点</a>
+        <a class="fl" href="./explorer.html">Block Explorer</a>
+      </div>
+    </div>
+    <div class="fb">
+      <div>BASALT · 玄武 — Post-Quantum Layer 1 · Mainnet Live</div>
+      <div>RPC <a href="https://rpc.basaltpq.com" target="_blank" rel="noopener">rpc.basaltpq.com</a> · P2P p2p.basaltpq.com</div>
+    </div>
+  </div>
+</footer>
+<script src="../assets/site.js?v=a126c9fc07" defer></script>
+<script src="../assets/bg.js?v=c314d1f13b" defer></script>
+<script src="../assets/fx.js?v=fcfe7bb1bc" defer></script>
+</body>
+</html>

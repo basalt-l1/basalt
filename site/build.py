@@ -103,6 +103,7 @@ def footer_html(lang):
         <a class="fl" href="./whitepaper.html#security">安全模型</a>
         <a class="fl" href="./whitepaper.html#roadmap">路线图</a>
         <a class="fl" href="./whitepaper.html#params">主网参数</a>
+        <a class="fl" href="./privacy.html">隐私政策</a>
       </div>
       <div>
         <div class="fh">社区</div>
@@ -139,6 +140,7 @@ def footer_html(lang):
         <a class="fl" href="./whitepaper.html#security">Security Model</a>
         <a class="fl" href="./whitepaper.html#roadmap">Roadmap</a>
         <a class="fl" href="./whitepaper.html#params">Mainnet Parameters</a>
+        <a class="fl" href="./privacy.html">Privacy Policy</a>
       </div>
       <div>
         <div class="fh">Community</div>
@@ -448,6 +450,9 @@ PAGES_ZH = {
     'developers.html': ('开发者 · DApp 接入 · Basalt 玄武',
                    'Basalt DApp 开发文档：公开 RPC、账户与 SS58、存储键规则、签名交易字节格式、28 个 pallet 的调用索引、钱包深链与错误码速查。',
                    'developers.html'),
+    'privacy.html': ('隐私政策 · Basalt 玄武',
+                   'Basalt 隐私政策：私钥不出设备，钱包本地处理；领取服务收集的数据（地址/设备指纹/IP/推文）范围、保留期与删除请求方式。',
+                   'privacy.html'),
 }
 
 PAGES_EN = {
@@ -478,6 +483,9 @@ PAGES_EN = {
     'developers.html': ('Developers · DApp Integration · Basalt',
                    'Basalt DApp developer docs: public RPC, accounts and SS58, storage key rules, signed extrinsic byte layout, call indices for all 28 pallets, wallet deep links and error codes.',
                    'developers.html'),
+    'privacy.html': ('Privacy Policy · Basalt',
+                   'Basalt privacy policy: keys never leave your device, wallet is local-only; what the claim service processes (address / deviceId / IP / tweet), retention and deletion requests.',
+                   'privacy.html'),
 }
 
 def build_pages():

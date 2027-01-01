@@ -1,0 +1,83 @@
+<div class="pagehead">
+  <div class="wrap">
+    <div class="kicker">Privacy · 数据与隐私</div>
+    <h1>隐私政策 <em>Privacy Policy</em></h1>
+    <p class="lede">
+      Basalt 的设计原则是<b>私钥不出设备</b>：钱包、签名、助记词全部在本地完成，服务端不接触任何私钥。
+      本页说明我们收集什么、不收集什么、保留多久，供用户与 Chrome Web Store 审核参考。生效日期：2027-01-01。
+    </p>
+  </div>
+</div>
+
+<section id="wallet">
+  <div class="wrap">
+    <div class="slabel">钱包</div>
+    <h2>钱包扩展：本地处理，不上传</h2>
+    <div class="cards three">
+      <div class="card">
+        <span class="tag on">本地</span>
+        <div class="t">助记词与私钥</div>
+        <div class="d">助记词、ML-DSA-87 私钥、账户派生、交易签名全部在你的设备本地完成。助记词只保存在浏览器本地存储（localStorage），永不上传、不同步、不进入任何日志。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">公开</span>
+        <div class="t">链上数据读取</div>
+        <div class="d">钱包通过公开 RPC（<code>rpc.basaltpq.com</code>）读取余额、区块与交易状态。这类请求不包含身份信息，服务端不做用户画像。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">广播</span>
+        <div class="t">交易广播</div>
+        <div class="d">签名后的交易通过 RPC 的 <code>author_submitExtrinsic</code> 提交。交易本身上链后即公开可见——这是所有区块链的共性，与我们的服务无关。</div>
+      </div>
+    </div>
+    <div class="note mt32">
+      <b>总结：</b>钱包扩展不收集、不存储、不传输任何个人身份信息（PII）。唯一需要的扩展权限是剪贴板写入（复制地址用）与访问我们自己域名 RPC 的网络权限。
+    </div>
+  </div>
+</section>
+
+<section id="claim">
+  <div class="wrap">
+    <div class="slabel">领取服务</div>
+    <h2>免费领取 / 推广验证：我们收集什么</h2>
+    <p class="sub">使用 <code>/api/claim-credit</code>（领取凭证签发）与推文验证服务时，我们会处理以下数据：</p>
+    <div class="table-wrap">
+      <table class="kv">
+        <tbody>
+          <tr><td>链上地址（SS58）</td><td>凭证签发的目标地址。用于链上 <code>grant_claim_credit</code> 记账，公开可见。</td></tr>
+          <tr><td>设备指纹（deviceId）</td><td>浏览器生成的随机 ID（不含任何真实身份）。用于「一设备一地址」防女巫绑定，服务端保存映射。</td></tr>
+          <tr><td>IP 地址</td><td>仅用于滥用频率限制（限流），不与第三方共享，不做营销用途。</td></tr>
+          <tr><td>X（Twitter）账号与推文链接</td><td>仅当你主动申请推广档（1–5 BSLT）时提交，用于人工/自动核验推文真实性。核验通过后仅保留「已验证」标记。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cards three mt32">
+      <div class="card">
+        <span class="tag on">保留期</span>
+        <div class="t">数据保留</div>
+        <div class="d">设备绑定与验证记录保留至账号删除请求或服务终止，最长 12 个月；限流数据随滚动窗口自动过期。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">不卖</span>
+        <div class="t">绝不共享/出售</div>
+        <div class="d">以上数据不向任何第三方出售或共享；无广告跟踪器、无分析埋点。</div>
+      </div>
+      <div class="card">
+        <span class="tag on">可控</span>
+        <div class="t">删除请求</div>
+        <div class="d">随时可以通过 Telegram（@basalt_l1）请求删除设备绑定与验证记录，我们会在 7 天内处理。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="slabel">联系</div>
+    <h2>问题与请求</h2>
+    <p class="sub">对隐私政策的任何问题、数据导出或删除请求：
+      <a href="https://t.me/basalt_l1" target="_blank" rel="noopener">Telegram @basalt_l1</a> ·
+      <a href="https://x.com/basalt_l1" target="_blank" rel="noopener">X @basalt_l1</a>。
+      政策更新会在本页发布并更新生效日期。</p>
+  </div>
+</section>
