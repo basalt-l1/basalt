@@ -151,7 +151,7 @@ These boundaries are written here because they are verifiable facts, not details
 ### 4.2 Claim pool rules
 
 - The claim pool is held by a **keyless on-chain account**: nobody can transfer it out; only the claim logic pays out, by rule
-- Base claim: once per 24 hours per address, 0.1–1 BSLT
+- Base claim: once per 24 hours per address, 0.01–0.05 BSLT
 - Promoted claim: post about Basalt on X, link verified, 1–5 BSLT
 - Lifetime cap per address: 5,000 BSLT
 - At most 2 claims per block chain-wide, to stop scripts draining the pool

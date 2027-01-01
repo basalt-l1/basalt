@@ -1,7 +1,7 @@
 //! Benchmarking setup for `pallet-freeclaim`.
 //!
-//! 覆盖全部 5 个 call：`claim` / `claim_promoted` / `grant_promotion` /
-//! `claim_to` / `claim_promoted_to`。
+//! 覆盖全部 6 个 call：`claim` / `claim_promoted` / `grant_promotion` /
+//! `claim_to` / `claim_promoted_to` / `grant_claim_credit`。
 //!
 //! 每个 benchmark 都从空账户开始，池子在本 benchmark 的 externalities 里现充，
 //! 所以不依赖创世里池子有多少钱。
@@ -32,6 +32,8 @@ mod benchmarks {
 	fn claim() {
 		fund_pool::<T>();
 		let caller: T::AccountId = whitelisted_caller();
+		let now = frame_system::Pallet::<T>::block_number();
+		ClaimCredit::<T>::insert(&caller, now);
 
 		#[extrinsic_call]
 		claim(RawOrigin::Signed(caller.clone()));
@@ -67,6 +69,8 @@ mod benchmarks {
 	fn claim_to() {
 		fund_pool::<T>();
 		let who: T::AccountId = account("claimant", 0, 0);
+		let now = frame_system::Pallet::<T>::block_number();
+		ClaimCredit::<T>::insert(&who, now);
 
 		#[extrinsic_call]
 		claim_to(RawOrigin::None, who.clone());
@@ -85,5 +89,16 @@ mod benchmarks {
 		claim_promoted_to(RawOrigin::None, who.clone());
 
 		assert!(!PromotionCredit::<T>::contains_key(&who), "推广额度必须被消费掉");
+	}
+
+	#[benchmark]
+	fn grant_claim_credit() {
+		let authority = T::PromotionAuthority::get();
+		let who: T::AccountId = account("claimant", 0, 0);
+
+		#[extrinsic_call]
+		grant_claim_credit(RawOrigin::Signed(authority), who.clone());
+
+		assert!(ClaimCredit::<T>::contains_key(&who), "凭证必须落库");
 	}
 }

@@ -171,6 +171,17 @@ const header = await rpc('chain_getHeader');</pre></div>
       decentralisation. Below is a verified start command (the second full node synced through
       <code>p2p.basaltpq.com</code> with exactly this command).
     </p>
+    <h3 class="mt32">Prebuilt binary (recommended — no compilation)</h3>
+    <p class="sub">
+      An official Linux x86_64 prebuilt node (v1.0.5) runs on Ubuntu 22.04 / Debian 12 out of the box —
+      no Rust toolchain, no 16 GB build machine. The install script has been verified on a fresh Ubuntu 22.04 box.
+    </p>
+    <div class="code has-lbl"><span class="lbl">One-line install (append --validator for a validator node)</span><pre>curl -fsSL https://basaltpq.com/_dl/install.sh | bash -s -- --dir /root/basalt
+# Validator mode: append --validator; download without starting: append --no-run</pre></div>
+    <div class="code has-lbl"><span class="lbl">Manual download · SHA-256</span><pre>https://basaltpq.com/_dl/basalt-node            (54,833,936 B)
+  sha256 d2ec643085caf9ea3a7fd9822f81820397db1d9393306ec51dba26f5fabc0b0f
+https://basaltpq.com/_dl/spec-mainnet-raw.json   (8,145,602 B)
+  sha256 e62ffb81adc28e7dd964a6fc7283b2cf797bee0a321cccfd4338e0fa31193ef7</pre></div>
     <div class="code has-lbl"><span class="lbl">start.sh</span><pre>DIR=/root/basalt
 BASE=/root/basalt-data
 exec "$DIR/basalt-node" \

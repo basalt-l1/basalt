@@ -7,7 +7,7 @@
 
 use crate::{
 	mock::*,
-	pallet::{ClaimedBy, PromotionCredit, TotalClaimed, TotalClaims},
+	pallet::{ClaimCredit, ClaimedBy, PromotionCredit, TotalClaimed, TotalClaims},
 	Error, Event,
 };
 use frame_support::{
@@ -15,9 +15,18 @@ use frame_support::{
 	traits::{Currency, ExistenceRequirement},
 };
 
+/// Grant one free-claim credential to `who`.
+fn grant_credit(who: u8) {
+	assert_ok!(FreeClaim::grant_claim_credit(
+		RuntimeOrigin::signed(account(AUTHORITY)),
+		account(who)
+	));
+}
+
 /// Claim once from `who` at `block`.
 fn claim_at(block: u64, who: u8) {
 	go_to(block);
+	grant_credit(who);
 	assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(who))));
 }
 
@@ -28,6 +37,7 @@ fn base_claim_pays_inside_the_configured_range() {
 
 		let pool_before = Balances::free_balance(FreeClaim::pool_account());
 		let before = Balances::free_balance(&account(ALICE));
+		grant_credit(ALICE);
 
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
 
@@ -75,6 +85,7 @@ fn cooldown_blocks_a_second_claim() {
 
 		// Cooldown is 10 blocks.
 		go_to(11);
+		grant_credit(ALICE);
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
 	});
 }
@@ -87,6 +98,7 @@ fn cooldown_is_shared_between_tiers() {
 			RuntimeOrigin::signed(account(AUTHORITY)),
 			account(ALICE)
 		));
+		grant_credit(ALICE);
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
 
 		// A credit does not let the account claim twice in one cooldown window.
@@ -111,6 +123,7 @@ fn lifetime_cap_stops_further_claims() {
 		let mut block = 1u64;
 		for _ in 0..40 {
 			go_to(block);
+			grant_credit(ALICE);
 			if FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))).is_err() {
 				break;
 			}
@@ -135,6 +148,9 @@ fn lifetime_cap_stops_further_claims() {
 fn per_block_limit_is_enforced() {
 	new_test_ext().execute_with(|| {
 		go_to(1);
+		grant_credit(ALICE);
+		grant_credit(BOB);
+		grant_credit(CAROL);
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(BOB))));
 
@@ -146,6 +162,7 @@ fn per_block_limit_is_enforced() {
 
 		// The counter resets on the next block.
 		go_to(2);
+		grant_credit(CAROL);
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(CAROL))));
 	});
 }
@@ -161,6 +178,7 @@ fn empty_pool_is_reported_not_silently_paid() {
 		let all = Balances::free_balance(&pool);
 		assert_ok!(Balances::transfer(&pool, &account(CAROL), all, ExistenceRequirement::AllowDeath));
 		assert_eq!(FreeClaim::pool_remaining(), 0);
+		grant_credit(ALICE);
 
 		assert_noop!(
 			FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))),
@@ -257,6 +275,7 @@ fn granting_twice_does_not_stack_credits() {
 fn claim_emits_event_with_remaining_pool() {
 	new_test_ext().execute_with(|| {
 		go_to(1);
+		grant_credit(ALICE);
 		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
 
 		let left = FreeClaim::pool_remaining();
@@ -305,6 +324,7 @@ fn every_payout_stays_in_band_across_many_accounts() {
 			go_to(block);
 			let who = account(n);
 			let before = Balances::free_balance(&who);
+			grant_credit(n);
 			assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(who.clone())));
 			let got = Balances::free_balance(&who) - before;
 
@@ -315,5 +335,80 @@ fn every_payout_stays_in_band_across_many_accounts() {
 
 		assert_eq!(TotalClaimed::<Test>::get(), total, "payouts must add up");
 		assert_eq!(FreeClaim::pool_remaining(), 1_000 * UNIT - total);
+	});
+}
+
+#[test]
+fn base_claim_requires_a_credential() {
+	new_test_ext().execute_with(|| {
+		go_to(1);
+		assert_noop!(
+			FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))),
+			Error::<Test>::ClaimCreditRequired
+		);
+	});
+}
+
+#[test]
+fn only_the_authority_can_grant_claim_credits() {
+	new_test_ext().execute_with(|| {
+		go_to(1);
+		assert_noop!(
+			FreeClaim::grant_claim_credit(RuntimeOrigin::signed(account(ALICE)), account(ALICE)),
+			sp_runtime::DispatchError::BadOrigin
+		);
+		assert!(!ClaimCredit::<Test>::contains_key(account(ALICE)));
+	});
+}
+
+#[test]
+fn claim_credit_expires() {
+	new_test_ext().execute_with(|| {
+		go_to(1);
+		grant_credit(ALICE);
+		// TTL is 100 blocks; granted at block 1, so the last usable block is 101.
+		go_to(102);
+		assert_noop!(
+			FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))),
+			Error::<Test>::ClaimCreditRequired
+		);
+	});
+}
+
+#[test]
+fn claim_credit_is_single_use() {
+	new_test_ext().execute_with(|| {
+		go_to(1);
+		grant_credit(ALICE);
+		assert_ok!(FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))));
+		assert!(!ClaimCredit::<Test>::contains_key(account(ALICE)));
+
+		go_to(11);
+		assert_noop!(
+			FreeClaim::claim(RuntimeOrigin::signed(account(ALICE))),
+			Error::<Test>::ClaimCreditRequired
+		);
+	});
+}
+
+#[test]
+fn unsigned_claim_to_requires_a_credential() {
+	use frame_support::pallet_prelude::ValidateUnsigned;
+	use sp_runtime::transaction_validity::TransactionSource;
+
+	new_test_ext().execute_with(|| {
+		go_to(1);
+		let call = crate::Call::<Test>::claim_to { who: account(ALICE) };
+		assert!(
+			FreeClaim::validate_unsigned(TransactionSource::External, &call).is_err(),
+			"unsigned claim_to must be rejected without a credential"
+		);
+		grant_credit(ALICE);
+		assert!(
+			FreeClaim::validate_unsigned(TransactionSource::External, &call).is_ok(),
+			"unsigned claim_to must pass with a live credential"
+		);
+		assert_ok!(FreeClaim::claim_to(RuntimeOrigin::none(), account(ALICE)));
+		assert!(!ClaimCredit::<Test>::contains_key(account(ALICE)));
 	});
 }

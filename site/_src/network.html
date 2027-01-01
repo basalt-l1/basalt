@@ -123,6 +123,17 @@ const header = await rpc('chain_getHeader');</pre></div>
       全节点不参与出块，但会完整校验并保存链上状态，是主网去中心化的基础。下面是一条已经验证过的启动命令
       （第二个全节点即通过这条命令经 <code>p2p.basaltpq.com</code> 完成同步）。
     </p>
+    <h3 class="mt32">预编译二进制（推荐，无需编译）</h3>
+    <p class="sub">
+      官方提供 Linux x86_64 预编译节点（<code>1.0.5</code>），Ubuntu 22.04 / Debian 12 下载即可运行，
+      不需要装 Rust，也不需要 16 GB 内存的编译机。已在全新 Ubuntu 22.04 环境验证过安装脚本。
+    </p>
+    <div class="code has-lbl"><span class="lbl">一键安装（加 --validator 即验证人模式）</span><pre>curl -fsSL https://basaltpq.com/_dl/install.sh | bash -s -- --dir /root/basalt
+# 验证人模式：末尾加 --validator；只下载不启动：加 --no-run</pre></div>
+    <div class="code has-lbl"><span class="lbl">手动下载 · SHA-256</span><pre>https://basaltpq.com/_dl/basalt-node            (54,833,936 B)
+  sha256 d2ec643085caf9ea3a7fd9822f81820397db1d9393306ec51dba26f5fabc0b0f
+https://basaltpq.com/_dl/spec-mainnet-raw.json   (8,145,602 B)
+  sha256 e62ffb81adc28e7dd964a6fc7283b2cf797bee0a321cccfd4338e0fa31193ef7</pre></div>
     <div class="code has-lbl"><span class="lbl">start.sh</span><pre>DIR=/root/basalt
 BASE=/root/basalt-data
 exec "$DIR/basalt-node" \

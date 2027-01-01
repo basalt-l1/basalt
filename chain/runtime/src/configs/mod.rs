@@ -1107,15 +1107,15 @@ impl pallet_zk_tree::Config for Runtime {
 //
 // Two tiers, one shared 24h cooldown per account:
 //
-//   base      `claim`           0.1 .. 1  BSLT   no gate at all, feeless
+//   base      `claim`           0.5 .. 1  BSLT   no gate at all, feeless
 //   promoted  `claim_promoted`  1   .. 5  BSLT   needs a credit from the verifier
 //
 // Runway, with `MaxClaimsPerBlock = 2` (14_400 claims/day at 12s blocks) and an
-// average payout of 0.55 (base only) or 3.0 (promoted only):
+// average payout of 0.03 (base only) or 3.0 (promoted only):
 //
-//   base only      14_400 * 0.55 =  7_920 BSLT/day -> ~4.4 years
+//   base only      14_400 * 0.03 =   432 BSLT/day -> ~80 years
 //   promoted only  14_400 * 3.00 = 43_200 BSLT/day -> ~0.8 years
-//   80/20 mix      14_400 * 1.04 = 14_976 BSLT/day -> ~2.3 years
+//   80/20 mix      14_400 * 0.62 =  9_000 BSLT/day -> ~3.8 years
 //
 // `MaxClaimsPerBlock` is the only bound here that does not depend on how many
 // accounts an attacker controls, which is why it is small. Raise it with a
@@ -1126,10 +1126,10 @@ parameter_types! {
 	pub const FreeClaimPalletId: PalletId = PalletId(*b"bslt/clm");
 	/// One payout per account per day (7_200 blocks at 12s), both tiers.
 	pub const FreeClaimCooldown: BlockNumber = DAYS;
-	/// Base tier: 0.1 BSLT floor.
-	pub const FreeClaimBaseMin: Balance = UNIT / 10;
-	/// Base tier: 1 BSLT ceiling.
-	pub const FreeClaimBaseMax: Balance = UNIT;
+	/// Base tier: 0.01 BSLT floor.
+	pub const FreeClaimBaseMin: Balance = UNIT / 100;
+	/// Base tier: 0.05 BSLT ceiling.
+	pub const FreeClaimBaseMax: Balance = UNIT / 20;
 	/// Promoted tier: 1 BSLT floor.
 	pub const FreeClaimPromotedMin: Balance = UNIT;
 	/// Promoted tier: 5 BSLT ceiling.

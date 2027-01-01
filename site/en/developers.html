@@ -220,7 +220,9 @@ async function balanceOf(account32 /* Uint8Array(32) */) {
 extra           = era(0x00 immortal) ‖ compact(nonce) ‖ compact(tip) ‖ 0x00(MetadataHash off)
 sign_payload    = call ‖ extra ‖ spec_version(u32 LE) ‖ tx_version(u32 LE)
                   ‖ genesis_hash ‖ genesis_hash ‖ 0x00(Option&lt;Hash&gt;::None)
-signature       = ML-DSA-87_sign(sign_payload)                  // ~4.6 KB
+sign_target     = sign_payload                         // length <= 256 B
+                  = blake2_256(sign_payload)           // length > 256 B (hash first)
+signature       = ML-DSA-87_sign(sign_target)                   // ~4.6 KB
 xt              = 0x84 ‖ 0x00(MultiAddress::Id) ‖ account32 ‖ 0x00(Dilithium87 variant)
                   ‖ signature ‖ public_key(2,592 B) ‖ extra ‖ call
 author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
@@ -303,7 +305,7 @@ author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
       <table class="data">
         <thead><tr><th>Call</th><th>Index</th><th>Arguments</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>Base claim (signed, once per 24h, 0.1–1 BSLT)</td></tr>
+          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>Base claim (signed, once per 24h, 0.01–0.05 BSLT)</td></tr>
           <tr><td><code>claim_promoted</code></td><td>0x01</td><td>—</td><td>Promoted-tier claim (needs a promotion credit first, 1–5 BSLT)</td></tr>
           <tr><td><code>grant_promotion</code></td><td>0x02</td><td><code>who: AccountId32</code></td><td>Callable only by <code>PromotionAuthority</code>; issues a single-use credit</td></tr>
           <tr><td><code>claim_to</code></td><td>0x03</td><td><code>who: AccountId32</code></td><td>Unsigned call: claim base tier on behalf of <code>who</code> (<code>0x8c041d03</code> + who)</td></tr>

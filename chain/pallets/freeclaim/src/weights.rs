@@ -27,6 +27,7 @@ pub trait WeightInfo {
 	fn grant_promotion() -> Weight;
 	fn claim_to() -> Weight;
 	fn claim_promoted_to() -> Weight;
+	fn grant_claim_credit() -> Weight;
 }
 
 /// runtime 使用的权重实现（读 runtime 自己的 `DbWeight`）。
@@ -62,6 +63,12 @@ impl<T: frame_system::Config> WeightInfo for SubstrateWeight<T> {
 		Weight::from_parts(50_000_000, 5_000)
 			.saturating_add(T::DbWeight::get().reads_writes(9, 7))
 	}
+
+	/// 估算：20 µs，读 1 写 1（与 `grant_promotion` 同构）。
+	fn grant_claim_credit() -> Weight {
+		Weight::from_parts(20_000_000, 2_000)
+			.saturating_add(T::DbWeight::get().reads_writes(1, 1))
+	}
 }
 
 impl WeightInfo for () {
@@ -88,5 +95,10 @@ impl WeightInfo for () {
 	fn claim_promoted_to() -> Weight {
 		Weight::from_parts(50_000_000, 5_000)
 			.saturating_add(RocksDbWeight::get().reads_writes(9, 7))
+	}
+
+	fn grant_claim_credit() -> Weight {
+		Weight::from_parts(20_000_000, 2_000)
+			.saturating_add(RocksDbWeight::get().reads_writes(1, 1))
 	}
 }

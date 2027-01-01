@@ -458,8 +458,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           <div class="cell"><div class="k">推广额度</div><div class="v dim" id="promo-state">—</div></div>
         </div>
         <div class="prog"><i id="coolbar"></i></div>
-        <div id="claim-quick-lock" class="hint" style="display:none;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(255,180,80,.45);border-radius:8px;background:rgba(255,180,80,.08);color:var(--amber)"></div>
-        <button class="primary" id="btn-claim-quick">领取 0.1 – 1 BSLT</button>
+        <!-- 快捷领取已移除：领取统一在「领取」页（基础档/推广档） -->
 
         <div class="sendcard">
           <div class="row" style="margin-bottom:10px">
@@ -660,7 +659,7 @@ button.primary::after{content:"";position:absolute;top:0;bottom:0;width:38%;
           </div>
           <div class="body">
             <div class="range" id="claim-range-base">—</div>
-            <div class="note">每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。</div>
+            <div class="note">每天可以在钱包里直接领一次，金额在 0.01 到 0.05 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。</div>
             <button class="primary sm" style="margin-top:12px" id="btn-claim-base">领取</button>
           </div>
         </div>
@@ -873,7 +872,7 @@ const EN = {
   "已领累计": "Total claimed",
   "下次可领": "Next claim",
   "推广额度": "Promo credit",
-  "领取 0.1 – 1 BSLT": "Claim 0.1 – 1 BSLT",
+  "领取 0.01 – 0.05 BSLT": "Claim 0.01 – 0.05 BSLT",
   "仅主账户可领取": "Main account only",
   "免费领取仅限主账户（派生 #0），当前是派生账户 #{n}。每个助记词只有一份领取资格，切换回 #0 才能领取。": "Free claiming is limited to the main account (derivation #0). You are on derived account #{n}. Each recovery phrase gets one claim allowance — switch back to #0 to claim.",
   "免费领取仅限主账户（派生 #0），派生账户不能领取": "Free claiming is limited to the main account (#0); derived accounts cannot claim",
@@ -918,7 +917,7 @@ const EN = {
   "二维码内容就是上面的 SS58 地址，可用任意支持 SS58 的钱包扫码；只接收 BSLT 与 Basalt 链上资产（Assets 模块发行的代币）。转账上链后不可撤销，请先核对地址。": "The QR code encodes the SS58 address above; any SS58-compatible wallet can scan it. Accepts only BSLT and Basalt on-chain assets (tokens issued by the Assets module). Transfers are irreversible once on-chain — verify the address first.",
   "基础档 · 无需条件": "Base tier · No conditions",
   "每 24 小时一次": "Once every 24 hours",
-  "每天可以在钱包里直接领一次，金额在 0.1 到 1 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。": "Claim once a day right in the wallet: a random 0.1 – 1 BSLT, fee-free, even with an empty wallet. Note: both tiers share the same 24-hour cooldown — claiming the base tier today means no promo claim today.",
+  "每天可以在钱包里直接领一次，金额在 0.01 到 0.05 BSLT 之间随机。免手续费，钱包里一分钱没有也能领。注意：两档共用同一个 24 小时冷却，领了基础档当天就不能再领推广档。": "Claim once a day right in the wallet: a random 0.01 – 0.05 BSLT, fee-free, even with an empty wallet. Note: both tiers share the same 24-hour cooldown — claiming the base tier today means no promo claim today.",
   "推广档 · 需验证": "Promo tier · Verification required",
   "发一条推文并验证通过后解锁，金额在 1 到 5 BSLT 之间随机。两档共用同一个 24 小时冷却，同样免手续费。": "Unlocks after you post a tweet and it passes verification: a random 1 – 5 BSLT. Both tiers share the same 24-hour cooldown; also fee-free.",
   "发推领 1 – 5 BSLT": "Post a tweet, claim 1 – 5 BSLT",
@@ -1378,8 +1377,8 @@ function toast(msg, isErr){
 }
 
 const UNIT = 1000000000000n;                 // 1 BSLT = 10^12
-const BASE_MIN = UNIT / 10n;                 // 0.1
-const BASE_MAX = UNIT;                       // 1
+const BASE_MIN = UNIT / 100n;                // 0.01
+const BASE_MAX = UNIT / 20n;                 // 0.05
 const PROMO_MIN = UNIT;                      // 1
 const PROMO_MAX = 5n * UNIT;                 // 5
 const LIFETIME_CAP = 5000n * UNIT;
@@ -2476,8 +2475,6 @@ function render(){
   $('claim-range-promo').innerHTML = rangeHtml(pLo, pHi);
 
   const needCredit = creditRequired() && !creditLive();
-  $('btn-claim-quick').textContent = locked ? tr('仅主账户可领取') : tr('领取 0.1 – 1 BSLT');
-  $('btn-claim-quick').disabled = locked || !ready || needCredit || S.busy;
   $('btn-claim-base').disabled = locked || !ready || needCredit || S.busy;
   $('btn-claim-promo').disabled = locked || !ready || !promoLive() || S.busy;
 
@@ -2506,7 +2503,7 @@ function render(){
   $('btn-copy-tweet').disabled = locked;
   $('btn-verify-tweet').disabled = locked || verifyingTweet;
 
-  ['claim-quick-lock', 'claim-main-only', 'community-main-only'].forEach(function (id) {
+  ['claim-main-only', 'community-main-only'].forEach(function (id) {
     const el = $(id);
     if (!el) return;
     el.style.display = locked ? 'block' : 'none';
@@ -2871,7 +2868,11 @@ function buildExtrinsic(call, nonce, signer) {
     new Uint8Array([0x00]),                      // Option<Hash>: None
   );
 
-  const sig = signPayload(payload, who.index);
+  // sp-runtime 45 的 SignedPayload::using_encoded：payload > 256 字节时，
+  // 验签方对 blake2_256(payload) 验签；≤ 256 字节才对 payload 本身验签。
+  // 以前一律签原始 payload，大交易（deploy/mint 等 call 较长时）会被判 BadProof。
+  const signTarget = payload.length > 256 ? blake2b(payload, 32) : payload;
+  const sig = signPayload(signTarget, who.index);
   // 裸交易 = 0x84(SIGNED|v4) ‖ Address ‖ Signature ‖ Extension ‖ Call
   // sp-runtime 的 Preamble::Signed 直接解 Address/Signature/Extension，**没有 Option 字节**。
   const xt = cat(
@@ -4335,7 +4336,6 @@ async function doClaim(promoted){
   }
 }
 
-$('btn-claim-quick').onclick = () => doClaim(false);
 $('btn-claim-base').onclick  = () => doClaim(false);
 $('btn-claim-promo').onclick = () => doClaim(true);
 

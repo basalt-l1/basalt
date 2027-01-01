@@ -452,10 +452,11 @@ async function issueClaimCredit(body, ip) {
     };
   }
   // 已有有效推广额度也能满足链上凭证门槛，不必重复签发
-  const promo = await readPromotion(RPC_URL, addr);
-  if (promo !== null && chainBlock <= promo + PROMO_TTL) {
+  // 注意：不能叫 promo —— 会遮蔽模块级的 promo（热钱包账户），后面 promo.addr 会炸
+  const promoAt = await readPromotion(RPC_URL, addr);
+  if (promoAt !== null && chainBlock <= promoAt + PROMO_TTL) {
     return {
-      ok: true, already: true, granted: true, via: 'promotion', block: promo, expiresAt: promo + PROMO_TTL,
+      ok: true, already: true, granted: true, via: 'promotion', block: promoAt, expiresAt: promoAt + PROMO_TTL,
       message: '这个地址已有有效的推广额度，直接去「领取」页即可。',
     };
   }
@@ -481,7 +482,7 @@ async function issueClaimCredit(body, ip) {
   log('credit_granted', { ip, ss58, deviceId, block: g.block, txHash: g.txHash });
   return {
     ok: true, granted: true, already: false, block: g.block, expiresAt: g.expiresAt,
-    txHash: g.txHash, message: '领取凭证已签发，直接去「领取」页领取 0.1 – 1 BSLT。',
+    txHash: g.txHash, message: '领取凭证已签发，直接去「领取」页领取 0.01 – 0.05 BSLT。',
   };
 }
 

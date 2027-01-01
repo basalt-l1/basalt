@@ -91,7 +91,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
 	spec_name: alloc::borrow::Cow::Borrowed("basalt-runtime"),
 	impl_name: alloc::borrow::Cow::Borrowed("basalt-node"),
 	authoring_version: 1,
-	spec_version: 154,
+	spec_version: 157,
 	impl_version: 1,
 	apis: apis::RUNTIME_API_VERSIONS,
 	transaction_version: 6,

@@ -45,6 +45,20 @@
 //! and skip a bad roll. That costs them a full cooldown, so the expected gain is
 //! small. This is stated rather than hidden: it is not a VRF.
 //!
+//! ## Free-claim credential (anti-Sybil)
+//!
+//! Because an HD mnemonic can derive unlimited accounts and `claim_to` is
+//! unsigned and feeless, per-account cooldown/cap alone cannot stop one actor
+//! from farming the pool. Every claim therefore requires a one-shot,
+//! expiring **credential** granted by `PromotionAuthority`
+//! ([`Call::grant_claim_credit`]), which the off-chain verifier issues only
+//! after binding a device to a single main account. The credential is
+//! consumed on payout, so one issuance cannot fund multiple claims.
+//!
+//! A live `PromotionCredit` also satisfies this gate, so tweet-verified users
+//! need only one credit. The authority can hand out credits, but cannot bypass
+//! `Cooldown`, `LifetimeCap`, `MaxClaimsPerBlock` or the finite pool.
+//!
 //! ## What the no-proof design costs
 //!
 //! Without a proof or an identity, **Sybil resistance is impossible**. One
@@ -170,6 +184,8 @@ pub mod pallet {
 		},
 		/// The authority granted one promoted claim to an account.
 		PromotionGranted { who: T::AccountId, expires_at: BlockNumberFor<T> },
+		/// The authority granted one free-claim credential to an account.
+		ClaimCreditGranted { who: T::AccountId, expires_at: BlockNumberFor<T> },
 		/// The pool can no longer fund a full claim.
 		PoolExhausted { remaining: BalanceOf<T> },
 	}
@@ -188,6 +204,8 @@ pub mod pallet {
 		NoPromotionCredit,
 		/// The stored credit is older than `PromotionCreditTtl`.
 		PromotionCreditExpired,
+		/// No live free-claim credential (or promotion credit) for this account.
+		ClaimCreditRequired,
 		/// A runtime constant is unusable (zero amount, inverted range, ...).
 		Misconfigured,
 	}
@@ -219,6 +237,13 @@ pub mod pallet {
 	/// entry is the credit; there is at most one per account.
 	#[pallet::storage]
 	pub type PromotionCredit<T: Config> =
+		StorageMap<_, Blake2_128Concat, T::AccountId, BlockNumberFor<T>, OptionQuery>;
+
+	/// Block at which a one-shot free-claim credential was granted by the
+	/// PromotionAuthority (after device/main-account binding off-chain).
+	/// Presence of a non-expired entry is required for every claim.
+	#[pallet::storage]
+	pub type ClaimCredit<T: Config> =
 		StorageMap<_, Blake2_128Concat, T::AccountId, BlockNumberFor<T>, OptionQuery>;
 
 	#[pallet::hooks]
@@ -375,6 +400,26 @@ pub mod pallet {
 			});
 			Ok(Pays::No.into())
 		}
+
+		/// Grant one one-shot free-claim credential to `who`.
+		///
+		/// Only `PromotionAuthority` (the off-chain verifier hot wallet) may call
+		/// this. That service binds a device to one main account before issuing,
+		/// so a single mnemonic cannot derive unlimited credentialed accounts.
+		/// Credentials expire after `PromotionCreditTtl` and are consumed on
+		/// payout; granting again overwrites the previous one rather than stacking.
+		#[pallet::call_index(5)]
+		#[pallet::weight(T::WeightInfo::grant_claim_credit())]
+		pub fn grant_claim_credit(origin: OriginFor<T>, who: T::AccountId) -> DispatchResult {
+			let authority = ensure_signed(origin)?;
+			ensure!(authority == T::PromotionAuthority::get(), frame_support::error::BadOrigin);
+
+			let now = frame_system::Pallet::<T>::block_number();
+			let expires_at = now.saturating_add(T::PromotionCreditTtl::get());
+			ClaimCredit::<T>::insert(&who, now);
+			Self::deposit_event(Event::ClaimCreditGranted { who, expires_at });
+			Ok(())
+		}
 	}
 
 	#[pallet::validate_unsigned]
@@ -459,6 +504,15 @@ pub mod pallet {
 			}
 		}
 
+		/// Whether `who` holds a live free-claim credential or promotion credit.
+		fn has_valid_credit(who: &T::AccountId, now: BlockNumberFor<T>) -> bool {
+			let ttl = T::PromotionCreditTtl::get();
+			let live = |at: Option<BlockNumberFor<T>>| {
+				at.map_or(false, |b| now <= b.saturating_add(ttl))
+			};
+			live(ClaimCredit::<T>::get(who)) || live(PromotionCredit::<T>::get(who))
+		}
+
 		/// Cheap gate check used by `validate_unsigned` before a claim may enter
 		/// the pool.
 		///
@@ -489,6 +543,10 @@ pub mod pallet {
 				if now > granted.saturating_add(T::PromotionCreditTtl::get()) {
 					return Err(InvalidTransaction::BadProof.into());
 				}
+			}
+
+			if !Self::has_valid_credit(who, now) {
+				return Err(InvalidTransaction::BadProof.into());
 			}
 
 			if Self::pool_remaining().is_zero() {
@@ -546,6 +604,7 @@ pub mod pallet {
 					Error::<T>::PromotionCreditExpired
 				);
 			}
+			ensure!(Self::has_valid_credit(who, now), Error::<T>::ClaimCreditRequired);
 
 			// 5. Roll the payout, then clamp it by the account's remaining
 			//    allowance and by what the pool still holds.
@@ -576,6 +635,7 @@ pub mod pallet {
 			if let Tier::Promoted = tier {
 				PromotionCredit::<T>::remove(who);
 			}
+			ClaimCredit::<T>::remove(who);
 
 			let left = Self::pool_remaining();
 			if left < min {

@@ -173,7 +173,9 @@ async function balanceOf(account32 /* Uint8Array(32) */) {
 extra           = era(0x00 永久) ‖ compact(nonce) ‖ compact(tip) ‖ 0x00(MetadataHash 关闭)
 sign_payload    = call ‖ extra ‖ spec_version(u32 LE) ‖ tx_version(u32 LE)
                   ‖ genesis_hash ‖ genesis_hash ‖ 0x00(Option&lt;Hash&gt;::None)
-signature       = ML-DSA-87_sign(sign_payload)                  // 约 4.6 KB
+sign_target     = sign_payload                         // 长度 ≤ 256 B
+                  = blake2_256(sign_payload)           // 长度 &gt; 256 B（必须哈希后再签）
+signature       = ML-DSA-87_sign(sign_target)                   // 约 4.6 KB
 xt              = 0x84 ‖ 0x00(MultiAddress::Id) ‖ account32 ‖ 0x00(Dilithium87 变体)
                   ‖ signature ‖ public_key(2,592 B) ‖ extra ‖ call
 author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
@@ -256,7 +258,7 @@ author_submitExtrinsic( compact(xt.length) ‖ xt )</pre></div>
       <table class="data">
         <thead><tr><th>调用</th><th>索引</th><th>参数</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>基础领取（签名调用，24 小时一次，0.1–1 BSLT）</td></tr>
+          <tr><td><code>claim</code></td><td>0x00</td><td>—</td><td>基础领取（签名调用，24 小时一次，0.01–0.05 BSLT）</td></tr>
           <tr><td><code>claim_promoted</code></td><td>0x01</td><td>—</td><td>推广档领取（需先有推广额度，1–5 BSLT）</td></tr>
           <tr><td><code>grant_promotion</code></td><td>0x02</td><td><code>who: AccountId32</code></td><td>仅 <code>PromotionAuthority</code> 可调用，发放一次性推广额度</td></tr>
           <tr><td><code>claim_to</code></td><td>0x03</td><td><code>who: AccountId32</code></td><td>无签名调用，代别人领基础档（<code>0x8c041d03</code> + who）</td></tr>
