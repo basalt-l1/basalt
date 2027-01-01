@@ -59,6 +59,8 @@ function log(event, extra) {
 
 let state = {
   tweets: {}, handles: {}, addresses: {}, devices: {}, credAddresses: {},
+  // 每日签发限额计数：creditIps[day][ipKey]=n、creditSubnets[day][subnetKey]=n
+  creditIps: {}, creditSubnets: {},
   stats: { verified: 0, rejected: 0, credentials: 0, startedAt: new Date().toISOString() },
 };
 function loadState() {
@@ -68,6 +70,7 @@ function loadState() {
       tweets: j.tweets || {}, handles: j.handles || {}, addresses: j.addresses || {},
       // 设备↔地址绑定永不清理：一设备一地址是防同一助记词批量派生的根
       devices: j.devices || {}, credAddresses: j.credAddresses || {},
+      creditIps: j.creditIps || {}, creditSubnets: j.creditSubnets || {},
       stats: j.stats || state.stats,
     };
   } catch { /* 首次启动 */ }
@@ -81,6 +84,58 @@ function pruneState(now) {
   for (const [h, v] of Object.entries(state.handles)) {
     if (now - v.lastAt > 30 * 86400_000) delete state.handles[h];
   }
+}
+
+/* ---------- 每日签发限额（防 AI 批量伪造设备刷凭证） ---------- */
+
+// AI 脚本可以无限生成助记词和伪造 deviceId，设备绑定挡不住「假装新设备」。
+// 真正稀缺的是网络出口：每 IP 每天最多签 5 张凭证，同一 /24 网段（机房代理）
+// 每天最多 20 张。想刷量就必须买真流量，套利成本立刻超过 0.01–0.05 的收益。
+const IP_DAILY_CREDIT_LIMIT = 5;
+const SUBNET_DAILY_CREDIT_LIMIT = 20;
+
+function ipKey(ip) {
+  let s = String(ip || '').trim().toLowerCase();
+  if (s.startsWith('::ffff:') && s.includes('.')) s = s.slice(7); // IPv4-mapped IPv6
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s)) return s;               // 完整 IPv4
+  const segs = s.split(':').filter(x => x.length);                // IPv6 → /64
+  return segs.slice(0, 4).join(':') + '::/64';
+}
+function subnetKeyOf(ip) {
+  let s = String(ip || '').trim().toLowerCase();
+  if (s.startsWith('::ffff:') && s.includes('.')) s = s.slice(7);
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s)) return s.replace(/\.\d{1,3}$/, '.0/24');
+  const segs = s.split(':').filter(x => x.length);
+  return segs.slice(0, 3).join(':') + '::/48';
+}
+function dayStamp() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// 返回 {ok, used, subnetUsed, left}；同时清掉非当天的旧计数
+function creditIpQuota(ip) {
+  const day = dayStamp();
+  if (state.creditIps && !state.creditIps[day]) state.creditIps[day] = {};
+  if (state.creditSubnets && !state.creditSubnets[day]) state.creditSubnets[day] = {};
+  for (const store of [state.creditIps, state.creditSubnets]) {
+    for (const k of Object.keys(store)) if (k !== day) delete store[k];
+  }
+  const k = ipKey(ip), sk = subnetKeyOf(ip);
+  const used = state.creditIps[day][k] || 0;
+  const subnetUsed = state.creditSubnets[day][sk] || 0;
+  return {
+    ok: used < IP_DAILY_CREDIT_LIMIT && subnetUsed < SUBNET_DAILY_CREDIT_LIMIT,
+    used, subnetUsed,
+    left: Math.max(0, Math.min(IP_DAILY_CREDIT_LIMIT - used, SUBNET_DAILY_CREDIT_LIMIT - subnetUsed)),
+  };
+}
+function countCreditIssued(ip) {
+  const day = dayStamp();
+  const k = ipKey(ip), sk = subnetKeyOf(ip);
+  if (!state.creditIps[day]) state.creditIps[day] = {};
+  if (!state.creditSubnets[day]) state.creditSubnets[day] = {};
+  state.creditIps[day][k] = (state.creditIps[day][k] || 0) + 1;
+  state.creditSubnets[day][sk] = (state.creditSubnets[day][sk] || 0) + 1;
 }
 
 /* ---------- 冷却 / 等待时间 ---------- */
@@ -461,6 +516,16 @@ async function issueClaimCredit(body, ip) {
     };
   }
 
+  // 每日网络限额（放 already 检查之后：已有凭证的请求不新签发、不占名额）。
+  // AI 可以无限伪造 deviceId，设备绑定挡不住「假装新设备」——真正稀缺的是
+  // 网络出口。每 IP 每天最多签 5 张，同一 /24 网段（机房代理池）每天 20 张。
+  const quota = creditIpQuota(ip);
+  if (!quota.ok) {
+    log('ip_daily_limit', { ip, ss58, deviceId, used: quota.used, subnetUsed: quota.subnetUsed });
+    throw new ApiError(429, 'IP_DAILY_LIMIT',
+      '今日该网络的领取名额已用完（每个网络每天最多 ' + IP_DAILY_CREDIT_LIMIT + ' 份领取资格），请明天再来');
+  }
+
   const hot = await readAccount(RPC_URL, promo.addr);
   if (hot.free < MIN_HOT_BALANCE) {
     log('hot_wallet_low', { balance: String(hot.free) });
@@ -477,6 +542,7 @@ async function issueClaimCredit(body, ip) {
 
   state.devices[deviceId] = { address: addrHex, ss58, lastAt: now, txHash: g.txHash };
   state.credAddresses[addrHex] = { deviceId, ss58, lastAt: now, txHash: g.txHash };
+  countCreditIssued(ip);
   state.stats.credentials = (state.stats.credentials || 0) + 1;
   saveState();
   log('credit_granted', { ip, ss58, deviceId, block: g.block, txHash: g.txHash });
