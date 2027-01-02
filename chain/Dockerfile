@@ -12,6 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && rustup target add wasm32v1-none
 
+# Debian bookworm 装的是 clang-14，libclang.so 在 llvm-14 目录，不在 ldconfig 默认路径
+ENV LIBCLANG_PATH=/usr/lib/llvm-14/lib
+
 WORKDIR /src
 COPY . .
 
