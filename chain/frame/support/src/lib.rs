@@ -83,6 +83,10 @@ pub mod __private {
 #[macro_use]
 pub mod dispatch;
 pub mod dispatch_context;
+// Basalt: restored upstream module (quantus fork had deleted `crypto/ecdsa.rs`
+// and dropped the declaration). `pallet-contracts` needs
+// `frame_support::crypto::ecdsa::ECDSAExt` (`seal_recover_ecdsa` host fn).
+pub mod crypto;
 mod hash;
 pub mod inherent;
 pub mod instances;

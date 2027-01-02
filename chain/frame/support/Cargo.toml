@@ -22,6 +22,8 @@ binary-merkle-tree.workspace = true
 bitflags = { workspace = true }
 codec = { features = ["derive", "max-encoded-len"], workspace = true }
 docify.workspace = true
+# Basalt: restored with frame_support::crypto::ecdsa (needed by pallet-contracts).
+k256.workspace = true
 environmental.workspace = true
 frame-metadata = { features = ["current", "unstable"], workspace = true }
 frame-support-procedural.workspace = true

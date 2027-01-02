@@ -164,6 +164,7 @@ hex = { version = "0.4.3", default-features = false }
 hex-literal = { version = "1.0.0" }
 impl-trait-for-tuples = { version = "0.2.3" }
 indexmap = { version = "2.9.0", features = ["std"] }
+k256 = { version = "0.13.4", features = ["ecdsa"], default-features = false }
 ip_network = { version = "0.4.1" }
 itertools = { version = "0.11" }
 jsonrpsee = { version = "0.24.3" }
