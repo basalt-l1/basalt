@@ -1107,19 +1107,18 @@ impl pallet_zk_tree::Config for Runtime {
 //
 // Two tiers, one shared 24h cooldown per account:
 //
-//   base      `claim`           0.5 .. 1  BSLT   no gate at all, feeless
-//   promoted  `claim_promoted`  1   .. 5  BSLT   needs a credit from the verifier
+//   base      `claim`           0.01 .. 0.05 BSLT   no gate at all, feeless
+//   promoted  `claim_promoted`  needs a credit from the verifier
 //
-// Runway, with `MaxClaimsPerBlock = 2` (14_400 claims/day at 12s blocks) and an
-// average payout of 0.03 (base only) or 3.0 (promoted only):
+// Runway, with `MaxClaimsPerBlock = 50` (360_000 claims/day at 12s blocks) and an
+// average payout of 0.03 (base only):
 //
-//   base only      14_400 * 0.03 =   432 BSLT/day -> ~80 years
-//   promoted only  14_400 * 3.00 = 43_200 BSLT/day -> ~0.8 years
-//   80/20 mix      14_400 * 0.62 =  9_000 BSLT/day -> ~3.8 years
+//   base only      360_000 * 0.03 =  10_800 BSLT/day -> ~3.2 years
+//   80/20 mix                       ~223_200 BSLT/day -> ~57 days
 //
 // `MaxClaimsPerBlock` is the only bound here that does not depend on how many
-// accounts an attacker controls, which is why it is small. Raise it with a
-// runtime upgrade if the chain outgrows the queue.
+// accounts an attacker controls. It was raised 2 -> 50 in spec158 so several
+// users can claim within the same block (wallet retries on a full block).
 parameter_types! {
 	/// Account holding the unclaimed pool. Same 8-byte scheme as the other
 	/// pallet accounts (`rtpallet`, `py/trsry`, `qvesting`, `py/mltsg`).
@@ -1138,7 +1137,7 @@ parameter_types! {
 	/// ~24 years of daily claims, so it only ever binds on abuse.
 	pub const FreeClaimLifetimeCap: Balance = 5_000 * UNIT;
 	/// Chain-wide claims per block. See the runway table above.
-	pub const FreeClaimMaxClaimsPerBlock: u32 = 2;
+	pub const FreeClaimMaxClaimsPerBlock: u32 = 50;
 	/// A promotion credit is good for 24h, then it lapses on its own.
 	pub const FreeClaimPromotionTtl: BlockNumber = DAYS;
 	/// Off-chain verifier's key. **This is a hot key by design** — it signs
@@ -1340,4 +1339,81 @@ impl pallet_agent_account::Config for Runtime {
 	#[cfg(feature = "runtime-benchmarks")]
 	type BenchmarkHelper = AgentBenchmarkHelper;
 	type WeightInfo = pallet_agent_account::weights::SubstrateWeight<Runtime>;
+}
+
+// ---- WASM 合约层（pallet-contracts，spec159 新增）----
+// crates.io pallet-contracts 45.0.1 与本地 fork 精确配套（frame-support ^45.1.0、
+// sp-core ^39.0.0），经根 Cargo.toml 的 [patch.crates-io] 自动接到本地 fork。
+// ink! 合约的部署与执行从此对全体用户开放（EnsureSigned）。
+
+parameter_types! {
+	// 存储押金：每项 0.0001 BSLT、每字节 0.00001 BSLT。押金是「占用链上存储」的
+	// 保证金，合约销毁时退还 —— 不烧、不进国库。
+	pub ContractDepositPerItem: Balance = MILLI_UNIT / 10;
+	pub ContractDepositPerByte: Balance = MILLI_UNIT / 100;
+	// 调用方未显式指定 storage deposit 时的兜底上限：10 BSLT。
+	pub ContractDefaultDepositLimit: Balance = 10 * UNIT;
+	// 用 code hash 占位（lock_delegate_dependency / instantiate 保活）需押的
+	// 代码押金比例，0 = 不收。
+	pub ContractCodeHashLockupDepositPercent: Perbill = Perbill::from_percent(0);
+	// 合约执行预算表：沿用 crate 默认（16 页 x 64KiB 堆内存、4 个事件 topic、
+	// 单合约最大 128 MiB 运行时内存等）。
+	pub ContractSchedule: pallet_contracts::Schedule<Runtime> = Default::default();
+}
+
+/// 供合约 `seal_random` 使用的确定性随机源：blake2(父块哈希 ⊕ blake2(subject))。
+/// `seal_random` 已被 crate 标记废弃（依赖它的新代码不允许上传），此实现只为满足
+/// Config 约束，不承诺密码学随机性 —— 不要在新合约里用它做抽奖/抽签。
+pub struct ParentHashRandomness;
+impl frame_support::traits::Randomness<Hash, BlockNumber> for ParentHashRandomness {
+	fn random(subject: &[u8]) -> (Hash, BlockNumber) {
+		let parent = frame_system::Pallet::<Runtime>::parent_hash();
+		let payload = codec::Encode::encode(&(parent, sp_core::blake2_256(subject)));
+		(sp_core::blake2_256(&payload).into(), frame_system::Pallet::<Runtime>::block_number())
+	}
+}
+
+/// 把「计算权重 → 手续费」的换算暴露给合约（仅用于合约内查询 gas 价格，真正的
+/// 计费仍走 transaction-payment）。与交易费的 `ScaledIdentityFee` 同一口径。
+pub struct ContractsWeightPrice;
+impl sp_runtime::traits::Convert<Weight, Balance> for ContractsWeightPrice {
+	fn convert(w: Weight) -> Balance {
+		<ScaledIdentityFee as frame_support::weights::WeightToFee>::weight_to_fee(&w)
+	}
+}
+
+impl pallet_contracts::Config for Runtime {
+	type Time = Timestamp;
+	type Randomness = ParentHashRandomness;
+	type Currency = Balances;
+	type RuntimeEvent = RuntimeEvent;
+	type RuntimeCall = RuntimeCall;
+	type RuntimeHoldReason = RuntimeHoldReason;
+	// 合约可以发起的链上调用：先全关（`()` = 空白名单），需要时按白名单逐个放开。
+	// 这是刻意的保守配置：合约生态刚起步，不开放任何系统调用面。
+	type CallFilter = ();
+	type WeightPrice = ContractsWeightPrice;
+	type WeightInfo = pallet_contracts::weights::SubstrateWeight<Runtime>;
+	type ChainExtension = ();
+	type Schedule = ContractSchedule;
+	type CallStack = [pallet_contracts::Frame<Self>; 5];
+	type DepositPerByte = ContractDepositPerByte;
+	type DefaultDepositLimit = ContractDefaultDepositLimit;
+	type DepositPerItem = ContractDepositPerItem;
+	type CodeHashLockupDepositPercent = ContractCodeHashLockupDepositPercent;
+	type AddressGenerator = pallet_contracts::DefaultAddressGenerator;
+	type MaxCodeLen = ConstU32<{ 123 * 1024 }>;
+	type MaxStorageKeyLen = ConstU32<128>;
+	type MaxTransientStorageSize = ConstU32<{ 1024 * 1024 }>;
+	type MaxDelegateDependencies = ConstU32<32>;
+	// 生产链必须 false（crate 文档要求）：禁止合约调用 `#[unstable]` 接口。
+	type UnsafeUnstableInterface = ConstBool<false>;
+	type MaxDebugBufferLen = ConstU32<{ 2 * 1024 * 1024 }>;
+	type UploadOrigin = frame_system::EnsureSigned<Self::AccountId>;
+	type InstantiateOrigin = frame_system::EnsureSigned<Self::AccountId>;
+	type Migrations = ();
+	type Debug = ();
+	type Environment = ();
+	type ApiVersion = ();
+	type Xcm = ();
 }

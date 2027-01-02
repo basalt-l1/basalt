@@ -244,6 +244,7 @@ pallet-asset-conversion = { version = "27.0.0", default-features = false }
 pallet-assets = { version = "48.0.0", default-features = false }
 pallet-agent-account = { path = "./pallets/agent-account", default-features = false }
 pallet-balances = { path = "./pallets/balances", default-features = false }
+pallet-contracts = { version = "45.0.1", default-features = false }
 pallet-freeclaim = { path = "./pallets/freeclaim", default-features = false }
 pallet-grandpa = { version = "45.0.0", default-features = false }
 pallet-mining-rewards = { path = "./pallets/mining-rewards", default-features = false }

@@ -1,6 +1,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 #![deny(clippy::panic, clippy::unwrap_used, clippy::expect_used)]
-// Basalt: 33 pallets now registered (upstream 25 + Aura/Grandpa/Authorship/Session + Assets).
+// Basalt: 34 pallets now registered (upstream 25 + Aura/Grandpa/Authorship/Session + Assets
+// + Contracts).
 // `#[frame_support::runtime]` expands a nested assertion tree whose depth grows with the
 // pallet count, so the default limit of 128 is no longer enough.
 #![recursion_limit = "256"]
@@ -91,7 +92,7 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
 	spec_name: alloc::borrow::Cow::Borrowed("basalt-runtime"),
 	impl_name: alloc::borrow::Cow::Borrowed("basalt-node"),
 	authoring_version: 1,
-	spec_version: 157,
+	spec_version: 159,
 	impl_version: 1,
 	apis: apis::RUNTIME_API_VERSIONS,
 	transaction_version: 6,
@@ -399,7 +400,7 @@ mod runtime {
 
 	// ---- Basalt: 免费领取 ----
 	// 固定池子、无许可发放。索引 29 追加，不动 0–28。
-	// 两档：`claim` 随机 0.1–1 BSLT，`claim_promoted` 随机 1–5 BSLT（需验证额度）。
+	// 两档：`claim` 随机 0.01–0.05 BSLT，`claim_promoted` 需验证额度（spec157 起）。
 	#[runtime::pallet_index(29)]
 	pub type FreeClaim = pallet_freeclaim;
 
@@ -420,6 +421,13 @@ mod runtime {
 	// 会话密钥只能按策略花钱，主密钥随时可撤销。见 `pallets/agent-account`。
 	#[runtime::pallet_index(32)]
 	pub type AgentAccount = pallet_agent_account;
+
+	// ---- Basalt: WASM 合约层 ----
+	// 索引 33 追加。crates.io pallet-contracts 45.0.1（与本地 fork 的 frame-support
+	// 45.1.0 / sp-core 39.0.0 精确配套，经根 Cargo.toml [patch.crates-io] 自动接入）。
+	// ink! 合约的部署与执行 —— 生态应用的地基。
+	#[runtime::pallet_index(33)]
+	pub type Contracts = pallet_contracts;
 }
 
 #[cfg(test)]
